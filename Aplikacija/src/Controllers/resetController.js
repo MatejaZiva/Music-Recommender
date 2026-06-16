@@ -1,13 +1,15 @@
 import * as refreshServices from "../Services/refreshServices.js"
-import crypto from 'crypto'
+import crypto, { hash } from 'crypto'
 import accessTokenCreation from '../Config/sessionTokenCreate.js'
 import hashFunction from "../Config/hashFunction.js"
 
 export async function getNewSessionToken(req,res)
 {
-    //moze se desi race condition i to pogledaj
+    //moze se desi race condition i to pogledaj\
+    console.log(req.cookies.refreshToken)
    if(req.cookies?.refreshToken === undefined)
     {
+        console.log("nema cookie refeshToken???")
         return res.status(401).json
         ({
             success: false,
@@ -16,6 +18,7 @@ export async function getNewSessionToken(req,res)
     }
 
     let hashedRefreshToken = hashFunction(req.cookies.refreshToken)
+    console.log("Hashed Refresh token:",hashedRefreshToken)
     let success
     try
     {
@@ -23,29 +26,32 @@ export async function getNewSessionToken(req,res)
     }
     catch(err)
     {
+        console.log("Puce srv")
         return res.status(500).json({"success":false,"message":"Database has failed"})
     }
         
     if(success.length === 0)
         {
+            console.log("sucess.length====0")
             //treba logout jer je istekao refreshToken ali i da se obrise refreshToken
             try
             {//CON vec sta god mozda ovo nece ni treba
-                 await refreshServices.deleteRefreshToken(hashedRefreshToken)
+                await refreshServices.deleteRefreshToken(hashedRefreshToken)
             }
             catch(err)
             {
-              return res.status(500).json({"success":false,"message":"Database has failed"})
+                return res.status(500).json({"success":false,"message":"Database has failed"})
             }
             
             
-            res.clearCookie("refreshToken",{httpOnly: true,secure:false,sameSite:"strict"})
-
+            res.clearCookie("refreshToken",{httpOnly: true,secure:true,sameSite:"none"})
+            
             res.status(401).json({"success":false,"message":"Refresh token is invaild/expired"})
             return
         }
-
-   const accessToken = accessTokenCreation({id:success[0].id,typeofuser:success[0].typeofuser})
+        
+        console.log("sucess.length nije nula")
+   const accessToken = accessTokenCreation({id:success[0].userid,typeofuser:success[0].typeofuser})
 
    res.status(201).json({"message":"New access token has been assigned",
                         "success":true, "token":accessToken })
@@ -67,7 +73,7 @@ export async function deleteResetToken(req,res)
     try
     {
         await refreshServices.deleteRefreshToken(hashFunction(req.cookies.refreshToken))
-        req.cookies.clearCookie("refreshToken",{httpOnly: true,secure:false,sameSite:"strict"})
+        res.clearCookie("refreshToken",{httpOnly: true,secure:true,sameSite:"none"})
     }
     catch(err)
     {

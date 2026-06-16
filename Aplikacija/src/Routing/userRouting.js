@@ -17,5 +17,4 @@ router.put('/change/password',authorization,checkIfSamePassword,userControllers.
 router.delete('/delete',authorization,userControllers.deleteUser)
 
 
-
 export default router  

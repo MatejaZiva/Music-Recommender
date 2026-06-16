@@ -28,3 +28,6 @@ Thumbs.db
 
 # optional: coverage
 coverage/
+
+192.168.1.30+1-key.pem
+192.168.1.30+1.pem

@@ -20,6 +20,7 @@ export default async function authorization(req,res,next)
         req.typeOfUser = decoded.typeofuser
         console.log(req.userId)
         console.log(req.typeOfUser)
+        
         next()
     }
     catch(err)

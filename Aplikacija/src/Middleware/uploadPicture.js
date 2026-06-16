@@ -1,8 +1,6 @@
 import multer from 'multer'
 import path from 'path'
-
-
-const dir = path.join("C:","projectData","pictures")
+import { pictureDir } from '../Config/pathsForUploading.js'
 
 
 const storage = multer.diskStorage(
@@ -10,7 +8,7 @@ const storage = multer.diskStorage(
 
         destination: function (req,file,dirLocation)
         {
-            dirLocation(null,dir)
+            dirLocation(null,pictureDir)
         },
         
         filename: function (req,file,nameOfUploadedFile)

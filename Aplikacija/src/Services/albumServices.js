@@ -22,3 +22,19 @@ export async function changePublishStatusDatabase(artistId, albumId)
             where artistid=${artistId} and albumid=${albumId} and published=${false}
             retuning id`
 }
+
+
+export async function getAllAlbumsFromArtist(albumId,artistId)
+{
+    return await sql `select  albums.id, albums.name, pictures.location
+        from albums inner join pictures on albums.pictureid = pictures.id
+        where albums.id = ${albumId} and artistid = ${artistId}`
+}
+
+
+export async function getSongsFromAlbum(albumId)
+{
+    return await sql`select name, genre, location
+                    from songs 
+                    where albumid = ${albumId}`
+}

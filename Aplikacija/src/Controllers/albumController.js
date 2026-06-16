@@ -1,21 +1,21 @@
 import  deleteFile  from '../Services/fileDelete.js'
 import * as albumServices from '../Services/albumServices.js'
 import * as pictureServices from '../Services/pictureServices.js'
-
+import path from 'path'
 
 
 export async function createAlbum(req,res)
 {
-    //AKI DODAO
     console.log("FILE:", req.file);
     console.log("BODY:", req.body);
     console.log("USER:", req.userId);
-    //AKI DODAO
+    console.log("Filename:", req.file.filename);
+    console.log("Path: ",path)
+    
     let pictureId
     try
     {
-        console.log(req.file.path)
-        pictureId = await pictureServices.insertPictureIntoDatabase(req.file.path)
+        pictureId = await pictureServices.insertPictureIntoDatabase(path.join('pictures',req.file.filename))
     }
     catch(err)
     {
@@ -63,4 +63,38 @@ export async function publish(req,res)
 
     //treba za notifikacije se postavi 
     res.sendStatus(200)
+}
+
+
+export async function getAlbumsFromArtist(req,res)
+{
+    try
+    {
+        const albums = await albumServices.getAllAlbumsFromArtist(req.params.albumId,req.params.artistId)
+
+        if(albums.length === 0)
+                res.sendStatus(404)
+            else
+                res.status(200).json(albums)     
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+
+}
+
+
+export async function getAlbumContents(req,res)
+{
+    try
+    {
+        const songs = await albumServices.getSongsFromAlbum(req.params.albumId)
+    
+        res.status(200).json(songs)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
 }

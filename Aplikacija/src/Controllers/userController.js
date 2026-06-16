@@ -5,12 +5,12 @@ import {insertNewRefreshToken} from '../Services/refreshServices.js'
 import hashFunction from '../Config/hashFunction.js'
 import * as pictureServices from '../Services/pictureServices.js'
 import fileDelete from '../Services/fileDelete.js'
-
+import path from 'path'
 
 export async function getUser (req,res)   
 {
     let returnedUser
-    
+
     try
     {
         returnedUser = await userServices.getUserFromDatabase(req.body.username,hashFunction(req.body.password))
@@ -20,40 +20,39 @@ export async function getUser (req,res)
         res.status(500).send(err)
         return
     }
-    console.log("Ovo je test",returnedUser)
     if(returnedUser.length === 0)
-    {  
-        res.status(404)
-        res.json
-        (
+        {  
+            res.status(404).json
+            (
+                {
+                    "success": false,
+                    "message": "The username/password was not correct"
+                }
+            )
+        } 
+        else    
             {
-                "success": false,
-                "message": "The username/password was not correct"
+                let payload = {id:returnedUser[0].id,typeofuser:returnedUser[0].typeofuser} 
+                let accesssToken = sessionTokenCreate(payload)
+                let refreshTokenStruct = refreshTokenCreation()
+                try
+                {
+                    await insertNewRefreshToken(hashFunction(refreshTokenStruct.refreshToken), returnedUser[0].id, returnedUser[0].typeofuser)
+                }
+                catch(err)
+                {
+                    res.sendStatus(500)
+                    return
+                }
+                
+                //kasnije promeni secure:true jer oces https ali za sad http da se nista ne breakuje sta znam
+                res.cookie("refreshToken",refreshTokenStruct.refreshToken,{httpOnly: true,secure:true,sameSite:"none",maxAge:refreshTokenStruct.maxAge})
+                res.status(200).json
+                ({
+                    user: returnedUser,
+                    token: accesssToken
+                })
             }
-        )
-    } 
-    else    
-    {
-        let payload = {id:returnedUser[0].id,typeofuser:returnedUser[0].typeofuser} 
-        let accesssToken = sessionTokenCreate(payload)
-        let refreshTokenStruct = refreshTokenCreation()
-        try
-        {
-            await insertNewRefreshToken(hashFunction(refreshTokenStruct.refreshToken),returnedUser[0].id,returnedUser[0].typeofuser)
-        }
-        catch(err)
-        {
-            res.sendStatus(500)
-        }
-
-        //kasnije promeni secure:true jer oces https ali za sad http da se nista ne breakuje sta znam
-        res.cookie("refreshToken",refreshTokenStruct.refreshToken,{httpOnly: true,secure:false,sameSite:"strict",expDate:refreshTokenStruct.expDate})
-        res.status(200).json
-        ({
-            "user": returnedUser,
-            "token": accesssToken
-        })
-    }
 }
 
 
@@ -99,7 +98,8 @@ export async function updatePicture(req,res)
     let pictureId
     try
     {
-        pictureId = await pictureServices.insertPictureIntoDatabase(req.file.path)
+        
+        pictureId = await pictureServices.insertPictureIntoDatabase(path.join('pictures',req.file.name))
     }
     catch(err)
     {

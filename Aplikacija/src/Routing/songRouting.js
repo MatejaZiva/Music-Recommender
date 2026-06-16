@@ -4,7 +4,7 @@ import uploadSongFunction from '../Middleware/uploadSongs.js'
 import authorization from '../Middleware/authorization.js'
 import checkIfArtist from '../Middleware/checkIfArtist.js'
 import * as songController from '../Controllers/songController.js'
-import makeDir from '../Services/makeDir.js'
+import makeDir from '../Middleware/makeDir.js'
 import checkIfAlbumExists from '../Middleware/checkIfAlbumExists.js'
 
 
