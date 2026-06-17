@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken'
 import { checkIfRefreshTokenValid } from '../Services/refreshServices.js'
 import sessionTokenCreate from '../Config/sessionTokenCreate.js'
 
-export default async function authorization(req,res,next)
+export default function authorization(req,res,next)
 {
     try
     {

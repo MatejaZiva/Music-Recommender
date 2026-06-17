@@ -60,7 +60,7 @@ export async function createUser(req, res)
 {
     try
     {
-         await userServices.putUserIntoDatabase(req.body.name,req.body.uniqueTag,req.body.typeOfUser,req.body.username,hashFunction(req.body.password))
+         await userServices.putUserIntoDatabase(req.name,req.body.typeOfUser,req.body.username,hashFunction(req.body.password))
     }
     catch(err)
     {
@@ -83,7 +83,7 @@ export async function updateName(req,res)
 {
     try
     {
-        await userServices.changeName(req.userId,req.newName)
+        await userServices.changeName(req.userId,req.name)
     }
     catch(err)
     {
