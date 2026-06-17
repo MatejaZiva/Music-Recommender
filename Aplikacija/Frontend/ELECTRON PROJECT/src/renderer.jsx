@@ -1,0 +1,44 @@
+import { createRoot } from 'react-dom/client';
+import { Buffer } from 'buffer'
+import { HashRouter, Routes, Route } from 'react-router-dom';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import PlayerPage from './pages/PlayerPage';
+import UploadPage from './pages/UploadPage';
+import PlaylistsPage from './pages/PlaylistsPage';
+import AlbumPage from './pages/AlbumPage';
+import AlbumViewPage from './pages/AlbumViewPage';
+import SearchPage from './pages/SearchPage';
+import AuthLayout from './layouts/AuthLayout';
+import AppLayout from './layouts/AppLayout';
+import UserPage from './pages/UserPage';
+import SongPage from './pages/SongPage';
+
+window.Buffer = Buffer;
+
+const container = document.getElementById("root");
+const root = createRoot(container);
+console.log("aloooooo cookie: " + document.cookie);
+root.render(
+    <HashRouter>
+        <Routes>
+
+            <Route element={<AuthLayout />}>
+                <Route path="/" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+            </Route>
+
+            <Route element={<AppLayout />}>          
+                <Route path="/player" element={<PlayerPage/>}/>
+                <Route path="/upload" element={<UploadPage/>}/>
+                <Route path="/playlists" element={<PlaylistsPage/>}/>
+                <Route path="/user" element={<UserPage/ >}/>
+                <Route path="/albums" element={<AlbumPage/>}/> 
+                <Route path="/albumview/:albumId" element={<AlbumViewPage/>}/>
+                <Route path="/search" element={<SearchPage/>}/>
+                <Route path="/song/:songId" element={<SongPage/>}/>
+            </Route>     
+        </Routes>
+    </HashRouter>
+
+);
