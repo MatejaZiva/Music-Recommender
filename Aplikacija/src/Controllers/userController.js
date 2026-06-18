@@ -6,6 +6,7 @@ import hashFunction from '../Config/hashFunction.js'
 import * as pictureServices from '../Services/pictureServices.js'
 import fileDelete from '../Services/fileDelete.js'
 import path from 'path'
+import crypto from 'crypto'
 
 export async function getUser (req,res)   
 {
@@ -32,7 +33,7 @@ export async function getUser (req,res)
         } 
         else    
             {
-                let payload = {id:returnedUser[0].id,typeofuser:returnedUser[0].typeofuser} 
+                let payload = {id:returnedUser[0].id,typeofuser:returnedUser[0].typeofuser, random: crypto.randomUUID()} 
                 let accesssToken = sessionTokenCreate(payload)
                 let refreshTokenStruct = refreshTokenCreation()
                 try

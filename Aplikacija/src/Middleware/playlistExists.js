@@ -9,11 +9,9 @@ export async function playlistExists(req,res,next)
         res.sendStatus(403)
         return
     }
-    
-    let playlist
     try
     {
-        playlist = await sql`select id from playlists where id=${req.params.id} and userid=${req.userId}`
+        const playlist = await sql`select id from playlists where id=${req.params.playlistId} and userid=${req.userId}`
     }
     catch(err)
     {

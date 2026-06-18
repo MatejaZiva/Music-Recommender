@@ -34,8 +34,9 @@ app.use('/song',songRouter)
 app.use('/album',albumRouter)
 
 
-https.createServer({key: fs.readFileSync("192.168.1.30+1-key.pem"),cert:fs.readFileSync("192.168.1.30+1.pem")}
-    ,app).listen(3000,"0.0.0.0", ()=>console.log('ja slusam sad'))
+const server = https.createServer({key: fs.readFileSync("192.168.1.30+1-key.pem"),cert:fs.readFileSync("192.168.1.30+1.pem")},app)
+    
+server.listen(3000,"0.0.0.0", ()=>console.log('ja slusam sad'))
 
     
 

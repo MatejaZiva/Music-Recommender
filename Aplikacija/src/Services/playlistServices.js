@@ -1,7 +1,6 @@
 import sql from '../Config/databaseConnection.js'
 
 
-
 export async function makeInDatabase(name,visibility,userId,pictureId)
 {
     try
@@ -48,10 +47,47 @@ export async function changePictureDatabase(playlistId,pictureId)
             where id = ${playlistId}`
 }
 
+
 export async function getAllFromDatabaseMe(userId)
 {
     return await sql`select playlists.id, playlists.name, playlists.visibility, pictures.location
             from playlists inner join pictures on
             playlists.pictureid = pictures.id 
             where playlists.userid = ${userId}`
+}
+
+
+export async function getPlaylistFromUser(userId)
+{
+    return await sql `select playlists.id, playlists.name, pictures.location as "pictureLocation"
+                    from playlists inner join pictures on playlists.pictureid = pictures.id
+                    where playlists.userid = ${userId} and visibility <> 'private'`
+}
+
+
+export async function insertSongIntoPlaylist(playlistId, songId)
+{
+    await sql `insert into songs_in_playlists(songid, playlistid)
+                values(${songId},${playlistId})`
+}
+
+
+export async function insertCopiedPlaylistIntoUser(userDestId, userSourceId, playlistId)
+{
+
+     const [playlist] = await sql`insert into playlists (name, pictureid, userid)
+                select name, pictureid, ${userDestId} from playlists
+                where playlistid = ${playlistId} and userid = ${userSourceId}
+                returning playlistid`
+
+    if(!playlist)
+        return 0
+
+    const newPlaylistId = playlist.playlistid
+     await sql`insert into songs_in_playlists (songid, playlistid)
+                select songid, ${newPlaylistId} from songs_in_playlists
+                where playlistid = ${playlistId}`
+
+    return 1
+
 }
