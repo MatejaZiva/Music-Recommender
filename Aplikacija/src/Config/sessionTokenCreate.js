@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken"
 
 export function sessionTokenCreate(payload)
 {
-    let jwtString = jwt.sign(payload,process.env.JWT_SECRET_KEY,{expiresIn: "2s"})
+    let jwtString = jwt.sign(payload,process.env.JWT_SECRET_KEY,{expiresIn: "5m"})
     return "Bearer " + jwtString
 }
 

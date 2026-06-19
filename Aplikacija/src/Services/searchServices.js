@@ -3,66 +3,70 @@ import sql from "../Config/databaseConnection.js";
 
 
 
-//songs, users,albums,playlists
 export async function searchQuery(name)
 {
-     //mozda proveri da uradis songs.clicks + songs.saved = popularity pa da ubrzas ovo sa with (virtualana tabela)
-     //mozda pretvori u index kasnije za cliks+saved idk
-     // const gotSongs =  await sql`select songs.id, songs.name, songs.location, pictures.location
-     // from songs inner join albums on songs.albumid = albums.id 
-     // inner join pictures on  albums.pictureid = pictures.id 
-     // where songs.name ilike ${query + '%'} and albums.published = ${true} and ( songs.clicks + songs.saved < ${lastPopularity} 
-     // or songs.clicks + songs.saved = ${lastPopularity} and id > ${lastId})
-     // order by songs.clicks + songs.saved desc , songs.id asc
-     // limit 10`
-     console.log(name)
-     const gotSongs =  await sql`select songs.id, songs.name, songs.location as "songLocation", pictures.location as "pictureLocation"
-     from songs inner join albums on songs.albumid = albums.id 
-     inner join pictures on albums.pictureid = pictures.id 
-     where songs.name ilike ${name + '%'} and albums.published = ${true} 
-     order by
+     const gotSongs =  await sql`with ranked as (select songs.id, songs.name, songs.location as "songLocation",
+     pictures.location as "pictureLocation", (songs.clicks + songs.saved) as "popularity",
      case
         when songs.name = ${name} then 0
         else 1
-    end asc, 
-     (songs.clicks + songs.saved) desc , songs.id asc
+    end as "nameRank"
+     from songs inner join albums on songs.albumid = albums.id 
+     inner join pictures on albums.pictureid = pictures.id 
+     where songs.name ilike ${name + '%'} and albums.published = ${true} 
+    )
+     select * 
+     from ranked
+     order by
+     "nameRank" asc, popularity desc ,id asc
      limit 10`
      
 
-     const gotAlbums = await sql`select albums.id, albums.name, pictures.location as "pictureLocation"
-     from albums inner join pictures on albums.pictureid = pictures.id 
-     where albums.name ilike ${name + '%'} and albums.published = ${true}
-     order by
+     const gotAlbums = await sql` with ranked as (select albums.id, albums.name, pictures.location as "pictureLocation",
+     (albums.clicks +albums.saved) as popularity,
      case
         when albums.name = ${name} then 0
         else 1
-     end asc, 
-     (albums.clicks + albums.saved) desc, albums.id asc
+    end as "nameRank"
+     from albums inner join pictures on albums.pictureid = pictures.id 
+     where albums.name ilike ${name + '%'} and albums.published = ${true}
+    )
+     select *
+     from ranked
+     order by
+     "nameRank" asc, popularity desc , id asc
      limit 10`
      
 
-     const gotUsers = await sql`select users.id, users.name, users.typeofuser as "typeOfUser", pictures.location as "pictureLocation"
-                             from users inner join pictures on users.pictureid = pictures.id
-                             where users.name ilike ${name + '%'}
-                             order by
-                             case
-                                 when users.name = ${name} then 0
-                                 else 1
-                             end asc,
-                             users.name asc, users.id asc
-                             limit 10`
+     const gotUsers = await sql` with ranked as (select users.id, users.name, users.typeofuser as "typeOfUser", pictures.location as "pictureLocation",
+                                case
+                                    when users.name = ${name} then 0
+                                    else 1
+                                end as "nameRank"
+                                from users inner join pictures on users.pictureid = pictures.id
+                                where users.name ilike ${name + '%'}
+                                )
+                                 select *
+                                 from ranked
+                                 order by
+                                 "nameRank" asc,id asc
+                                limit 10`
                              
       
                              //koncept prijatelja
-     const gotPlaylists = await sql `select playlists.id, playlists.name, playlists.visibility, pictures.location as "pictureLocation"
+     const gotPlaylists = await sql `with ranked as (select playlists.id, playlists.name, playlists.visibility, pictures.location as "pictureLocation",
+                                    (playlists.clicks + playlists.saved) as popularity,
+                                    case
+                                        when playlists.name = ${name} then 0
+                                        else 1
+                                    end as "nameRank"
                                  from playlists inner join pictures on playlists.pictureid = pictures.id
                                  where playlists.name ilike ${name + '%'} and playlists.visibility <> 'private'
-                                 order by 
-                                 case
-                                    when playlists.name = ${name} then 0
-                                    else 1
-                                end asc,
-                                (playlists.clicks + playlists.saved) desc, playlists.id asc
+                                )
+                                 select *
+                                 from ranked
+                                 order by
+                                 "nameRank" asc, popularity desc, id asc 
                                  limit 10`
      
      // let result = {songs: gotSongs.map(song=>(
@@ -106,67 +110,95 @@ export async function searchQuery(name)
 }
 
 
-export async function getMoreUsers(searchName,prevName,prevId)
+export async function getMoreUsers(searchName, prevNameRank, prevId)
 {
 
-//sortira po rank, pa onda po name pa onda po id 
-//mozda problem sa ovo case i sto ne koristim taj rank da proveravam kod tuple
-    return await sql`select users.id, users.name, users.typeofuser as "typeOfUser", pictures.location as "pictureLocation"
-                from users inner join pictures on users.pictureid = pictures.id
-                where users.name ilike ${searchName + '%'} and (users.name, users.id) > (${prevName},${prevId})
-                order by
-                case
-                    when users.name = ${searchName} then 0
-                    else 1
-                end asc,
-                users.name asc, users.id asc
-                limit 10`
+    return await sql`with ranked as (select users.id, users.name, users.typeofuser as "typeOfUser", pictures.location as "pictureLocation",
+                                case
+                                    when users.name = ${name} then 0
+                                    else 1
+                                end as "nameRank"
+                                from users inner join pictures on users.pictureid = pictures.id
+                                where users.name ilike ${name + '%'}
+                                )
+                                select *
+                                from ranked
+                                where ("nameRank"::int,id::int) > (${prevNameRank}::int, ${prevId}::int)
+                                order by
+                                "nameRank" asc,id asc
+                                limit 10`
 }
 
 
-export async function getMorePlaylists(searchName, prevName, prevId)
+export async function getMorePlaylists(searchName, prevNameRank, prevPopularity, prevId)
 {
 
-    return await sql`select playlists.id, playlists.name, playlists.visibility, pictures.location as "pictureLocation"
-                from playlists inner join pictures on playlists.pictureid = pictures.id
-                where playlists.name ilike ${searchName + '%'} and (playlists.name, playlists.id) > (${prevName},${prevId})
-                order by
-                case
-                    when playlists.name = ${searchName} then 0
-                    else 1
-                end asc,
-                playlists.name asc, playlists.id asc
-                limit 10`
+    return await sql`with ranked as (select playlists.id, playlists.name, playlists.visibility, pictures.location as "pictureLocation",
+                                    playlists.clicks, playlists.saved,
+                                    case
+                                        when playlists.name = ${searchName} then 0
+                                        else 1
+                                    end as "nameRank"
+                                 from playlists inner join pictures on playlists.pictureid = pictures.id
+                                 where playlists.name ilike ${searchName + '%'} and playlists.visibility <> 'private'
+                                )
+                                 select id, name, "pictureLocation", (clicks + saved) as popularity, "nameRank"
+                                 from ranked
+                                 where ("nameRank"::int, -(clicks + saved)::int, id::int) > (${prevNameRank}::int, -${prevPopularity}::int, ${prevId}::int)
+                                 order by
+                                 "nameRank" asc, popularity desc, id asc 
+                                 limit 10`
 }
 
 
-export async function getMoreAlbums(searchName, prevName, prevId)
+export async function getMoreAlbums(searchName, prevNameRank, prevPopularity, prevId)
 {
 
-    return await sql`select albums.id, albums.name, pictures.location as "pictureLocation"
-                from albums inner join pictures on albums.pictureid = pictures.id
-                where albums.name ilike ${searchName + '%'} and (albums.name, albums.id) > (${prevName},${prevId})
-                order by
+    return await sql` with ranked as (select albums.id, albums.name, pictures.location as "pictureLocation",
+                albums.clicks, albums.saved,
                 case
-                    when albums.name = ${searchName} then 0
+                    when albums.name = ${name} then 0
                     else 1
-                end asc,
-                albums.name asc, albums.id asc
+                end as "nameRank"
+                from albums inner join pictures on albums.pictureid = pictures.id 
+                where albums.name ilike ${name + '%'} and albums.published = ${true}
+                )
+                select id, name, "pictureLocation", (clicks + saved) as popularity
+                from ranked
+                where ("nameRank"::int, -(clicks + saved)::int, id::int) > (${prevNameRank}::int, -${prevPopularity}::int, ${prevId}::int)
+                order by
+                "nameRank" asc, popularity desc, id asc
                 limit 10`
+                
 }
 
 
-export async function getMoreSongs(searchName, prevName, prevId)
+export async function getMoreSongs(searchName, prevNameRank, prevPopularity, prevId)
 {
+//18 17 12 29 14
+console.log("Uso sam za showMore songs")
+console.log(prevNameRank, prevPopularity, prevId)
+    return await sql `with ranked as (select songs.id, songs.name, pictures.location as "pictureLocation",
+    songs.location as "songLocation",songs.clicks ,songs.saved,
+    case when songs.name = ${searchName} then 0
+    else 1
+    end as "nameRank"
+    from songs inner join albums on songs.albumid = albums.id
+    inner join pictures on albums.pictureid = pictures.id
+    where songs.name ilike ${searchName + '%'} and albums.published = ${true}
+    )
+    select id, name, (clicks + saved) as popularity, "nameRank", "songLocation", "pictureLocation"
+    from ranked
+    where ("nameRank"::int,-(clicks + saved)::int,id::int) > (${prevNameRank}::int,-${prevPopularity}::int, ${prevId}::int)
+    order by "nameRank" asc, popularity desc, id asc
+    limit 10
+    `
+}
 
-    return await sql`select songs.id, songs.name, pictures.location as "pictureLocation", songs.location as "songLocation"
-                from songs inner join pictures on songs.pictureid = pictures.id
-                where songs.name ilike ${searchName + '%'} and (songs.name, songs.id) > (${prevName},${prevId})
-                order by
-                case
-                    when songs.name = ${searchName} then 0
-                    else 1
-                end asc,
-                songs.name asc, songs.id asc
-                limit 10`
+
+export async function getTaggedUser(name, tag)
+{
+    return await sql `select users.id, users.name, pictures.location as "pictureLocation, typeofuser as "typeOfUser"
+                    from users inner join pictures on users.pictureid = pictures.id
+                    where users.name = ${name} and users.uniquetag = ${tag}`
 }

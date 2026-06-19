@@ -7,14 +7,15 @@ import queryCheck from '../Middleware/minSearchLength.js'
 
 router.get('/global',authorization, queryCheck, searchController.globalSearch)
 
-router.get('more/users/:prevId/:prevName',authorization, queryCheck, searchController.showMoreUsers)
+router.get('/more/users/:prevRank/:prevPopularity/:prevId',authorization, queryCheck, searchController.showMoreUsers)
 
-router.get('more/playlists/:prevId/:prevName',authorization, queryCheck, searchController.showMorePlaylists)
+router.get('/more/playlists/:prevRank/:prevPopularity/:prevId',authorization, queryCheck, searchController.showMorePlaylists)
 
-router.get('more/albums/:prevId/:prevName',authorization, queryCheck, searchController.showMoreAlbums)
+router.get('/more/albums/:prevRank/:prevPopularity/:prevId',authorization, queryCheck, searchController.showMoreAlbums)
 
-router.get('more/songs/:prevId/:prevName',authorization, queryCheck, searchController.showMoreSongs)
+router.get('/more/songs/:prevRank/:prevPopularity/:prevId',authorization, queryCheck, searchController.showMoreSongs)
 
+router.get('/tag',authorization, searchController.getTaggedUser)
 
 export default router
 

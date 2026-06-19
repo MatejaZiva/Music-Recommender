@@ -51,7 +51,7 @@ export async function getNewSessionToken(req,res)
         }
         
         console.log("sucess.length nije nula")
-   const accessToken = accessTokenCreation({id:success[0].userid,typeofuser:success[0].typeofuser})
+   const accessToken = accessTokenCreation({id:success[0].userid,typeofuser:success[0].typeofuser,random: crypto.randomUUID()})
 
    res.status(201).json({"message":"New access token has been assigned",
                         "success":true, "token":accessToken })

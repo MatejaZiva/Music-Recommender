@@ -1,9 +1,6 @@
 import * as searchServices from '../Services/searchServices.js'
 
 
-
-
-//?query=nestonesto
 export async function globalSearch(req, res)
 {
     try
@@ -57,8 +54,9 @@ export async function showMoreSongs(req,res)
 {
     try
     {
-        const songs = await searchServices.getMoreSongs(req.name, req.params.prevName, req.params.prevId) 
-
+        console.log("SHO MORE SONGS")
+        const songs = await searchServices.getMoreSongs(req.name, req.params.prevRank, req.params.prevPopularity, req.params.prevId) 
+        console.log(songs)
         res.status(200).json(songs)
     }
     catch(err)
@@ -82,4 +80,40 @@ export async function showMoreAlbums(req,res)
         console.log(err)
         res.sendStatus(500)
     }
+}
+
+
+export async function getTaggedUser(req, res)
+{
+    try
+    {
+        const regexName = /^[0-9a-zA-Z_]+$/
+        const regexTag = /^[0-9]+$/
+
+        const raw = req.query.searchtag
+        if(!raw || !raw.includes('#'))
+            return res.sendStatus(400)
+        
+        
+        const [name, tag, extra] =raw.trim().split('#').map(s => s.trim());
+        
+        
+        if(extra)
+            return res.sendStatus(400)
+
+        if(!name || ! regexName.test(name) || name.length > 50)
+            return res.sendStatus(400)
+        
+        if(!tag || ! regexTag.test(tag) || tag.length !== 6)
+            return res.sendStatus(400)
+
+        const user = await searchServices.getTaggedUser(name,tag)
+
+        res.status(200).json(user)
+
+    }   
+    catch(err)
+    {
+        res.sendStatus(500)
+    } 
 }

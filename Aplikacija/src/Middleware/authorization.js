@@ -18,8 +18,6 @@ export default function authorization(req,res,next)
         console.log(decoded)
         req.userId = decoded.id
         req.typeOfUser = decoded.typeofuser
-        console.log(req.userId)
-        console.log(req.typeOfUser)
         
         next()
     }
