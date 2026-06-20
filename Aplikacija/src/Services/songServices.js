@@ -17,8 +17,16 @@ export async function DatabaseInsertSingle(song, albumId)
             values(${song.name},${song.genre},${song.path},${albumId})`
 }
 
+
 export async function checkForSongInDatabase(songId)
 {
     return await sql`select id from songs where songid = ${songId}`
 }
 
+
+
+export async function getAudioPath(songId)
+{
+    return await sql`select location from songs
+                    where songs.id = ${songId}`
+}

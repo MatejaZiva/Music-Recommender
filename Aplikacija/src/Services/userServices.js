@@ -1,6 +1,6 @@
 import postgres from 'postgres'
 import sql from '../Config/databaseConnection.js'
-
+import crypto from 'crypto'
 
 
 export async function getUserFromDatabase(username,password)
@@ -11,9 +11,23 @@ export async function getUserFromDatabase(username,password)
 }
     
 
-export async function putUserIntoDatabase(name,uniqueTag,typeOfUser,username,password)
+function generateUniqueTag()
+{
+    const bytes = crypto.randomBytes(6)
+    let tag = ""
+
+    for(let i=0; i<6 ;i++)
+    {
+        tag += (bytes[i]%10).toString()
+    }
+    return tag
+}
+
+export async function putUserIntoDatabase(name,typeOfUser,username,password)
 {
     const defaultStartingPhoto = 1
+
+    const uniqueTag = generateUniqueTag()
     console.log(name,uniqueTag,typeOfUser,username,password)
     await sql`insert into users (name,typeofuser,username,password,pictureid,uniquetag) 
             values (${name}, ${typeOfUser}, ${username}, ${password},${defaultStartingPhoto},${uniqueTag})

@@ -16,5 +16,8 @@ router.post('/upload/:albumId',authorization,checkIfArtist,checkIfAlbumExists,ma
 //da ne bude admin
 // router.post('liked/:songId',authorization,checkIfSongExists)
 
+router.get('/temp/:songId',authorization, songController.makeTempURL)
+router.get('/play', songController.sendSongToClient)
+
 
 export default router

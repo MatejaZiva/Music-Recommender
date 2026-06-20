@@ -38,7 +38,7 @@ export async function searchQuery(name)
      limit 10`
      
 
-     const gotUsers = await sql` with ranked as (select users.id, users.name, users.typeofuser as "typeOfUser", pictures.location as "pictureLocation",
+     const gotStandardUsers = await sql` with ranked as (select users.id, users.name, users.typeofuser as "typeOfUser", pictures.location as "pictureLocation",
                                 case
                                     when users.name = ${name} then 0
                                     else 1
@@ -52,6 +52,21 @@ export async function searchQuery(name)
                                  "nameRank" asc,id asc
                                 limit 10`
                              
+
+
+    // const gotArtistsUsers =  await sql` with ranked as (select users.id, users.name, users.typeofuser as "typeOfUser", pictures.location as "pictureLocation",
+    //                             case
+    //                                 when users.name = ${name} then 0
+    //                                 else 1
+    //                             end as "nameRank"
+    //                             from users inner join pictures on users.pictureid = pictures.id
+    //                             where users.name ilike ${name + '%'} and typeofuser = "standard"
+    //                             )
+    //                              select *
+    //                              from ranked
+    //                              order by
+    //                              "nameRank" asc,id asc
+    //                             limit 10`
       
                              //koncept prijatelja
      const gotPlaylists = await sql `with ranked as (select playlists.id, playlists.name, playlists.visibility, pictures.location as "pictureLocation",
@@ -81,7 +96,7 @@ export async function searchQuery(name)
      //         name: album.name,
      //         pictureLocation: album.pictureLocation
      //     })),
-     //     users: gotUsers.map(user=>(
+     //     users: gotStandardUsers.map(user=>(
      //         {
      //             id: user.id,
      //             name: user.name,
@@ -101,7 +116,7 @@ export async function searchQuery(name)
       {
          songs: gotSongs,
          albums: gotAlbums,
-         users: gotUsers,
+         users: gotStandardUsers,
          playlists: gotPlaylists
      }
      
