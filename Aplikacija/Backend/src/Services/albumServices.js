@@ -17,24 +17,24 @@ export async function insertAlbumIntoDatabase(name,artistId,pictureId)
 
 export async function changePublishStatusDatabase(artistId, albumId)
 {
-    await sql`update albums 
+    return await sql`update albums 
             set published=${true}
-            where artistid=${artistId} and albumid=${albumId} and published=${false}
-            retuning id`
+            where artistid=${artistId} and id=${albumId} and published=${false}
+            returning id`
 }
 
 
-export async function getAllAlbumsFromArtist(albumId,artistId)
+export async function getAllAlbumsFromArtist(artistId)
 {
-    return await sql `select  albums.id, albums.name, pictures.location
+    return await sql `select  albums.id, albums.name, pictures.location as "pictureLocation"
         from albums inner join pictures on albums.pictureid = pictures.id
-        where albums.id = ${albumId} and artistid = ${artistId}`
+        where artistid = ${artistId}`
 }
 
 
 export async function getSongsFromAlbum(albumId)
 {
-    return await sql`select name, genre, location
+    return await sql`select name, genre, location as "songLocation"
                     from songs 
                     where albumid = ${albumId}`
 }

@@ -47,6 +47,7 @@ export async function sendSongToClient(req, res)
 {
     try
     {
+        console.log("Send to client audio")
         if(Number(req.query.expDate) < Date.now())
             return res.sendStatus(403)
 
@@ -56,7 +57,6 @@ export async function sendSongToClient(req, res)
         if(success)
         {
 
-            console.log(req.query.songId)
             const songLocation = await songServices.getAudioPath(req.query.songId)
             
             if(songLocation.length === 0)
@@ -86,7 +86,13 @@ export async function makeTempURL(req, res)
         const expDate = Date.now() + 30*1000    
         const signature = hmac(`songId=${req.params.songId}&expDate=${expDate}`) 
         const query = `songId=${req.params.songId}&expDate=${expDate}&signature=${signature}`
-        res.status(200).json(query)
+        res.status(200).json(
+            {
+                songId: req.params.songId,
+                expDate: expDate,
+                signature: signature
+            })
+    
     }
     catch(err)
     {

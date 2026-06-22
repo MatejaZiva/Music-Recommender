@@ -95,7 +95,14 @@ export async function getAllPlaylistsOther(req, res)
 {
     try
     {
-        const playlists = await playlistServices.getPlaylistFromUser(req.params.userId)
+        let playlists
+        if(req.userId === req.params.userId)
+        {
+            playlists = await playlistServices.getAllPlaylistsMe(req.params.userId)
+        }
+        else
+            playlists = await playlistServices.getPlaylistFromUser(req.params.userId)
+
         console.log(playlists)
         res.status(200).json(playlists)
     }

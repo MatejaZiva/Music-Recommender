@@ -50,7 +50,7 @@ export async function changePictureDatabase(playlistId,pictureId)
 
 export async function getAllFromDatabaseMe(userId)
 {
-    return await sql`select playlists.id, playlists.name, playlists.visibility, pictures.location
+    return await sql`select playlists.id, playlists.name, playlists.visibility, pictures.location as "pictureLocation"
             from playlists inner join pictures on
             playlists.pictureid = pictures.id 
             where playlists.userid = ${userId}`
@@ -59,6 +59,7 @@ export async function getAllFromDatabaseMe(userId)
 
 export async function getPlaylistFromUser(userId)
 {
+
     return await sql `select playlists.id, playlists.name, pictures.location as "pictureLocation"
                     from playlists inner join pictures on playlists.pictureid = pictures.id
                     where playlists.userid = ${userId} and visibility <> 'private'`

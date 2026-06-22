@@ -49,6 +49,7 @@ export async function publish(req,res)
     let succeeded
     try
     {
+        console.log("OVO SU PUBLISH PARAMETRI:" ,req.userId, req.params.albumId)
         succeeded = await albumServices.changePublishStatusDatabase(req.userId, req.params.albumId)
     }
     catch(err)
@@ -70,7 +71,7 @@ export async function getAlbumsFromArtist(req,res)
 {
     try
     {
-        const albums = await albumServices.getAllAlbumsFromArtist(req.params.albumId,req.params.artistId)
+        const albums = await albumServices.getAllAlbumsFromArtist(req.params.artistId)
 
         if(albums.length === 0)
                 res.sendStatus(404)

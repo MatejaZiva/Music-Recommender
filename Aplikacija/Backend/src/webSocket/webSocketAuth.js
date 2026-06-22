@@ -12,14 +12,16 @@ export function webSocketAuth(socket, next)
         var decoded = jwt.verify(token, process.env.JWT_SECRET_KEY)
 
         socket.userId = decoded.id
+        console.log("Type of user: "+ decoded.typeofuser)
+        socket.typeOfUser = decoded.typeOfUser
+        next()
     }
     catch(err)
     {
         if(err instanceof jwt.TokenExpiredError)
         {
+            console.log("Al sam ja kod webSocketAuth?")
             console.log("istekao je token")
-            return res.sendStatus(401)
         }
-        return res.sendStatus(500)
     }
 }

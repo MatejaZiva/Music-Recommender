@@ -12,7 +12,7 @@ router.post('/create',authorization,checkIfArtist,uploadPictureFunction,albumCon
 
 router.put('/publish/:albumId',authorization,checkIfArtist,checkIfAlbumExists,albumController.publish)
 
-router.get('/:albumId/artist/:artistId',authorization,albumController.getAlbumsFromArtist)
+router.get('/artist/:artistId',authorization,albumController.getAlbumsFromArtist)
 
 router.get('/retrieve/:albumId',authorization,checkIfAlbumExists,albumController.getAlbumContents)
 

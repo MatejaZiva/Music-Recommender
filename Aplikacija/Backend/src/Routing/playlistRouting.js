@@ -13,7 +13,9 @@ router.post('/create',authorization, checkForName, playlistController.createEmpt
 router.put('/update/:playlistId',authorization, playlistExists, playlistController.updatePlaylist)
 
 
-router.get('/mine',authorization,playlistController.getAllPlaylistsMe)
+// router.get('/mine',authorization,playlistController.getAllPlaylistsMe)
+
+
 
 //ako dodamo friends da promenim logiku ako je ovaj user friend sa userId
 router.get('/all/:userId',authorization ,playlistController.getAllPlaylistsOther)

@@ -6,7 +6,7 @@ import { pictureDir } from '../Config/pathsForUploading.js'
 const storage = multer.diskStorage(
     {
 
-        destination: function (req,file,dirLocation)
+        destination: function (req, file, dirLocation)
         {
             dirLocation(null,pictureDir)
         },
