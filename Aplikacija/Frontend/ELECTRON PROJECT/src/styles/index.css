@@ -5,6 +5,21 @@ body {
   font-family: sans-serif;
 }
 
+/**Pozicije u komponenti **/
+.right {
+  margin-left: auto;
+}
+.left {
+  margin-right: auto;
+}
+.top {
+  margin-bottom: auto;
+}
+.bottom {
+  margin-top: auto;
+}
+
+
 .login-field {
   display: flex;
   flex-direction: column;
@@ -18,6 +33,12 @@ body {
   gap: 10px;
 }
 
+.login-error {
+    color: rgb(229, 216, 216);
+    margin: 10px 0;
+    text-align: center;
+}
+
 .album-songs {
    display: flex;
   position: fixed;
@@ -29,6 +50,11 @@ body {
   width: 100%;
   gap: 15px;
   background-color: rgb(31, 31, 36);
+}
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
 }
 
 .app-title {
@@ -81,16 +107,20 @@ body {
 }
 
 .queue-container {
-  display: flex;
   position: fixed;
-  top: 50%;
-  flex-flow: column nowrap;
-  justify-content: space-around; 
-  align-items: center; 
-  padding: 10px 10px;
-  width: 100%;
-  gap: 15px;
-  background-color: rgb(31, 31, 36);
+
+  right: 0;
+  top: 50px;
+
+  width: 320px;
+
+  height: calc(100vh - 130px);
+
+  overflow-y: auto;
+
+  background-color: #1f1f24;
+
+  border-left: 1px solid #333;
 }
 
 .cover-image {
@@ -123,6 +153,7 @@ body {
 }
 
 .playback-slider input[type="range"] {
+  
   display: flex;
   accent-color: #0c9785;
   width: 500px;
@@ -137,7 +168,7 @@ body {
 
 }
 
-input {
+input:not([type="range"]) {
   width: 280px;
   padding: 12px 14px;
 
@@ -291,11 +322,14 @@ input::placeholder {
 
 .main-content {
   flex: 1;
-  overflow-y: auto;
-  margin-left: 50px;
-  margin-top: 30px;
+
+  margin-left: 70px;
+  margin-right: 320px;
+
+  margin-top: 50px;
   margin-bottom: 100px;
-  padding: 20px;
+
+  overflow-y: auto;
 }
 
 
@@ -343,6 +377,7 @@ input::placeholder {
 
 .song-card {
   display: flex;
+  position: relative;
   align-items: center;
   gap: 20px;
 
@@ -352,6 +387,10 @@ input::placeholder {
 
   cursor: pointer;
   transition: 0.2s;
+}
+
+.song-card-options {
+  margin-left: auto;
 }
 
 .song-card:hover {
@@ -391,17 +430,17 @@ input::placeholder {
   color:#0c9785
 }
 
-.artist-header {
+.profile-header {
   position: relative;
 }
 
-.artist-banner {
+.profile-banner {
   width: 100%;
   height: 250px;
   object-fit: cover;
 }
 
-.artist-info {
+.profile-info {
   display: flex;
   align-items: center;
   gap: 20px;
@@ -410,7 +449,7 @@ input::placeholder {
   padding-left: 30px;
 }
 
-.artist-icon {
+.profile-icon {
   width: 120px;
   height: 120px;
 
@@ -575,4 +614,340 @@ button:active {
 .comment-text {
   color: #cfcfcf;
   font-size: 20px;
+}
+
+
+/*? user page */
+.userPage {
+  background: #0b0b0b;
+  color: white;
+  min-height: 100vh;
+  padding-bottom: 40px;
+}
+
+/* BANNER */
+.banner {
+  width: 100%;
+  height: 220px;
+  overflow: hidden;
+}
+
+.banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.1);
+}
+
+/* HEADER */
+.profileHeader {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  padding: 0 30px;
+  margin-top: -40px;
+  position: relative;
+}
+
+/* ICON */
+.iconWrap {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid black;
+  background: #111;
+}
+
+.iconWrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* INFO */
+.profileInfo h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.profileInfo p {
+  margin: 2px 0;
+  opacity: 0.7;
+}
+
+.profileInfo span {
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+/* FOLLOW */
+.followBtn {
+  margin-left: auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: #f2ff00;
+  color: black;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+/* BIO */
+.bio {
+  padding: 10px 30px;
+  opacity: 0.75;
+  max-width: 600px;
+}
+
+/* GRID */
+.contentGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  padding: 20px 30px;
+}
+
+/* SONGS */
+.songsBox h3 {
+  margin-bottom: 10px;
+}
+
+.songsBox ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.songsBox li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #222;
+}
+
+.index {
+  width: 20px;
+  color: #aaa;
+}
+
+.name {
+  flex: 1;
+  margin-left: 10px;
+}
+
+.views {
+  color: #777;
+}
+
+/* BUTTON */
+.discographyBtn {
+  margin-top: 15px;
+  background: transparent;
+  border: 1px solid #444;
+  padding: 8px 12px;
+  color: white;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.discographyBtn:hover {
+  border-color: #fff;
+}
+
+/* ALBUMS GRID */
+.albumsBox {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.albumCard {
+  background: #111;
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.albumCard:hover {
+  transform: scale(1.03);
+}
+
+/* .albumCover {
+  width: 100%;
+  height: 120px;
+  background: #222;
+  border-radius: 10px;
+  margin-bottom: 8px;
+} */
+
+.albumCard {
+  background: #111;
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  transition: 0.2s;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.albumCover {
+  width: 100%;
+  aspect-ratio: 1 / 1;   /* 🔥 ključ */
+  background-size: cover;
+  background-position: center;
+  border-radius: 10px;
+}
+
+.standardLayout {
+  display: flex;
+  gap: 30px;
+  padding: 20px;
+  color: white;
+  background: #121212;
+}
+
+/* LEFT */
+.leftPanel {
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.userCard {
+  background: #1e1e1e;
+  padding: 15px;
+  border-radius: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.userIcon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+
+.userMeta h2 {
+  margin: 0;
+}
+
+.section h3,
+.section h2 {
+  margin-bottom: 10px;
+}
+
+/* PLAYLISTS */
+.playlistGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.playlistCard {
+  background: #1e1e1e;
+  padding: 8px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.playlistCard img {
+  width: 100%;
+  border-radius: 8px;
+}
+
+/* RIGHT */
+.rightPanel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+/* SONGS */
+.songsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.songCard {
+  background: #1e1e1e;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.songCard img {
+  width: 100%;
+  border-radius: 8px;
+}
+
+/* ALBUM */
+.albumCardLarge {
+  background: #1e1e1e;
+  padding: 12px;
+  border-radius: 12px;
+  width: 200px;
+}
+
+/* STATS */
+.statsList {
+  list-style: none;
+  padding: 0;
+}
+
+.statsList li {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+/* MOST PLAYED */
+.mostPlayedItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1e1e1e;
+  padding: 8px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.mostPlayedItem img {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+}
+
+.context-menu {
+  position: absolute;
+   right: 10px;
+  top: 100%;
+  margin-top: 4px;
+  background: #202020;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+
+  min-width: 180px;
+  padding: 4px 0;
+
+  box-shadow:
+    0 4px 12px rgba(0,0,0,0.4);
+
+  z-index: 1000;
+}
+
+.context-menu div {
+  padding: 10px 14px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.context-menu div:hover {
+  background: #2f2f2f;
 }

@@ -1,6 +1,5 @@
 //fisher-Yates shuffle algoritam
-//! dodaj seed
-export function shuffle(array, seed)
+export function shuffle(array)
 {
     const shuffledArray = [...array];
     for (let i = shuffledArray.length - 1; i > 0; i--)

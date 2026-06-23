@@ -29,7 +29,7 @@ export default function AlbumView() {
 
     <div className="album-header-info">
       <h1>{album.name}</h1>
-      <h3 className = "clickable" onClick={() => navigate(-1)}>{album.artist}</h3>
+      <h3 className = "clickable" onClick={() => navigate(`/user`)}>{album.artist}</h3>
     </div>
   </div>
 

@@ -34,11 +34,14 @@ const createWindow = () => {
   const ses = mainWindow.webContents.session;
 
   // TEST: Proveravaj kolačiće za tvoj API server, a ne za file://
-  setInterval(async () => {
-    // Filtriraj po URL-u tvog servera da vidiš šta je stiglo sa backenda
-    const cookies = await ses.cookies.get({ url: 'https://192.168.1.30:3000' });
-    console.log("API SERVER COOKIES:", cookies);
-  }, 5000);
+ setInterval(async () => {
+  const cookies = await ses.cookies.get({
+    url: 'https://192.168.1.30:3000'
+  });
+
+  console.log("RAW COOKIES:");
+  console.log(JSON.stringify(cookies, null, 2));
+}, 5000);
 
   // NE MOŽEŠ setovati kolačiće na file://. 
   // Koristi backend URL ako želiš da testiraš perzistenciju sesije:

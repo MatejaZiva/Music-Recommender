@@ -1,0 +1,36 @@
+import { useNavigate } from "react-router-dom";
+import useStore from "../../store/store";
+import { useState, useRef, useEffect } from "react";
+import getImageUrl from "../../utils/getImageUrl";
+import albumAlternative from "../../assets/albumAlternative.jpg"
+import playlistAlternative from "../../assets/playlistAlternative.jpg"
+
+export default function CatalogCard({ item, type }) {
+  const navigate = useNavigate();
+
+  const fallbackMap = {
+  album: albumAlternative,
+  playlist: playlistAlternative
+};
+  const imgSrc = getImageUrl(item.pictureLocation) || fallbackMap[type];
+  const handleClick = () => {
+    if (type === "album") {
+        navigate(`/album/${item.id}`);
+    } else if (type === "playlist") {
+        navigate(`/playlist/${item.id}`)
+    }
+  };
+
+  return (
+    <div className="catalog-card clickable" onClick={handleClick}>
+      <div className="catalog-image">
+        <img src={imgSrc} alt={item.name} 
+        onError={(e) => {e.currentTarget.src = fallbackMap[type];}}/>
+      </div>
+
+      <div className="catalog-name">
+        {item.name}
+      </div>
+    </div>
+  );
+}

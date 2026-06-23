@@ -4,101 +4,87 @@ import * as Tone from "tone";
 class AudioService {
   constructor() {
     // AUDIO ENGINE
-    this.player = new Tone.Player();
-
-    this.pitchShift = new Tone.PitchShift(-2);
-
-    this.reverb = new Tone.Reverb({
-      decay: 15,
-      wet: 0.65,
+    this.audio = new Audio();
+     this.audio.volume = 0.5;
+     this.audio.addEventListener("ended", () => {
+      // kad se pesma završi
+      import("../store/store").then(({ default: useStore }) => {
+        useStore.getState().playNextSong();
+      });
     });
-
-    // CHAIN: Player -> Pitch -> Reverb -> Output
-    this.player.chain(this.pitchShift, this.reverb);
-    this.reverb.toDestination();
-
-    // default slowed + vibe
-    this.player.playbackRate = 0.85;
-
-    // state
-    this.current = null;
-    this.isReady = false;
-
-    // events
-    this.player.onstop = () => {
-      useStore.getState().playNextSong();
-    };
-
-    // time sync
-    this.startTimeSync();
   }
 
-  async load(song) {
-    if (!song?.url) return;
+async load(song) {
+  if (!song?.url) return;
 
-    this.current = song;
+ this.audio.src = song.url;
 
-    await Tone.start();
-    await this.player.load(song.url);
+    await this.audio.load();
 
-    this.isReady = true; // ✅ DODAJ
+    return new Promise((resolve) => {
+      this.audio.onloadedmetadata = () => {
+        import("../store/store").then(({ default: useStore }) => {
+          useStore
+            .getState()
+            .setDuration(this.audio.duration);
+        });
 
-    useStore.getState().setDuration(this.player.buffer.duration);
+        resolve();
+      };
+    });
   }
+
 
   play() {
-    if (!this.isReady || !this.player.buffer) return;
-
-  this.player.start(undefined, this.getCurrentTime());
+   return this.audio.play();
   }
 
   pause() {
-    this.player.stop();
+    this.audio.pause();
   }
 
   toggle() {
-    if (this.player.state === "started") {
-      this.pause();
-    } else {
-      this.play();
-    }
+  if (this.audio.paused) {
+    this.play();
+  } else {
+    this.pause();
   }
+}
 
   setVolume(v) {
-    this.player.volume.value = Tone.gainToDb(v);
+    this.audio.volume = v;
   }
 
   setPlaybackRate(rate) {
-    this.player.playbackRate = rate;
+    this.audio.playbackRate = rate;
   }
 
   setTime(t) {
     // smooth seek
-    this.player.start(undefined, t);
+    this.audio.currentTime = t;
   }
 
   getCurrentTime() {
-    if (this.player.state !== "started") return 0;
-    return this.player.toSeconds(this.player.progress);
+    return this.audio.currentTime;
   }
 
   getDuration() {
-    return this.player.buffer?.duration || 0;
+    return this.audio.duration || 0;
   }
 
-  startTimeSync() {
-    const loop = () => {
-      if (this.player.state === "started") {
-        useStore
-          .getState()
-          .setTime(this.player.toSeconds(this.player.progress));
-      }
+    getIsPlaying() {
+    return !this.audio.paused;
+  }
 
-      requestAnimationFrame(loop);
+  startTimeSync(callback) {
+    const update = () => {
+      callback(this.audio.currentTime);
+      requestAnimationFrame(update);
     };
 
-    loop();
+    update();
   }
+
 
   next() {}
   prev() {}

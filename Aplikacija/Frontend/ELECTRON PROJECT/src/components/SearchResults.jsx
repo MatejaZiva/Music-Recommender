@@ -1,8 +1,11 @@
+console.log("RENDER SEARCH RESULTS");
 import { useSearchParams } from "react-router-dom";
 import "../styles/index.css";
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api/apiClient";
 import { useNavigate } from "react-router-dom";
+import SongCard from "./reusable/SongCard";
+
 export default function SearchResults({query, section}) {
     const [results, setResults] = useState({
   songs: [],
@@ -10,6 +13,8 @@ export default function SearchResults({query, section}) {
   users: [],
   playlists: []
 });
+    const [error, setError] = useState(null);
+    const [errorFlags, setErrorFlags] = useState(null);
     const [loading, setLoading] = useState(false);
     const [hasMore, setHasMore] = useState({
   songs: true,
@@ -18,46 +23,78 @@ export default function SearchResults({query, section}) {
   playlists: true
 });
     const navigate = useNavigate();
-    const maxResults = 2; // Maximum number of results to display for each category
-   
+    const maxResults = 10; // Maximum number of results to display for each category
+    const LOAD_LIMIT = 10; // Number of additional results to load when "Show More" is clicked
     //loadMore function
     const loadMore = async (type) => {
   const list = results[type];
 
   if (!list.length || !hasMore[type]) return;
 
-  const lastId = list[list.length - 1].id;
-  if (!list.length || !hasMore[type]) return;
-  const lastItem = list[list.length - 1];
+  const lastItem = list[list.length - 1] ;
   if (!lastItem?.id || !lastItem?.name) return;
-  
-  const url = `https://192.168.1.30:3000/search/more/${type}/${lastItem.id}/${encodeURIComponent(lastItem.name)}?name=${encodeURIComponent(query)}`;
+
+  const url = `https://192.168.1.30:3000/search/more/${type}/${lastItem.nameRank}/${encodeURIComponent(lastItem.popularity)}/${lastItem.id}?name=${encodeURIComponent(query)}`;
+
   console.log("LOAD MORE URL:", url);
+
   const res = await apiFetch(url);
 
   const text = await res.text();
-  const data = JSON.parse(text);
-  console.log("RAW RAW RESPONSE TEXT:", text);
-  console.log("PAR PARSED DATA:", data);
+  console.log("RAW RESPONSE:", text);
 
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    console.log("JSON PARSE FAILED:", text);
+    return;
+  }
+
+  console.log("PARSED:", data);
+
+  // ✅ ERROR HANDLING MORA OVDJE
+  if (!res.ok) {
+    console.log("ERROR FLAGS:", data);
+    setErrorFlags(data);
+    return;
+  }
+
+  setErrorFlags(null);
 
   const newItems = Array.isArray(data) ? data : [];
-  if (newItems.length < maxResults) {
-  setHasMore(prev => ({
-    ...prev,
-    [type]: false
-  }));
-}
 
   if (newItems.length === 0) {
     setHasMore(prev => ({ ...prev, [type]: false }));
     return;
   }
 
+  if (newItems.length < LOAD_LIMIT) {
+    setHasMore(prev => ({ ...prev, [type]: false }));
+  }
+
   setResults(prev => ({
     ...prev,
     [type]: [...prev[type], ...newItems]
   }));
+};
+
+const getErrorMessage = (flags) => {
+  if (!flags) return null;
+
+  if (flags.lengthLong) 
+    {
+      console.log("Query is too long!!");
+      return "Query is too long";
+    }
+  if (flags.invalidCharacters) 
+    {
+      console.log("Query contains invalid characters")
+      return "Query contains invalid characters";
+    }
+  console.log("Unknown search error")
+
+  return "Unknown search error";
 };
    
    
@@ -72,7 +109,7 @@ export default function SearchResults({query, section}) {
                 );
                 //za log
                 const text = await res.text();
-               console.log("RAW BACKEND RESPONSE:", text);
+               console.log("RRRRAW BACKEND RESPONSE:", text);
                 //
 
                 let data;
@@ -82,21 +119,38 @@ export default function SearchResults({query, section}) {
                     console.error("Invalid JSON:", text);
                     data = null;
                 }
-//
-                setResults(data || { songs: [], albums: [], users: [], playlists: [] });
+                console.log("PPPPARSED DATA:", data);
+                console.log("QUERY:", query);
+               
+               
+                const isError =
+                  data?.lengthLong !== undefined ||
+                  data?.invalidCharacters !== undefined;
+
+                if (!res.ok || isError) {
+                  setErrorFlags(data);
+                  setResults({ songs: [], albums: [], users: [], playlists: [] });
+                  setLoading(false);
+                  return;
+                }
+
+                setErrorFlags(null);
+                setResults(data);
+
                 setHasMore({
-                  songs: data.songs?.length === maxResults,
-                  albums: data.albums?.length === maxResults,
-                  users: data.users?.length === maxResults,
-                  playlists: data.playlists?.length === maxResults
+                  songs: (data.songs?.length ?? 0) >= LOAD_LIMIT,
+                  albums: (data.albums?.length ?? 0) >= LOAD_LIMIT,
+                  users: (data.users?.length ?? 0) >= LOAD_LIMIT,
+                  playlists: (data.playlists?.length ?? 0) >= LOAD_LIMIT
                 });
             } catch (error) {
                 console.error("Search failed", error);
+                setError("Failed to fetch search results");
             } finally {
                 setLoading(false);
             }
         };
-        fetchData();
+        fetchData(); 
     }, [query, section]);
 
     if (loading) return <div>Loading...</div>
@@ -104,15 +158,17 @@ export default function SearchResults({query, section}) {
     if (!results) return null;
   return (
     <div>
+      
       <h2>Search Results for: {query}</h2>
-     
+      {errorFlags && (
+  <div className="error">
+    {getErrorMessage(errorFlags)}
+  </div>
+)}
       <h3 className="songs-list">Songs</h3>
-      {results.songs?.map(song => (
-        <div key={song.id} className="song-card clickable">
-            {song.name}, {song.pictureLocation}
-            <audio controls src={`https://192.168.1.30:3000/static/${song.songLocation}`} alt="No found" />
-            </div>
-      ))}
+    {results.songs.map((song, i) => (
+  <SongCard key={song.id} song={song} index={i} />
+))}
       {hasMore.songs && (
     <button onClick={() => loadMore("songs")}>
         Show more

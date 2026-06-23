@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import chunkArray from "../../utils/chunkArray";
 import { uploadAlbum } from "../../api/uploadAlbum";
 import { uploadSongs } from "../../api/uploadSongs";
+import { apiFetch } from "../../api/apiClient";
 
 export default function AlbumForm() {
   const token = useStore((s) => s.accessToken);
@@ -17,8 +18,10 @@ const setAlbums = useStore((s) => s.setAlbums);
 
   const [step, setStep] = useState(1);
   const [albumId, setAlbumId] = useState(null);
-  const [genre, setGenre] = useState("Pop");
-
+  const [albumData, setAlbumData] = useState({
+    name: "",
+    genre: "Pop"
+  })
   const defaultCover = `https://192.168.1.30:3000/pictures/1.jpeg`;
 
   const {
@@ -34,33 +37,6 @@ const setAlbums = useStore((s) => s.setAlbums);
   } = useAlbumForm();
 
   // -----------------------------
-  // LOCAL SONGS (mock repository)
-  // -----------------------------
-  
-const handleLocalSongs = (chunk) => {
-  console.log("albumId", albumId);
-  if (!albumId) return;
-
-  const mapped = chunk.map((song) => ({
-    id: crypto.randomUUID(),
-    name: song.name,
-    artist: song.artist,
-    file: song.file,
-    url: URL.createObjectURL(song.file),
-  }));
-
-  console.log("mapped songs:", mapped);
-
-  const updatedAlbum = musicRepository.addSongsToAlbum(albumId, mapped);
-
-  console.log("updated album:", updatedAlbum);
-  console.log("all albums:", musicRepository.getAlbums());
-  setCurrentAlbum(
-  musicRepository.getAlbumById(albumId)
-);
-};
-
-  // -----------------------------
   // CREATE ALBUM
   // -----------------------------
   const handleCreateAlbum = async (e) => {
@@ -74,95 +50,84 @@ const handleLocalSongs = (chunk) => {
       return;
     }
 
-    if (!selectedGenre) {
-      alert(PLEASE_SELECT_A_GENRE);
-      return;
-    }
-
     if (!albumName) {
       alert("Please enter an album name");
       return;
     }
 
-    const formData = new FormData();
-    formData.append("name", albumName);
-    formData.append("artist", user?.[0]?.name);
-    formData.append("picture", coverFile);
-    formData.append("genre", selectedGenre);
-
-    console.log("CREATE ALBUM PAYLOAD:", {
+    setAlbumData({
       name: albumName,
-      artist: user?.[0]?.name,
-      coverFile,
-      genre: selectedGenre,
-    });
-
-    const result = await uploadAlbum(formData);
-
-    if (result.status !== 201) {
-      alert("Album create failed");
-      return;
-    }
-
-    const localAlbum = musicRepository.addAlbum({
-      id: result.data.albumId,
-      name: albumName,
-      artist: user?.name,
-      cover: URL.createObjectURL(coverFile),
-      genre: selectedGenre,
-      songs: [],
-    });
-
-    setAlbumId(result.data.albumId);
+      genre: selectedGenre
+    })
     setStep(2);
   };
 
   // -----------------------------
   // UPLOAD SONGS
   // -----------------------------
-const handleUploadSongs = async (e) => {
+const handleUploadAlbum = async (e) => {
   e.preventDefault();
+  console.log("publish clicked")
+  if (songs.length === 0) {
+  alert("Add at least one song");
+  return;
+}
 
-  const chunks = chunkArray(songs, 10);
+  const albumForm = new FormData();
 
-  for (const chunk of chunks) {
-    handleLocalSongs(chunk);
+  albumForm.append("name", albumData.name);
+  albumForm.append("picture", coverFile);
 
-    const formData = new FormData();
+  const albumResult = await uploadAlbum(albumForm);
 
-    chunk.forEach((song) => {
-      formData.append("songs", song.file);
-      formData.append("names", song.name);
-      formData.append("genre", genre);
-    });
-
-    try {
-      const result = await uploadSongs(albumId, formData);
-
-      if (result.status === 401) {
-        alert("Not authorized");
-        return;
-      }
-
-      if (result.status !== 201) {
-        console.log(
-          "Backend upload failed, using local repository"
-        );
-      }
-
-    } catch (err) {
-      console.log(
-        "Backend not available, using local repository"
-      );
-    }
+    if (albumResult.status !== 201) {
+    alert("Album create failed");
+    return;
   }
 
-  console.log(
-    "Albums after upload:",
-    musicRepository.getAlbums()
+  const albumId = albumResult.data.albumId;
+  setAlbumId(albumId);
+  const songForm = new FormData();
+
+  songs.forEach(song => {
+    songForm.append("songs", song.file);
+    songForm.append("names", song.name);
+    songForm.append("genre", albumData.genre);
+  });
+
+  const songResult = await uploadSongs(
+    albumId,
+    songForm
   );
 
-  navigate("/player");
+  console.log("ALBUM RESULT:", albumResult);
+  console.log("SONG RESULT:", songResult);
+
+  if (!songResult.ok) {
+  console.log("FAILED:", songResult.status, songResult.data);
+}
+
+  if (songResult.status !== 201) {
+    alert("Song upload failed");
+    return;
+  }
+  alert("Album upload complete");
+
+};
+
+const handlePublishAlbum = async () => {
+  //e.preventDefault();
+const res = await apiFetch(`https://192.168.1.30:3000/album/publish/${albumId}`,    {
+      method: "PUT",
+      credentials: "include"
+    }); //put metoda
+console.log("res je: ", albumId);
+if (res.status !== 200) {
+    alert("Album publish failed");
+    return;
+  }
+  alert("Album publish complete");
+
 };
 
   // -----------------------------
@@ -195,8 +160,13 @@ const handleUploadSongs = async (e) => {
 
           <select
             name="genres"
-            value={genre}
-            onChange={(e) => setGenre(e.target.value)}
+            value={albumData.genre}
+            onChange={(e) =>
+              setAlbumData(prev => ({
+                ...prev,
+                genre: e.target.value
+              }))
+            }
           >
             <option value="Pop">Pop</option>
             <option value="Rock">Rock</option>
@@ -223,7 +193,7 @@ const handleUploadSongs = async (e) => {
 
       {/* STEP 2 */}
       {step === 2 && (
-        <form onSubmit={handleUploadSongs}>
+        <form onSubmit={(e) => handleUploadAlbum(e)}>
           <h2>Add Songs</h2>
 
           <p>Selected songs: {songs.length}/10</p>
@@ -292,13 +262,25 @@ const handleUploadSongs = async (e) => {
             </div>
           ))}
 
-          <button type="submit">Upload album</button>
+          <button type="submit">Publish Album</button>
 
           <button
             type="button"
             onClick={() => setStep(1)}
           >
             Back
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/player")}
+          >
+            Back to main page
+          </button>
+                    <button
+            type="button"
+            onClick={handlePublishAlbum}
+          >
+            Finally Publish Album
           </button>
         </form>
       )}

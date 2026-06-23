@@ -34,7 +34,7 @@ export default function useAlbumForm() {
       ? parsed.map((s) => ({ ...s, cover }))
       : parsed;
 
-    setSongs(finalSongs);
+    setSongs(prev => [...prev, ...finalSongs]);
   };
 
   const updateSong = (id, field, value) => {

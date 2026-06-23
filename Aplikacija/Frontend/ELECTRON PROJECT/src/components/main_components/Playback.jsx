@@ -11,7 +11,8 @@ export default function Playback() {
   const playPreviousSong = useStore((s) => s.playPreviousSong);
   const playNextSong = useStore((s) => s.playNextSong);
   const setPlaybackRate = useStore((s) => s.setPlaybackRate);
-
+  const toggleShuffleMode = useStore((s) => s.toggleShuffleMode)
+  const shuffledMode = useStore((s) => s.shuffledMode);
 
 
 
@@ -56,12 +57,18 @@ export default function Playback() {
           }
         />
       </div>
+      <button onClick={toggleShuffleMode}  style={{
+    color: shuffledMode
+      ? "rgb(15,196,173)"
+      : "white",
+  }}>ShuffleMode</button>
       
       <button onClick={playNextSong}>{">"}</button> 
 
       <div>
         {currentSong?.name || "No song selected"}
       </div>
+
     </div>
   );
 }

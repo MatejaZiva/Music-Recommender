@@ -9,12 +9,15 @@ import Login from '../../pages/LoginPage';
 
 export default function Sidebar() {
 const navigate = useNavigate();
-
+const logout = useStore(state => state.logout)
   return (
     <div className="sidebar-container">
       <button>Profile</button>
       <button onClick={() => navigate("/player")}>Home</button>
-      <button onClick={() => navigate("/")}>Logout</button>
+      <button onClick={async () => {
+            await logout();
+            navigate("/");
+          }}>Logout</button>
       <button onClick={() => navigate("/playlists")}>Playlists</button>
       <button onClick={() => navigate("/albums")}>Albums</button>
       <button onClick ={() => navigate("/upload")}>Upload</button>
@@ -23,3 +26,5 @@ const navigate = useNavigate();
     </div>
   );
 }
+
+

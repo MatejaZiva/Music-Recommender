@@ -1,21 +1,20 @@
+import { useNavigate } from "react-router-dom";
 import useStore from "../store/store";
 
 export default function Queue() {
+  const navigate = useNavigate();
   const queue = useStore((s) => s.queue);
-  const currentAlbum = useStore((s) => s.currentAlbum);
-
-  const setCurrentSong = useStore((s) => s.setCurrentSong);
-  const deleteFromQueue = useStore((s) => s.deleteFromQueue);
   const currentSong = useStore((s) => s.currentSong);
-
-  // 👉 KLJUČNA LOGIKA
-  const songsToRender = currentAlbum?.songs ?? queue;
+  const playSong = useStore((s) => s.platySong);
 
   return (
     <div className="queue-container">
-      {songsToRender.map((song, index) => (
+      <div className="song-list">
+      {queue.map((song, index) => (
         <div
           key={song.id}
+          className="song-card"
+          onDoubleClick={() => playSong(song, index)}
           style={{
             color:
               currentSong?.id === song.id
@@ -39,6 +38,7 @@ export default function Queue() {
           </button>
         </div>
       ))}
+    </div>
     </div>
   );
 }

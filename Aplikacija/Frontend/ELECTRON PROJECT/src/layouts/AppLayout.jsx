@@ -1,6 +1,7 @@
 import Sidebar from "../components/main_components/Sidebar";
 import Playback from "../components/main_components/Playback";
 import Search from "../components/main_components/Search";
+import Queue from "../components/main_components/Queue";
 import { Outlet } from "react-router-dom";
 import {useNavigate} from "react-router-dom";
 import { useEffect } from "react";
@@ -26,6 +27,7 @@ const navigate = useNavigate();
     <div className="app-layout">
       <Sidebar />
       <Search />
+      <Queue/>
       
       <div className="main-content">
         <Outlet />
