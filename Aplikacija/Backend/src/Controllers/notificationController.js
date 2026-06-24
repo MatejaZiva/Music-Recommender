@@ -83,3 +83,18 @@ export async function removeAllNotifcation(req, res)
         res.sendStatus(500)
     }
 }
+
+
+
+export async function getNotificationsCount(req, res)
+{
+    try
+    {
+        const notificationCount = await notificationServices.getNotificationCount(req.userId)
+        res.status(200).json(notificationCount)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}

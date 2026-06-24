@@ -5,7 +5,7 @@ import crypto from 'crypto'
 
 export async function getUserFromDatabase(username,password)
 {
-        return await sql`select users.id, users.name, users.typeofuser, users.uniquetag, pictures.location 
+        return await sql`select users.id, users.name, users.typeofuser, users.uniquetag, pictures.location as "pictureLocation"
            from users inner join pictures on users.pictureid = pictures.id
                         where username = ${username} and password = ${password}`                    
 }
@@ -63,3 +63,13 @@ export async function checkPassword(password)
 {
     return await sql`select id from users where password=${password}`
 }
+
+
+
+export async function getUserForFriendWebSocket(userId)
+{
+    return await sql`select users.id, users.name, pictures.location as "pictureLocation"
+       from users inner join pictures on users.pictureid = pictures.id
+                    where users.id = ${userId}`                    
+}   
+

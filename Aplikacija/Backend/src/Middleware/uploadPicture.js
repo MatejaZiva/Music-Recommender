@@ -20,6 +20,7 @@ const storage = multer.diskStorage(
             const noSpaces = base.replaceAll(' ','_')
             console.log(noSpaces)
             const uniqueFileName = `${noSpaces}-${Math.floor(Date.now()/1000)}${extension}`
+            req.uniqueFileName = uniqueFileName
             console.log(uniqueFileName)
             nameOfUploadedFile(null,uniqueFileName)
         }

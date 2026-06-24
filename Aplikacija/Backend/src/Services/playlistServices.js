@@ -1,19 +1,16 @@
 import sql from '../Config/databaseConnection.js'
 
 
-export async function makeInDatabase(name,visibility,userId,pictureId)
+export async function makeInDatabase(name, pictureId, visibility,userId)
 {
     try
     {
-        //treba dodas sliku
-        await sql`insert into playlists(name,visibility,userid)
-        values (${name},${visibility},${userId})`
-        return true
+        await sql`insert into playlists(name, pictureId, visibility,userid)
+        values (${name},${pictureId[0].id},${visibility}, ${userId})`
     }
     catch(err)
     {
         console.log(err)
-        return false
     }
 }
 

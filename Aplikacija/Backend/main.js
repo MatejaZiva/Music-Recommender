@@ -9,6 +9,7 @@ import express from 'express'
 import { staticDirPath } from "./src/Config/pathsForUploading.js"
 import searchRouter from './src/Routing/searchRouting.js'
 // import notificationRouer from './src/Router/notificationRouting.js'
+import friendshipRouter from './src/Routing/friendshipRouting.js'
 import followRouter from './src/Routing/followRouting.js'
 import cors from 'cors'
 import https from 'https'
@@ -24,6 +25,7 @@ app.use(cors({origin: "http://localhost:5173", credentials: true}))
 
 
 app.use('/search', searchRouter)
+
 app.use('/user', userRouter)
 
 app.use('/playlist', playlistRouter)

@@ -22,7 +22,7 @@ export async function getFollowers(req, res)
 
 export async function insertNewFollower(req, res)
 {
-    if(req.params.artistId === req.userId || req.typeOfUser === 'admin')
+    if(req.params.artistId === req.userId)
     {
         return res.sendStatus(400)
     }
@@ -47,9 +47,7 @@ export async function insertNewFollower(req, res)
 
 export async function unfollowArtist(req, res)
 {
-    if(req.typeOfUser === 'admin')
-        return res.sendStatus(403)
-
+    
     try
     {
        const success =  await aristsFollowersService.deleteFollower(req.params.artistId, req.userId)

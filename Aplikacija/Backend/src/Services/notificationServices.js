@@ -60,3 +60,11 @@ export async function deleteAllShownNotifications(userId, notifications)
             where userid = ${userId} and notificationid = any(${notifications}) and isread = ${true}`
 }
     
+
+
+export async function getNotificationCount(userId)
+{
+    return await sql`select count(*)::int as "notificationCount"
+                    from notifications
+                    where userid = ${userId} and isread = false`    
+}

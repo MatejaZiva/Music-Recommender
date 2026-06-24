@@ -1,18 +1,21 @@
 import * as playlistServices from '../Services/playlistServices.js'
+import putPictureLocation from '../Services/putPictureLocation.js'
 
 
 //prvo mora upload slike pa tek onda ostalo
 //playlist ima name,visibility, slikuID,userID
 export async function createEmptyPlaylist(req,res)
 {   
-    console.log(req.body.name,req.body.visibility,req.body.userId)
-        //provera ako je ulogovan i dal je standard ili artist posto nece damo administratoru da to radi
-    // let pictureId  
+
+    if(req.typeOfUser === 'admin')
+        return
+
     
-    //visibility default je private
+    
     try
     {
-        await playlistServices.makeInDatabase(req.name, req.body.visibility, req.userId)
+        await putPictureLocation(req.pictureId, req.uniqueFileName)
+        await playlistServices.makeInDatabase(req.name, req.pictureId, req.body.visibility, req.userId)
         res.sendStatus(201)
     }
     catch(err)
@@ -26,7 +29,6 @@ export async function updatePlaylist(req,res)
 {
     if(req.typeOfUser ==='admin')
         return
-
 
     try
     {

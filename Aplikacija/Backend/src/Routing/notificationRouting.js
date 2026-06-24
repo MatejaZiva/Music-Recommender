@@ -20,6 +20,9 @@ router.delete('/remove/:notificationId', notificationController.removeSingleNoti
 
 router.delete('/remove/all', notificationController.removeAllNotifcation)
 
+//mora get metoda za broj notifiakcija
+
+router.get('/count',notificationController.getNotificationsCount)
 
 
 
