@@ -951,3 +951,33 @@ button:active {
 .context-menu div:hover {
   background: #2f2f2f;
 }
+
+.catalog-card {
+  width: 160px;
+  cursor: pointer;
+}
+
+.catalog-image {
+  width: 160px;
+  height: 160px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.catalog-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.catalog-name {
+  margin-top: 8px;
+  text-align: center;
+  color: white;
+}
+
+.catalog-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}

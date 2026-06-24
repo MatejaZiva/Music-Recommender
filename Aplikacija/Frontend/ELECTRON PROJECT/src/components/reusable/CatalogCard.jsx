@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import getImageUrl from "../../utils/getImageUrl";
 import albumAlternative from "../../assets/albumAlternative.jpg"
 import playlistAlternative from "../../assets/playlistAlternative.jpg"
-
+import { fetchAlbumDetails } from "../../api/fetchInfo/fetchAlbumDetails";
 export default function CatalogCard({ item, type }) {
   const navigate = useNavigate();
 
@@ -13,9 +13,10 @@ export default function CatalogCard({ item, type }) {
   playlist: playlistAlternative
 };
   const imgSrc = getImageUrl(item.pictureLocation) || fallbackMap[type];
-  const handleClick = () => {
+  const handleClick = async () => {
     if (type === "album") {
-        navigate(`/album/${item.id}`);
+        // navigate(`/album/${item.id}`);
+        console.log(await fetchAlbumDetails(item.id));
     } else if (type === "playlist") {
         navigate(`/playlist/${item.id}`)
     }

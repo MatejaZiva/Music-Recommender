@@ -1,8 +1,8 @@
 import { apiFetch } from "../apiClient";
 
-export async function fetchAlbumDetails(artist_id) {
+export async function fetchAlbumDetails(album_id) {
     const res = await apiFetch(
-        `/retrieve/${artist_id}`,
+        `https://192.168.1.30:3000/album/retrieve/${album_id}`,
         {
             method: "GET",
             credentials: "include",
@@ -12,7 +12,7 @@ export async function fetchAlbumDetails(artist_id) {
     if (!res.ok)
         throw new Error("Failed to fetch album details.");
 
-    const data = await res.json();
+    return await res.json();
 
-    return data;
+    
 }

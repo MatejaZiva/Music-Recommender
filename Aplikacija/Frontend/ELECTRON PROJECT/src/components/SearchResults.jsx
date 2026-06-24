@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../api/apiClient";
 import { useNavigate } from "react-router-dom";
 import SongCard from "./reusable/SongCard";
+import CatalogCard from "./reusable/CatalogCard";
 
 export default function SearchResults({query, section}) {
     const [results, setResults] = useState({
@@ -176,9 +177,11 @@ const getErrorMessage = (flags) => {
     )}
 
       <h3>Albums</h3>
-      {results.albums?.map(album => (
-        <div key={album.id}>{album.name} , {album.pictureLocation}</div>
-      ))}
+      <div className="catalog-grid">
+      {results.albums.map(album => (
+  <CatalogCard key={album.id} item={album} type="album" />
+))}
+</div>
       {hasMore.albums && (
         <button onClick={() => loadMore("albums")}>
           Show More
@@ -196,11 +199,11 @@ const getErrorMessage = (flags) => {
       )}
 
       <h3>Playlists</h3>
-      {results.playlists?.map(playlist => (
-      <div key={playlist.id}>
-        {playlist.name} {playlist.playlistLocation ? `(${playlist.playlistLocation})` : ""}
-      </div>
-      ))}
+      <div className="catalog-grid">
+
+      {results.playlists.map(playlist => (
+  <CatalogCard key={playlist.id} item={playlist} type="playlist" />
+))} </div>
       {hasMore.playlists && (
         <button onClick={() => loadMore("playlists")}>
           Show More
