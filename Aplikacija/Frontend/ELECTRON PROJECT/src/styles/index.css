@@ -981,3 +981,74 @@ button:active {
   flex-wrap: wrap;
   gap: 16px;
 }
+
+.media-cover-container {
+  position: relative;
+  width: 250px;
+  height: 250px;
+}
+
+.media-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+
+  transition: transform 0.2s ease;
+}
+
+.media-cover.editable:hover {
+  transform: scale(1.05);
+  cursor: pointer;
+}
+
+.cover-overlay {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  opacity: 0;
+  transition: opacity 0.2s ease;
+
+  background: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.media-cover-container:hover .cover-overlay {
+  opacity: 1;
+}
+
+.song-card-cover {
+  width: 5%;
+  height: 5%;
+  object-fit: cover;
+  transition: transform 0.2s;
+  border-radius: 10%;
+}
+
+
+.playlist-option {
+  position: relative;
+  cursor: pointer;
+}
+
+.playlist-option.selected {
+  transform: scale(1.03);
+}
+
+.playlist-checkmark {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+
+  width: 28px;
+  height: 28px;
+
+  border-radius: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

@@ -2,20 +2,21 @@ import { createRoot } from 'react-dom/client';
 import Playback from '../components/main_components/Playback'
 import Sidebar from '../components/main_components/Sidebar'
 import Uploader from '../components/Uploader'
-import AlbumView from '../components/AlbumView';
+import MediaHeader from '../components/reusable/MediaHeader';
 import { apiFetch } from '../api/apiClient';
+import { fetchAlbumDetails } from '../api/fetchInfo/fetchAlbumDetails';
 
-const AlbumViewPage = () => {
+const CatalogPage = () => {
 
-  const result = apiFetch(`https://192.168.1.30:3000/album/retrieve/${albumId}`)
  
   return (
   <>
   <div className="main-content">
-    <AlbumView/>
+    <MediaHeader/>
+    <SongList/>
   </div>
   </>
   );
 }
 
-export default AlbumViewPage;
+export default CatalogPage;

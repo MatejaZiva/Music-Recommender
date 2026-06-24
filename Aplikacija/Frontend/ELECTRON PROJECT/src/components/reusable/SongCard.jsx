@@ -1,10 +1,14 @@
 import useStore from "../../store/store";
 import { useState, useRef, useEffect } from "react";
-export default function SongCard({ song, index }) {
+import songAlternative from "../../assets/songAlternative.jpg"
+import getImageUrl from "../../utils/getImageUrl";
+import AddSongToPlaylistModal from "../AddSongToPlaylistModal";
+export default function SongCard({ song, index /*,isOwner*/}) {
   const currentSong = useStore((s) => s.currentSong);
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
-
+  const imgSrc = getImageUrl(song.pictureLocation) || songAlternative;
+  const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   //HANDLE CLICK OUTSIDE
   useEffect(() => {
   const handleClickOutside = (e) => {
@@ -35,7 +39,9 @@ export default function SongCard({ song, index }) {
   return (
     <>
     <div className="song-card clickable">
-      <img src={song.pictureLocation} alt={song.name} />
+        <img src={imgSrc} alt={song.name}
+            onError={(e) => e.currentTarget.src = songAlternative}
+            className="song-card-cover"/>
 
       <div className="song-info">
         <div
@@ -62,7 +68,11 @@ export default function SongCard({ song, index }) {
       <div className="context-menu" ref={menuRef}
       onClick={(e) => e.stopPropagation()}>
         
-        <div>
+        <div onClick={(e) => {
+    e.stopPropagation();
+    setShowPlaylistModal(true);
+    setOpen(false);
+  }}>
           Add to playlist
         </div>
 
@@ -82,7 +92,12 @@ export default function SongCard({ song, index }) {
 
     )}
     </div>
-
+    {showPlaylistModal && (
+  <AddSongToPlaylistModal
+    song={song}
+    onClose={() => setShowPlaylistModal(false)}
+  />
+)}
   
     </>
   );

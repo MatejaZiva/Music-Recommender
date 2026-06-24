@@ -1,4 +1,4 @@
-import { sendPlaylist } from "../api/setInfo/sendPlaylist";
+import { sendPlaylist } from "../api/sendInfo/sendPlaylist";
 import  useStore from "../store/store"
 import { useEffect, useState } from "react"
 

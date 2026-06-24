@@ -8,7 +8,7 @@ import { fetchAlbumDetails } from "../../api/fetchInfo/fetchAlbumDetails";
 export default function CatalogCard({ item, type }) {
   const navigate = useNavigate();
 
-  const fallbackMap = {
+  const fallbackPictureMap = {
   album: albumAlternative,
   playlist: playlistAlternative
 };
@@ -18,7 +18,7 @@ export default function CatalogCard({ item, type }) {
         // navigate(`/album/${item.id}`);
         console.log(await fetchAlbumDetails(item.id));
     } else if (type === "playlist") {
-        navigate(`/playlist/${item.id}`)
+        console.log(await fetchAlbumDetails(item.id));
     }
   };
 
@@ -26,7 +26,7 @@ export default function CatalogCard({ item, type }) {
     <div className="catalog-card clickable" onClick={handleClick}>
       <div className="catalog-image">
         <img src={imgSrc} alt={item.name} 
-        onError={(e) => {e.currentTarget.src = fallbackMap[type];}}/>
+        onError={(e) => {e.currentTarget.src = fallbackPictureMap[type];}}/>
       </div>
 
       <div className="catalog-name">

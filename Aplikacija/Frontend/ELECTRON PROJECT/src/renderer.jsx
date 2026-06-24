@@ -7,7 +7,7 @@ import PlayerPage from './pages/PlayerPage';
 import UploadPage from './pages/UploadPage';
 import PlaylistPage from './pages/PlaylistPage';
 import AlbumPage from './pages/AlbumPage';
-import AlbumViewPage from './pages/AlbumViewPage';
+import CatalogPage from './pages/CatalogPage';
 import SearchPage from './pages/SearchPage';
 import AuthLayout from './layouts/AuthLayout';
 import AppLayout from './layouts/AppLayout';
@@ -34,7 +34,7 @@ root.render(
                 <Route path="/playlist/:id" element={<PlaylistPage/>}/>
                 <Route path="/user" element={<UserPage/>}/>
                 <Route path="/albums" element={<AlbumPage/>}/> 
-                <Route path="/albumview/:albumId" element={<AlbumViewPage/>}/>
+                <Route path="/catalog/:id" element={<CatalogPage/>}/>
                 <Route path="/search" element={<SearchPage/>}/>
                 <Route path="/song/:songId" element={<SongPage/>}/>
                 <Route path="/playlists" element={<PlaylistPage/>}/>
