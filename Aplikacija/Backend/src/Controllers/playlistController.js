@@ -10,8 +10,9 @@ export async function createEmptyPlaylist(req,res)
     if(req.typeOfUser === 'admin')
         return
 
-    
-    
+    if(req.typeOfUser === 'artist')
+        req.body.visibility = 'private'
+
     try
     {
         await putPictureLocation(req.pictureId, req.uniqueFileName)
@@ -32,21 +33,16 @@ export async function updatePlaylist(req,res)
 
     try
     {
-        if(req.body.name)
+        if(req.name)
         {
-
             await playlistServices.changeNameInDatabase(req.params.playlistId,req.body.name)
         }
             
-        if(req.body.visibility)
+        if(req.body.visibility && req.typeOfUser === 'standard')
         {
             await playlistServices.changeVisibilityInDatabase(req.params.playlistId,req.body.visibility)
         }
                 
-        if(req.body.pictureId)
-        {
-            await playlistServices.changePictureDatabase(req.params.playlistId,req.body.pictureId)
-        }
         res.sendStatus(204)
     }
     catch(err)
@@ -92,18 +88,17 @@ export async function getAllPlaylistsMe(req,res)
 }
 
 
-
-export async function getAllPlaylistsOther(req, res)
+export async function getAllPlaylists(req, res)
 {
     try
     {
         let playlists
-        if(req.userId === req.params.userId)
+        if(req.userId === parseInt(req.params.userId, 10))
         {
-            playlists = await playlistServices.getAllPlaylistsMe(req.params.userId)
+            playlists = await playlistServices.getAllFromDatabaseMe(req.userId)
         }
         else
-            playlists = await playlistServices.getPlaylistFromUser(req.params.userId)
+            playlists = await playlistServices.getPlaylistFromUser(req.userId, req.params.userId)
 
         console.log(playlists)
         res.status(200).json(playlists)
@@ -119,6 +114,7 @@ export async function addSongToPlaylist(req, res)
 {
     try
     {
+        console.log("DODAJ PESMU")
         await playlistServices.insertSongIntoPlaylist(req.params.playlistId, req.params.songId)
     }
     catch(err)
@@ -140,9 +136,9 @@ export async function copyPlaylist(req, res)
     {
         const success = await playlistServices.insertCopiedPlaylistIntoUser(req.userId, req.params.userId, req.params.playlistId)
 
-        if(success)
+        if(!success)
         {
-            return res.sendStatus(500)
+            return res.sendStatus(404)
         }
 
         res.sendStatus(201)
@@ -151,6 +147,35 @@ export async function copyPlaylist(req, res)
     {
         res.sendStatus(500)
     }
+}
 
 
+export async function updatePictureOnPlaylist(req, res)
+{
+    try
+    {
+        //mozda moze u jedno se kombinuje ali fuck it
+        await putPictureLocation(req.pictureId, req.uniqueFileName)
+        await playlistServices.changePictureDatabase(req.pictureId)
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+
+
+export async function getContentsOfPlaylist(req, res) 
+{
+
+    try
+    {
+
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+    
 }

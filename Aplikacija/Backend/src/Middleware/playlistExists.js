@@ -1,7 +1,7 @@
 import sql from '../Config/databaseConnection.js'
 
 
-export async function playlistExists(req,res,next)
+export default async function playlistExists(req,res,next)
 {
 
     if(req.typeOfUser === 'admin')
@@ -12,6 +12,10 @@ export async function playlistExists(req,res,next)
     try
     {
         const playlist = await sql`select id from playlists where id=${req.params.playlistId} and userid=${req.userId}`
+        if(playlist.length === 0)
+        {
+           return res.sendStatus(404)
+        }
     }
     catch(err)
     {
@@ -19,12 +23,6 @@ export async function playlistExists(req,res,next)
         return
     }
     
-    if(playlist.length === 0)
-    {
-        res.status(404)
-        res.send("This playlist doesnt exist")
-        return
-    }
 
     // req.playlist = playlist[0]
     next()

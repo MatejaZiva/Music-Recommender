@@ -50,16 +50,21 @@ export async function getAllFromDatabaseMe(userId)
     return await sql`select playlists.id, playlists.name, playlists.visibility, pictures.location as "pictureLocation"
             from playlists inner join pictures on
             playlists.pictureid = pictures.id 
-            where playlists.userid = ${userId}`
+            where playlists.userid = ${userId}
+            order by playlists.name asc, playlists.id desc`
 }
 
 
-export async function getPlaylistFromUser(userId)
+export async function getPlaylistFromUser(destUserId, sourceUserId)
 {
 
     return await sql `select playlists.id, playlists.name, pictures.location as "pictureLocation"
                     from playlists inner join pictures on playlists.pictureid = pictures.id
-                    where playlists.userid = ${userId} and visibility <> 'private'`
+                    where playlists.userid = ${sourceUserId} and (visibility = 'public' or (visibility = 'friend' and 
+                    exists (select 1 from friendships where ( (sourceuserid = ${destUserId} and destuserid = ${sourceUserId}) or
+                                                    (sourceuserid = ${sourceUserId} and destuserid = ${destUserId}) ) and
+                                                    friendstatus = 'accepted' ) ) ) 
+                    order by playlists.name asc, playlists.id desc`
 }
 
 
@@ -75,14 +80,15 @@ export async function insertCopiedPlaylistIntoUser(userDestId, userSourceId, pla
 
      const [playlist] = await sql`insert into playlists (name, pictureid, userid)
                 select name, pictureid, ${userDestId} from playlists
-                where playlistid = ${playlistId} and userid = ${userSourceId}
-                returning playlistid`
+                where id = ${playlistId} and userid = ${userSourceId}
+                returning id`
 
     if(!playlist)
         return 0
 
-    const newPlaylistId = playlist.playlistid
-     await sql`insert into songs_in_playlists (songid, playlistid)
+    const newPlaylistId = playlist.id
+
+    await sql`insert into songs_in_playlists (songid, playlistid)
                 select songid, ${newPlaylistId} from songs_in_playlists
                 where playlistid = ${playlistId}`
 

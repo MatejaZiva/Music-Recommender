@@ -1,0 +1,20 @@
+
+export default function checkIfNameAllowed(req, res, next)
+{
+
+    if(!req.body.name)
+        return next()
+
+    //^ - pocetak, $ - kraj, [] - bilo koji od ovih, + - jedan ili vise karaktera
+    const regex = /^[0-9a-zA-Z_ '-;",.]+$/
+
+    req.name = req.body.name.trim()
+    console.log(req.name)
+    if(!regex.test(req.name) || req.name.length < 3)
+    {
+        console.log("Nisi proso regex test")
+        return res.sendStatus(400)
+    }
+
+    next()
+}
