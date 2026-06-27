@@ -11,7 +11,9 @@ export default async function playlistExists(req,res,next)
     }
     try
     {
-        const playlist = await sql`select id from playlists where id=${req.params.playlistId} and userid=${req.userId}`
+        const playlist = await sql`select id from playlists where id=${req.params.playlistId} and 
+                                                                userid=${req.userId} and
+                                                                removed = ${false}`
         if(playlist.length === 0)
         {
            return res.sendStatus(404)

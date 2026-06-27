@@ -8,6 +8,8 @@ import fileDelete from '../Services/fileDelete.js'
 import path from 'path'
 import crypto from 'crypto'
 
+
+
 export async function getUser (req,res)   
 {
     let returnedUser
@@ -95,6 +97,7 @@ export async function updateName(req,res)
     res.sendStatus(200)
 }
 
+
 export async function updatePicture(req,res)
 {
     let pictureId
@@ -136,4 +139,73 @@ export async function updatePassword(req,res)
 
     res.sendStatus(200)
 
+}
+
+
+export async function userLikedSong(req, res) 
+{
+
+    try
+    {
+
+        const success = await userServices.insertLikedSong(req.userId, req.params.songId)
+
+        if(success.length === 0)
+        {
+            return res.sendStatus(400)
+        }
+
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+
+
+export async function removeLikedSong(req, res)
+{
+    try
+    {
+        await userServices.deleteLikedSong(req.userId, req.params.songId)
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+
+
+
+export async function checkIfLikedSong(req, res)
+{
+    try
+    {
+        const success = await userServices.checkLikedSong(req.userId, req.params.songId)
+        if(success.length === 0)
+            return res.sendStatus(404)
+
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+
+
+export async function getAllLikedSongs(req, res)
+{
+ try
+    {
+        const likedSongs = await userServices.allLikedSongs(req.userId)
+
+        res.status(200).json(likedSongs)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
 }

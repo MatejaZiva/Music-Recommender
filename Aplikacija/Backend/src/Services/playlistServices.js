@@ -11,7 +11,7 @@ export async function makeInDatabase(name, pictureId, visibility,userId)
     try
     {
         await sql`insert into playlists(name, pictureId, visibility,userid)
-        values (${name},${pictureId[0].id},${visibility}, ${userId})`
+        values (${name},${pictureId},${visibility}, ${userId})`
     }
     catch(err)
     {
@@ -55,7 +55,7 @@ export async function getAllFromDatabaseMe(userId)
     return await sql`select playlists.id, playlists.name, playlists.userid as "owner", playlists.visibility, pictures.location as "pictureLocation"
             from playlists inner join pictures on
             playlists.pictureid = pictures.id 
-            where playlists.userid = ${userId}
+            where playlists.userid = ${userId} and playlists.removed = ${false}
             order by playlists.name asc, playlists.id desc`
 }
 
@@ -65,7 +65,8 @@ export async function getPlaylistFromUser(destUserId, sourceUserId)
 
     return await sql `select playlists.id, playlists.name, playlists.userid as "owner", playlists.visibility, pictures.location as "pictureLocation"
                     from playlists inner join pictures on playlists.pictureid = pictures.id
-                    where playlists.userid = ${sourceUserId} and (visibility = 'public' or (visibility = 'friend' and 
+                    where playlists.userid = ${sourceUserId} and (visibility = 'public' or (visibility = 'friend' and
+                    playlists.removed = ${false} and 
                     exists (select 1 from friendships where ( (sourceuserid = ${destUserId} and destuserid = ${sourceUserId}) or
                                                     (sourceuserid = ${sourceUserId} and destuserid = ${destUserId}) ) and
                                                     friendstatus = 'accepted' ) ) ) 
@@ -164,16 +165,17 @@ export async function insertCopiedPlaylistIntoUser(userDestId, userSourceId, pla
 
 
 export async function getContentOfPlaylist(playlistId)
-{
-    return await sql `with clicksinc as (update playlists set clicks = clicks + 1 where id = ${playlistId} returning id)
-                select songs.id, songs.name as "songName", songs.clicks, songs_in_playlists.ordersong as "order", pictures.location as "pictureLocation"
-                from songs_in_playlists 
-                inner join clicksinc on clicksinc.id = songs_in_playlists.playlistid
-                inner join songs on songs_in_playlists.songid = songs.id
-                inner join albums on albums.id = songs.albumid
-                inner join pictures on albums.pictureid = pictures.id
-                order by songs_in_playlists.ordersong asc   
-                `
+    {
+        return await sql `with clicksinc as (update playlists set clicks = clicks + 1 where id = ${playlistId} and removed = ${false} returning id)
+                    select songs.id, songs.name as "songName", songs.clicks, songs_in_playlists.ordersong as "order", pictures.location as "pictureLocation"
+                    from songs_in_playlists 
+                    inner join clicksinc on clicksinc.id = songs_in_playlists.playlistid
+                    inner join songs on songs_in_playlists.songid = songs.id
+                    inner join albums on albums.id = songs.albumid
+                    inner join pictures on albums.pictureid = pictures.id
+                    where songs_in_playlists.removed = ${false}
+                    order by songs_in_playlists.ordersong asc   
+                    `
 }
 
 
@@ -181,7 +183,7 @@ export async function deleteSongFromPlaylist(playlistId, songId)
 {
 
 
-    await sql.begin(async(sql)=>
+    await sql.begin(async (sql)=>
         {
             
         const [orderFromDeletedSong] = await sql`update songs_in_playlists
@@ -199,9 +201,9 @@ export async function deleteSongFromPlaylist(playlistId, songId)
 
 export async function deletePlaylistDatabase(userId, playlistId)
 {
-    await sql`delete from playlists
-            where playlists.id = ${playlistId} and
-            playlists.usersid = ${userId}`
+    await sql `update playlists
+                set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}}
+                where playlistid = ${playlistId} and userid = ${userId}`
 }
 
 

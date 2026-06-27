@@ -8,11 +8,12 @@ export default async function insertPicture(req, res, next)
     try
     {
 
-      req.pictureId = await sql `insert into pictures (location)
+        const [pictureId] = await sql `insert into pictures (location)
                     values (null)
                     returning id`
-        next()
 
+        req.pictureId = pictureId.id
+        next()
     }
     catch(err)
     {

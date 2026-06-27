@@ -19,5 +19,6 @@ router.post('/upload/:albumId',authorization,checkIfArtist,checkIfAlbumExists,ma
 router.get('/temp/:songId',authorization, songController.makeTempURL)
 router.get('/play', songController.sendSongToClient)
 
+// router.patch('/view/:songId', authorization, songController.addViewToSong)
 
 export default router

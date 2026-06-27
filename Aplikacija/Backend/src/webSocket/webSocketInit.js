@@ -18,11 +18,10 @@ export function webSocketInit(httpsServer)
     io.on("connection",(socket)=>
         {
             //mora dodas callback za proveru dal dobro proso ishod
-            //mozda treba aki da uradi da se pozove opet fetch za webSocket nisam siguran
             console.log(`[${new Date().toLocaleTimeString()}] Pokušaj konekcije...`);
             console.log(`User ${socket.userId} has connected`)
             socket.join(`user_${socket.userId}`)
-
+            socket.on('disconnect', (reason) => {console.log(`Izaso sam iz app ${reason}`)})
             initialJoinHandler(socket.userId, socket)
             
         })

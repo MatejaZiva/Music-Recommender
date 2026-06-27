@@ -13,7 +13,7 @@
                                             from playlists inner join users on users.id = playlists.userid
                                             inner join pictures on playlists.pictureid = pictures.id
                                             where playlists.id = ${req.params.playlistId} and
-                                            playlists.userid = ${req.userId}`
+                                            playlists.userid = ${req.userId} and playlists.removed = ${false}`
             }
             else
             {
@@ -22,6 +22,7 @@
                                         inner join pictures on playlists.pictureid = pictures.id
                                         where playlists.id = ${req.params.playlistId} and
                                         playlists.userid = ${req.params.userId} and
+                                        playlists.removed = ${false} and
                                          (visibility = 'public' or exists (select 1 from friendships
                                             where ( (sourceuserid = ${req.userId} and destuserid = ${req.params.userId}) or
                                                     (sourceuserid = ${req.params.userId} and destuserid = ${req.userId}) ) and

@@ -2,7 +2,9 @@ import  deleteFile  from '../Services/fileDelete.js'
 import * as albumServices from '../Services/albumServices.js'
 import * as pictureServices from '../Services/pictureServices.js'
 import path from 'path'
-
+import putPictureLocation from '../Services/putPictureLocation.js';
+import {getIo} from '../webSocket/webSocketInit.js'
+import { getUserForFriendWebSocket } from '../Services/userServices.js';
 
 export async function createAlbum(req,res)
 {
@@ -15,7 +17,7 @@ export async function createAlbum(req,res)
     let pictureId
     try
     {
-        pictureId = await pictureServices.insertPictureIntoDatabase(path.join('media', 'pictures', req.uniqueFileName))
+        await putPictureLocation(req.pictureId, req.uniqueFileName)
     }
     catch(err)
     {
@@ -23,47 +25,43 @@ export async function createAlbum(req,res)
         return res.status(500).json({message:"Database has"})
     }
 
-    let albumId
     try
     {
-        albumId = await albumServices.insertAlbumIntoDatabase(req.body.name, req.userId, pictureId)
+        const albumId = await albumServices.insertAlbumIntoDatabase(req.body.name, req.userId, req.pictureId)
+        res.status(201).json({albumId: albumId})
     }
     catch(err)
     {
-        const statusFromDelete =  await deleteFile(req.file.destination)
-        //treab se i brise iz baze
-        let message = "Deletion has succeeded"
-        if(statusFromDelete === 500) 
-            message = "Deletion has failed"
-
         return res.status(500).json({message: message})
     }
 
-    res.status(201).json({albumId:albumId})
 }
 
 
 export async function publish(req,res)
 {
 
-    let succeeded
     try
     {
-        console.log("OVO SU PUBLISH PARAMETRI:" ,req.userId, req.params.albumId)
-        succeeded = await albumServices.changePublishStatusDatabase(req.userId, req.params.albumId)
+        const [numberOfSongs] = await albumServices.changePublishStatusDatabase(req.userId, req.params.albumId)
+
+        if(numberOfSongs.songCount === 0)
+            return res.sendStatus(400)
+        
+        const [artistInfo] = await getAlbumAndArtistInfo(req.userId, req.params.albumId)
+        
+        const io = getIo()
+        if(numberOfSongs.songCount > 1)
+            io.to(`artist_room_${req.userId}`).emit('single-published', {artist: artistInfo})
+        else
+            io.to(`artist_room_${req.userId}`).emit('album-published', {artist: artistInfo})
+
+        res.sendStatus(200)
     }
     catch(err)
     {
         return res.sendStatus(500)
     }
-
-    if(succeeded.length === 0)
-    {
-        return res.sendStatus(204)
-    }
-
-    //treba za notifikacije se postavi 
-    res.sendStatus(200)
 }
 
 
@@ -92,7 +90,25 @@ export async function getAlbumContents(req,res)
     {
         const songs = await albumServices.getSongsFromAlbum(req.params.albumId)
     
-        res.status(200).json(songs)
+        res.status(200).json(
+            {
+                albumInfo: req.albumInfo,
+                songs: songs
+            })
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+
+
+export async function deleteAlbum(req, res)
+{
+    try
+    {
+        await albumServices.deleteAlbum()
+        res.sendStatus(200)
     }
     catch(err)
     {

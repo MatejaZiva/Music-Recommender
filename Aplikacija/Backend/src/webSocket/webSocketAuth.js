@@ -7,7 +7,8 @@ export function webSocketAuth(socket, next)
 
     try
     {
-        console.log(socket.handshake.auth.token)
+        console.log("Obican socket.hanshage.auth.token", socket.handshake.auth.token)
+        console.log("Ovo je test za jwt:", jwt.decode(socket.handshake.auth.token));
         const token = socket.handshake.auth.token
         var decoded = jwt.verify(token, process.env.JWT_SECRET_KEY)
 

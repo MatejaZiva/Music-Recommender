@@ -5,10 +5,10 @@ export default async function putPictureLocation(id, location)
 {
     try
     {
-        console.log(id[0].id , location)
+        console.log(id, location)
         await sql`update pictures
         set location =  ${path.join('media', 'pictures',location.toString())}
-        where id = ${id[0].id}`
+        where id = ${id}`
     }
     catch(err)
     {

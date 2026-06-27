@@ -5,15 +5,29 @@ import checkIfArtist from '../Middleware/checkIfArtist.js'
 import * as albumController from '../Controllers/albumController.js'
 import uploadPictureFunction from '../Middleware/uploadPicture.js'
 import checkIfAlbumExists from '../Middleware/checkIfAlbumExists.js'
+import createEmptyPictureRow from '../Middleware/insertPictureInDatabase.js'
+
+
+router.post('/create', authorization, checkIfArtist, createEmptyPictureRow, uploadPictureFunction, albumController.createAlbum)
+
+router.get('/artist/:artistId', authorization, albumController.getAlbumsFromArtist)
+
+router.put('/publish/:albumId', authorization, checkIfArtist, albumController.publish)
+
+router.get('/retrieve/:albumId', authorization, checkIfAlbumExists, albumController.getAlbumContents)
+
+router.delete('/:albumId', authorization, checkIfArtist, albumController.deleteAlbum)
+
+
+//za user_album_likes
 
 
 
-router.post('/create',authorization,checkIfArtist,uploadPictureFunction,albumController.createAlbum)
 
-router.put('/publish/:albumId',authorization,checkIfArtist,checkIfAlbumExists,albumController.publish)
 
-router.get('/artist/:artistId',authorization,albumController.getAlbumsFromArtist)
 
-router.get('/retrieve/:albumId',authorization,checkIfAlbumExists,albumController.getAlbumContents)
+
+
+
 
 export default router

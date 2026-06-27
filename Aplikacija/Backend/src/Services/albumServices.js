@@ -2,37 +2,62 @@ import sql from '../Config/databaseConnection.js'
 
 
 
-
-
 export async function insertAlbumIntoDatabase(name,artistId,pictureId)
 {
     console.log("OStALO:",name,pictureId,artistId)
-   const result = await sql`insert into albums (name,pictureid,artistid)
-        values(${name},${pictureId},${artistId})
+   const [result] = await sql`insert into albums (name, pictureid, artistid, createdat)
+        values(${name}, ${pictureId}, ${artistId}, ${Date.now()})
         returning id`
 
-    return result[0].id
+    return result.id
 }
 
 
 export async function changePublishStatusDatabase(artistId, albumId)
 {
-    return await sql`update albums 
+    return await sql`with pub as (update albums 
             set published=${true}
             where artistid=${artistId} and id=${albumId} and published=${false}
-            returning id`
+            and exists (select 1 from songs where songs.albumid = ${albumId})
+            returning id)
+            select count(*) as "songCount"
+            from songs inner join pub on songs.albumid = pub.id `
 }
 
 
 export async function getAllAlbumsFromArtist(artistId)
 {
-    return await sql `select  albums.id, albums.name, pictures.location as "pictureLocation"
+    return await sql `select albums.id, albums.name, pictures.location as "pictureLocation", (albums.clicks + albums.saved) as "popularity"
         from albums inner join pictures on albums.pictureid = pictures.id
-        where artistid = ${artistId}`
+        where artistid = ${artistId} and published = ${true}
+        order by (albums.clicks + albums.saved) desc, albums.id asc`
 }
 
 
 export async function getSongsFromAlbum(albumId)
 {
-    return await sql ` select songs.id, songs.name, songs.`
+    return await sql ` with clicksinc as (update albums set clicks = clicks + 1 
+                            where id = ${albumId} and published = ${true} and removed = ${false} returning id) 
+                        select songs.id, songs.name,
+                        from albums inner join songs on albums.id = songs.albumid
+                        inner join pictures on albums.pictureid = pictures.id
+                        inner join users on users.id = albums.artistid         
+                        where albums.id = clicksinc.id and albums.published = ${true} and albums.removed = ${false}`
+}
+
+
+export async function getAlbumAndArtistInfo(userId, albumId)
+{
+    return await sql`select users.id, users.name as "ownerName", pictures.location as "pictureLocation", albums.name
+                from albums inner join users on albums.artistid = users.id
+                inner join pictures on pictures.id = albums.pictureid
+                where users.id = ${userId} and albums.id = ${albumId}`
+}
+
+
+export async function deleteAlbum(userId, albumId) 
+{
+    await sql`update albums
+        set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
+        where id = ${albumId} and artistid = ${userId} and published = ${true} and removed = ${false}`    
 }

@@ -8,7 +8,6 @@ import { sign } from 'crypto'
 
 export async function insertSongIntoDatabase(req,res)
 {
-    // const filteredFiles = removeDuplicates(req.files)
     try
     {
 
@@ -79,7 +78,7 @@ export async function sendSongToClient(req, res)
 }
 
 
-export async function makeTempURL(req, res)
+export function makeTempURL(req, res)
 {
     try
     {
@@ -99,3 +98,5 @@ export async function makeTempURL(req, res)
         res.sendStatus(500)
     }
 }
+
+

@@ -39,6 +39,7 @@ app.use('/song', songRouter)
 
 app.use('/album', albumRouter)
 
+app.use('/friend', friendshipRouter)
 // app.use('/notification', notificationRouting)
 
 app.use('/follow', followRouter)

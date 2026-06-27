@@ -9,9 +9,9 @@ export async function sendFriendRequest(req, res)
 {
     try
     {
-        if(req.userId === req.params.destUserId)
+        if(req.userId === parseInt(req.params.destUserId))
             return res.sendStatus(400)
-
+        
         const success = await friendServices.insertNewFriendRequest(req.userId, req.params.destUserId)
 
         if(success.length === 0)
@@ -32,8 +32,10 @@ export async function sendFriendRequest(req, res)
 export async function acceptFriendRequest(req, res)
 {
 
-    if(req.userId === req.params.sourceUserId)
+    if(req.userId === parseInt(req.params.sourceUserId))
             return res.sendStatus(400)
+
+    console.log("Accept friend request")
     try
     {
         const success = await friendServices.acceptFriendRequest(req.params.sourceUserId, req.userId)
@@ -57,7 +59,7 @@ export async function acceptFriendRequest(req, res)
 
 export async function unfriendFriend(req, res) 
 {
-    if(req.userId === req.params.userId)
+    if(req.userId === parseInt(req.params.userId))
             return res.sendStatus(400)
     try
     {
@@ -80,9 +82,11 @@ export async function unfriendFriend(req, res)
 
 export async function requestAnswer(req, res)
 {
-    if(req.userId === req.params.userId)
+    if(req.userId === parseInt(req.params.userId))
         return res.sendStatus(400)
 
+
+    console.log("Odgovor accept/decline friend request")
     try
     {
         const condition = JSON.parse(req.params.decline.toString().toLowerCase())
@@ -131,9 +135,11 @@ export async function getListAllFriends(req, res)
 
 export async function getListAllFriendRequests(req, res)
 {
+    console.log("ASFASGASGSAGASGSAGAS")
     try
     {
         const friendRequests = await friendServices.getAllFriendRequests(req.userId)
+        console.log("OVO SU FRIEND REQUESTS", friendRequests)
         res.status(200).json(friendRequests)
     }
     catch(err)

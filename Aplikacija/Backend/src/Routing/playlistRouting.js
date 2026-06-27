@@ -15,15 +15,11 @@ const router = express.Router()
 //create playlist
 router.post('/create',authorization, createEmptyPictureRow, uploadPicture, checkForName, playlistController.createEmptyPlaylist)
 
-
 //change name or visibility
 router.patch('/update/:playlistId',authorization, checkForNameUpdate, playlistExists, playlistController.updatePlaylist)
 
 //change picture
 router.patch('/update/photo/:playlistId',authorization, playlistExists, createEmptyPictureRow, uploadPicture, playlistController.updatePictureOnPlaylist)
-
-// router.get('/mine',authorization,playlistController.getAllPlaylistsMe)
-
 
 //get playlist thats yours or someone elses
 router.get('/all/:userId', authorization, playlistController.getAllPlaylists)
@@ -31,26 +27,20 @@ router.get('/all/:userId', authorization, playlistController.getAllPlaylists)
 //insert a song into playlist
 router.put('/:playlistId/song/:songId', authorization, playlistExists, checkForSong, playlistController.addSongToPlaylist)
 
-
 //copy some users playlist 
 router.get('/copy/:playlistId/user/:userId', authorization, checkIfVisible, playlistController.copyPlaylist)
-
 
 //get content of playlist
 router.get('/contents/:playlistId/user/:userId', authorization, checkIfVisible, playlistController.getContentsOfPlaylist)
 
-
+//change order of songs in playlist
 router.post('/order/:playlistId', authorization, playlistExists, playlistController.changeOrderOfSongs)
-
 
 //remove a song from playlist
 router.delete('/:playlistId/song/:songId', authorization, playlistExists, playlistController.RemoveSongFromPlaylist)
 
-// //delete playlist
-// router.delete('/:playlistId', authorization, playlistController.deletePlaylist)
-
-
-
+//delete playlist
+router.delete('/:playlistId', authorization, playlistExists, playlistController.deletePlaylist)
 
 
 export default router

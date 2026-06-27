@@ -37,7 +37,7 @@ export async function searchQuery(name)
      "nameRank" asc, popularity desc , id asc
      limit 10`
      
-
+//mozda dodaj priority za friends
      const gotStandardUsers = await sql` with ranked as (select users.id, users.name, users.typeofuser as "typeOfUser", pictures.location as "pictureLocation",
                                 case
                                     when users.name = ${name} then 0
@@ -77,7 +77,7 @@ export async function searchQuery(name)
                                     end as "nameRank"
                                  from playlists inner join pictures on playlists.pictureid = pictures.id
                                  inner join users on playlists.userid = users.id
-                                 where playlists.name ilike ${name + '%'} and playlists.visibility <> 'private'
+                                 where playlists.name ilike ${name + '%'} and playlists.visibility <> 'private' and playlists.removed = ${false}
                                 )
                                  select *
                                  from ranked
