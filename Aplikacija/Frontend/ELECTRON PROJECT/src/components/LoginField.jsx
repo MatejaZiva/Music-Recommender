@@ -25,15 +25,16 @@ const [error, setError] = useState("");
     password: e.target.password.value,
   }
 
+  console.log("Nije vazno");
   const result = await loginUser(data);
-  console.log("Ovo je rezultat=" + result);
+  console.log("Ovo je rezultat=", result.data);
     console.log("AFTER LOGIN COOKIE:", document.cookie);
   switch(result.status)
   {
       case 200:
       {
           const user = createUserFromJson(result.data);
-          setUser(user, result.data.token);
+          setUser(user, result.data.token, );
           console.log(user);
           console.log("Splitovani token bez bearera: ", result.data.token.split(" ") [1]);
           console.log("LOGIN RESPONSE:", result.data);
@@ -68,7 +69,7 @@ const [error, setError] = useState("");
 
   return (
     <>
-    <LiquidGlass style={{ position: 'fixed', top: '50%', left: '50%' }} cornerRadius={0.1}>
+    <LiquidGlass style={{ position: 'fixed', top: '50%', left: '50%' }} borderRadius={40}>
     <div className="login-field">
        <form onSubmit = {handleSubmit} id="login_form">
        <label htmlFor="username">Username: </label>

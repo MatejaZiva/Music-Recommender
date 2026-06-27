@@ -12,11 +12,7 @@ import Search from '../components/main_components/Search';
 const PlayerPage = () => {
   return (
   <>
-  <Playback/>
-  <Uploader/>
-  <Cover/>
-  <Sidebar/>
-  <Search/>
+
   </>
   );
 }

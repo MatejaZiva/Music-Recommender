@@ -3,12 +3,16 @@ import { useState, useRef, useEffect } from "react";
 import songAlternative from "../../assets/songAlternative.jpg"
 import getImageUrl from "../../utils/getImageUrl";
 import AddSongToPlaylistModal from "../AddSongToPlaylistModal";
-export default function SongCard({ song, index /*,isOwner*/}) {
+import { Star, Play, Pause, CircleEllipsis } from "lucide-react";
+export default function SongCard({ song, index, compact /*,isOwner*/}) {
   const currentSong = useStore((s) => s.currentSong);
+
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
   const imgSrc = getImageUrl(song.pictureLocation) || songAlternative;
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
+  const isPlaying = useStore((s) => s.isPlaying);
+
   //HANDLE CLICK OUTSIDE
   useEffect(() => {
   const handleClickOutside = (e) => {
@@ -38,30 +42,29 @@ export default function SongCard({ song, index /*,isOwner*/}) {
 
   return (
     <>
-    <div className="song-card clickable">
-        <img src={imgSrc} alt={song.name}
+<div className={`song-card clickable ${compact ? "compact" : ""}`}>        <img src={imgSrc} alt={song.name}
             onError={(e) => e.currentTarget.src = songAlternative}
             className="song-card-cover"/>
 
       <div className="song-info">
         <div
-          className="song-name"
-          style={{ color: isActive ? "rgb(15,196,173)" : "white" }}
-        >
-          {song.name}
-        </div>
+    className={`song-name ${isActive ? "active" : ""}`}
+>
+    {song.name}
+</div>
 
         <div className="song-artist">{song.artist}</div>
       </div>
 
-      <button onClick={handlePlay}>▶ Play</button>
-      <button>Like</button>
-      <button className = "right"
+      <button className="glass-button" onClick={handlePlay}>
+        {isPlaying && currentSong?.id === song.id ? <Pause/> : <Play/>}
+      </button>
+      <button className = "right glass-button"
       onClick={(e) => {
         e.stopPropagation();
         setOpen((prev) => !prev);
       }}>
-        Options</button>
+        <CircleEllipsis/></button>
 
     {/* CONTEXT MENU SE POJAVLJUJE */}
     {open && (

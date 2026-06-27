@@ -6,7 +6,7 @@ import { apiFetch } from "../api/apiClient";
 import { useNavigate } from "react-router-dom";
 import SongCard from "./reusable/SongCard";
 import CatalogCard from "./reusable/CatalogCard";
-
+import UserCard from "./reusable/UserCard"
 export default function SearchResults({query, section}) {
     const [results, setResults] = useState({
   songs: [],
@@ -167,6 +167,7 @@ const getErrorMessage = (flags) => {
   </div>
 )}
       <h3 className="songs-list">Songs</h3>
+      <div className="songs-list">
     {results.songs.map((song, i) => (
   <SongCard key={song.id} song={song} index={i} />
 ))}
@@ -174,7 +175,7 @@ const getErrorMessage = (flags) => {
     <button onClick={() => loadMore("songs")}>
         Show more
     </button>
-    )}
+    )} </div>
 
       <h3>Albums</h3>
       <div className="catalog-grid">
@@ -189,9 +190,11 @@ const getErrorMessage = (flags) => {
       )}
 
       <h3>Users</h3>
-      {results.users?.map(user => (
-        <div key={user.id}>{user.name}</div>
-      ))}
+      <div className="users-grid">
+  {results.users.map(user => (
+    <UserCard key={user.id} user={user} />
+  ))}
+</div>
       {hasMore.users && (
         <button onClick={() => loadMore("users")}>
           Show More

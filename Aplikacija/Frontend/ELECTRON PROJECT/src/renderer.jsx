@@ -20,7 +20,11 @@ const container = document.getElementById("root");
 const root = createRoot(container);
 console.log("aloooooo cookie: " + document.cookie);
 root.render(
+    
     <HashRouter>
+        <style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:ital,wght@0,100..900;1,100..900&display=swap');
+</style>
         <Routes>
 
             <Route element={<AuthLayout />}>
@@ -32,6 +36,8 @@ root.render(
                 <Route path="/player" element={<PlayerPage/>}/>
                 <Route path="/upload" element={<UploadPage/>}/>
                 <Route path="/playlist/:id" element={<PlaylistPage/>}/>
+                <Route path="/catalog/:type/:id" element={<CatalogPage/>}/>
+
                 <Route path="/user" element={<UserPage/>}/>
                 <Route path="/albums" element={<AlbumPage/>}/> 
                 <Route path="/catalog/:id" element={<CatalogPage/>}/>

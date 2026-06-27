@@ -7,13 +7,17 @@ import {useNavigate} from "react-router-dom";
 import { useEffect } from "react";
 import useStore from "../store/store";
 import "../styles/index.css";
+import CoverContainer from "../components/main_components/CoverConteiner";
+import BackButton from "../components/main_components/BackButton";
+import {useLocation } from "react-router-dom";
 
 export default function AppLayout() {
 
 const isAuthenticated = useStore(
   (s) => s.isAuthenticated
 );
-
+    const location = useLocation();
+    const setCurrentRoute = useStore(s => s.setCurrentRoute);
 const navigate = useNavigate();
 
 //!!!!! ALOOOOOOOO VRATI OVO OBAVEZNO NAKON TESTIRANJA !!!!!!!!!
@@ -23,11 +27,18 @@ const navigate = useNavigate();
 //   }
 // }, [isAuthenticated, navigate]);
 
+    useEffect(() => {
+        setCurrentRoute(location.pathname);
+        console.log(location.pathname)
+    }, [location.pathname]);
+
   return (
     <div className="app-layout">
       <Sidebar />
       <Search />
       <Queue/>
+      <CoverContainer/>
+      <BackButton/> 
       
       <div className="main-content">
         <Outlet />

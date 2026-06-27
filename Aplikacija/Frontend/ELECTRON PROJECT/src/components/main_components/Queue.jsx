@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import useStore from "../../store/store";
+import SongCard from "../reusable/SongCard"
 export default function Queue() {
   const navigate = useNavigate();
 
@@ -11,34 +12,24 @@ export default function Queue() {
     <div className="queue-container">
       <div className="songs-list">
         {queue.map((song, index) => (
-          <div
-            className="song-card"
-            key={song.id}
-            onDoubleClick={() => playSong(song, index)}
-          >
-            <div className="song-number">
-              {index + 1}
-            </div>
+           <div key={song.id} onDoubleClick={() => playSong(song, index)}>
+            
+            <SongCard
+              song={song}
+              index={index}
+              compact={true}
+            />
 
-            <div className="song-info">
-              <div
-                className="song-name clickable"
-                onClick={() => navigate(`/song/${song.id}`)}
-                style={{
-                  color:
-                    currentSong?.id === song.id
-                      ? "rgb(15,196,173)"
-                      : "white",
-                }}
-              >
-                {song.name}
-              </div>
+            <button
+              className="right glass-button"
+              onClick={(e) => {
+                e.stopPropagation();
+                deleteFromQueue(song.id);
+              }}
+            >
+              x
+            </button>
 
-              <div className="song-artist">
-                {song.artist}
-              </div>
-              <button className="right" onClick={(e) => {e.stopPropagation(); deleteFromQueue(song.id)}}>x</button>
-            </div>
           </div>
         ))}
       </div>

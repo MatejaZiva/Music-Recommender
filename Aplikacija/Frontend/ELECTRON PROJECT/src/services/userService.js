@@ -8,6 +8,6 @@ export function createUserFromJson(response) {
     name: user.name,
     username: user.username,
     icon: user.icon,
-    typeOfUser: user.type || user.typeOfUser,
+    typeOfUser: user.typeofuser,
   });
 }

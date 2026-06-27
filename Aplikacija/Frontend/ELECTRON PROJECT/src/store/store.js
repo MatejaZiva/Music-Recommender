@@ -34,8 +34,15 @@ const useStore = create((set, get) => ({
   currentIndex: -1,
   shuffledMode: false,
   timeSyncStarted: false,
+
+  //route
+  currentRoute: null,
+  setCurrentRoute: (route) => set({ currentRoute: route }),
+  previousRoute: null,
+  setPreviousRooute: (route) => set({ previousRoute: route}),
   //user
   user: null,
+  typeOfUser: null,
   accessToken: null,
   isAuthenticated: false,
   likedSongs: [], //uradi
@@ -88,7 +95,7 @@ const useStore = create((set, get) => ({
 
 
 
-  setUser: (user, accessToken) => set({ user: user, accessToken: accessToken, isAuthenticated: true }),
+  setUser: (user, accessToken) => set({ user: user, accessToken: accessToken, isAuthenticated: true}),
   
   logout: async () => {
   console.log("LOGOUT CALLED");

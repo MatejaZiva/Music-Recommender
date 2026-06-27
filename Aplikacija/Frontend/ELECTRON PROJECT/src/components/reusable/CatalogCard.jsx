@@ -12,13 +12,13 @@ export default function CatalogCard({ item, type }) {
   album: albumAlternative,
   playlist: playlistAlternative
 };
-  const imgSrc = getImageUrl(item.pictureLocation) || fallbackMap[type];
+  const imgSrc = getImageUrl(item.pictureLocation) || fallbackPictureMa[type];
   const handleClick = async () => {
     if (type === "album") {
         // navigate(`/album/${item.id}`);
-        console.log(await fetchAlbumDetails(item.id));
+        navigate(`/catalog/album/${item.id}`);
     } else if (type === "playlist") {
-        console.log(await fetchAlbumDetails(item.id));
+        navigate(`/catalog/playlist/${item.id}`);
     }
   };
 

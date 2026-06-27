@@ -14,6 +14,7 @@ export const loginUser = async (data) =>
         console.log("RESPONSE RECEIVED");
         
         const json = await response.json();
+        console.log(json, "response");
         
         console.log("LOGIN DONE cookie:", document.cookie);
     return {
