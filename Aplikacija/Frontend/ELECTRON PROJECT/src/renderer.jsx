@@ -13,8 +13,11 @@ import AuthLayout from './layouts/AuthLayout';
 import AppLayout from './layouts/AppLayout';
 import UserPage from './pages/UserPage';
 import SongPage from './pages/SongPage';
+import { registerSocketListeners } from './services/socketService';
 
 window.Buffer = Buffer;
+
+registerSocketListeners();
 
 const container = document.getElementById("root");
 const root = createRoot(container);

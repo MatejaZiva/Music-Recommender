@@ -10,7 +10,10 @@ import "../styles/index.css";
 import CoverContainer from "../components/main_components/CoverConteiner";
 import BackButton from "../components/main_components/BackButton";
 import {useLocation } from "react-router-dom";
-
+import socket from "../socket/socket";
+import { registerSocketListeners, unregisterSocketListeners } from "../services/socketService";
+import { connectSocket, disconnectSocket } from "../services/socketConnectionService";
+import { getFriendRequests } from "../api/friendApi";
 export default function AppLayout() {
 
 const isAuthenticated = useStore(
@@ -19,6 +22,37 @@ const isAuthenticated = useStore(
     const location = useLocation();
     const setCurrentRoute = useStore(s => s.setCurrentRoute);
 const navigate = useNavigate();
+
+useEffect(() => {
+  if (!isAuthenticated) return;
+
+  async function init() {
+    console.log("INIT START");
+
+    try {
+      console.log("PRE FETCH");
+
+      const res = await getFriendRequests();
+
+      console.log("FETCH FINISHED", res);
+
+      const requests = await res.json();
+
+      console.log("REQUESTS", requests);
+
+      useStore.getState().setFriendRequests(requests);
+
+      console.log("CONNECT SOCKET");
+
+      connectSocket();
+      registerSocketListeners();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  init(); 
+}, [isAuthenticated]);
 
 //!!!!! ALOOOOOOOO VRATI OVO OBAVEZNO NAKON TESTIRANJA !!!!!!!!!
 // useEffect(() => {

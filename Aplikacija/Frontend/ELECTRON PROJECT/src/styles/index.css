@@ -234,7 +234,7 @@ body {
     0 20px 60px rgba(0, 0, 0, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.15);
 
-  z-index: 9999;
+  z-index: -1;
 }
 
 .cover-container {
@@ -530,7 +530,7 @@ input::placeholder {
 }
 
 .topnav {
-  position: fixed;
+  position: relative;
   top: 10px;
   left: 15px; /* da bude pored sidebar-a */
   right: 10px;
@@ -554,7 +554,7 @@ input::placeholder {
               inset 0 1px 0 rgba(255, 255, 255, 0.15);
 
   z-index: 9999;
-  overflow: hidden;
+  overflow: visible;
 }
 .topnav input {
   flex: 0 0 260px;
@@ -1557,4 +1557,29 @@ button:active {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 16px;
+}
+
+.friend-request-list {
+  position: absolute;
+  top: 100%;   /* odmah ispod search bara */
+  right: 0;
+
+  width: 280px;
+  background: rgba(20, 20, 30, 0.9);
+  backdrop-filter: blur(12px);
+
+  border-radius: 12px;
+  padding: 10px;
+
+  z-index: 999999;
+}
+
+.friend-request-card {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px;
+  margin: 6px 0;
+
+  border-radius: 8px;
+  background: rgba(255,255,255,0.05);
 }

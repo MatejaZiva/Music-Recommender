@@ -12,7 +12,10 @@ import SongList from '../components/SongList';
 
 const CatalogPage = () => {
   const {type, id} = useParams();
-  const [data, setData] = useState([]);
+  const [data, setData] = useState({
+  header: null,
+  songs: []
+});
   console.log("CatalogPage|type=", type);
   console.log("ConsolePage|id je", id);
   
@@ -29,12 +32,16 @@ const CatalogPage = () => {
          data = await fetchAlbumDetails(id);
       console.log("POST FETCH");
       console.log(data);
-      setData(
-  data.map(song => ({
-    ...song,
-    name: song.songName
+      setData({
+  header: data.header,
+  songs: data.songs.map(song => ({
+    id: song.id,
+    name: song.songName,
+    artist: song.ownerName,
+    pictureLocation: song.pictureLocation,
+    clicks: song.clicks
   }))
-);
+});
     }
     catch (err) {
       console.error("ERROR:", err);
@@ -45,9 +52,11 @@ const CatalogPage = () => {
 }, [type, id]);
 
   return (
+    
   <>
   <div className="main-content">
-    <SongList songs={data}/> 
+    <MediaHeader item={data.header} type={type}/>
+    <SongList songs={data.songs}/> 
   </div>
   </>
   );

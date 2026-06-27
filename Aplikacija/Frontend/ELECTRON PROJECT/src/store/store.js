@@ -3,6 +3,7 @@ import audioService from "../services/audioService";
 import { apiFetch } from "../api/apiClient";
 import { logoutUser } from "../api/logout";
 import { shuffle } from "../utils/shuffleAlgo";
+
 const loadSongWithUrl = async (song) => {
   const res = await apiFetch(
     `https://192.168.1.30:3000/song/temp/${song.id}`
@@ -40,6 +41,22 @@ const useStore = create((set, get) => ({
   setCurrentRoute: (route) => set({ currentRoute: route }),
   previousRoute: null,
   setPreviousRooute: (route) => set({ previousRoute: route}),
+  //friends
+  friends: [],
+  friendRequests: [],
+  sentRequests: [],
+  lastSeenFriendRequestCount: 0,
+  setFriends: (friends) => set({friends}),
+  setFriendRequests: (friendRequests) => set({friendRequests: friendRequests}),
+  setSentRequests: (sentRequests) => set({sentRequests: sentRequests}),
+setLastSeenFriendRequestCount: (c) =>
+  set({ lastSeenFriendRequestCount: c }),
+
+removeFriendRequest: (id) =>
+  set((state) => ({
+    friendRequests: state.friendRequests.filter(r => r.id !== id),
+  })),
+  
   //user
   user: null,
   typeOfUser: null,
