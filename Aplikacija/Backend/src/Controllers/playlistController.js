@@ -1,6 +1,6 @@
 import * as playlistServices from '../Services/playlistServices.js'
 import putPictureLocation from '../Services/putPictureLocation.js'
-
+import path from 'path'
 
 //prvo mora upload slike pa tek onda ostalo
 //playlist ima name,visibility, slikuID,userID
@@ -15,6 +15,7 @@ export async function createEmptyPlaylist(req,res)
 
     try
     {
+        console.log(req.uniqueFileName)
         await putPictureLocation(req.pictureId, req.uniqueFileName)
         await playlistServices.makeInDatabase(req.name, req.pictureId, req.body.visibility, req.userId)
         res.sendStatus(201)
@@ -171,11 +172,62 @@ export async function getContentsOfPlaylist(req, res)
 
     try
     {
+        const songsInPlaylist = await playlistServices.getContentOfPlaylist(req.params.playlistId)
 
+        res.status(200).json({
+            header: req.playlistHeader,
+            songs: songsInPlaylist
+        })
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+    
+}
+
+
+export async function RemoveSongFromPlaylist(req, res) 
+{
+    //provera za admin jer ako jeste on moze brise sta god oce
+    try
+    {
+        const deleteSuccess = await playlistServices.deleteSongFromPlaylist(req.params.playlistId, req.params.songId , req.typeOfUser)
+        res.sendStatus(200)            
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+
+
+export async function deletePlaylist(req, res) 
+{
+    try
+    {
+        await playlistServices.deletePlaylistDatabase(req.userId, req.params.playlistId)
+        res.sendStatus(200)
     }
     catch(err)
     {
         res.sendStatus(500)
     }
     
+}
+
+
+export async function changeOrderOfSongs(req, res)
+{
+    try
+    {
+        await playlistServices.changeOrderInDatabase(req.params.playlistId, req.body.newOrder)
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
 }

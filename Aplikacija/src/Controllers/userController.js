@@ -100,7 +100,7 @@ export async function updatePicture(req,res)
     try
     {
         
-        pictureId = await pictureServices.insertPictureIntoDatabase(path.join('pictures',req.file.name))
+        pictureId = await pictureServices.insertPictureIntoDatabase(path.join('media', 'pictures', req.uniqueFileName))
     }
     catch(err)
     {

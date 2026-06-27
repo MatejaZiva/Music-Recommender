@@ -27,6 +27,6 @@ export async function checkForSongInDatabase(songId)
 
 export async function getAudioPath(songId)
 {
-    return await sql`select location from songs
-                    where songs.id = ${songId}`
+    return await sql`with clicksadded as (update songs set clicks = clicks + 1 where id = ${songId} returning location)
+                    select location from clicksadded`
 }

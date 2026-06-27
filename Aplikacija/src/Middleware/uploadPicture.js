@@ -17,7 +17,7 @@ const storage = multer.diskStorage(
             console.log(extension)
             const base = path.basename(file.originalname,extension).slice(0,40)
             console.log(base)
-            const noSpaces = base.replaceAll(' ','_')
+            const noSpaces = base.replaceAll(' ','_').replaceAll('/','_').replaceAll('\\','.')
             console.log(noSpaces)
             const uniqueFileName = `${noSpaces}-${Math.floor(Date.now()/1000)}${extension}`
             console.log(uniqueFileName)

@@ -6,7 +6,6 @@ import checkForSong from '../Middleware/checkIfSongExists.js'
 import uploadPicture from '../Middleware/uploadPicture.js'
 import checkForNameUpdate from '../Middleware/checkForNameUpdate.js'
 import checkIfVisible from '../Middleware/checkIfVisible.js'
-import checkIfUserIdSame from '../Middleware/checkIfUserIdSame.js'
 import express from 'express'
 import createEmptyPictureRow from '../Middleware/insertPictureInDatabase.js'
 const router = express.Router()
@@ -21,10 +20,9 @@ router.post('/create',authorization, createEmptyPictureRow, uploadPicture, check
 router.patch('/update/:playlistId',authorization, checkForNameUpdate, playlistExists, playlistController.updatePlaylist)
 
 //change picture
-router.patch('/update/photo/:playlistId',authorization, createEmptyPictureRow, uploadPicture, playlistController.updatePictureOnPlaylist)
+router.patch('/update/photo/:playlistId',authorization, playlistExists, createEmptyPictureRow, uploadPicture, playlistController.updatePictureOnPlaylist)
 
 // router.get('/mine',authorization,playlistController.getAllPlaylistsMe)
-
 
 
 //get playlist thats yours or someone elses
@@ -35,21 +33,21 @@ router.put('/:playlistId/song/:songId', authorization, playlistExists, checkForS
 
 
 //copy some users playlist 
-router.get('/copy/:playlistId/user/:userId', authorization, checkIfUserIdSame, checkIfVisible, playlistController.copyPlaylist)
+router.get('/copy/:playlistId/user/:userId', authorization, checkIfVisible, playlistController.copyPlaylist)
 
-
-// da se brise content iz playliste i na kraju da se brise sama plejlista
 
 //get content of playlist
-router.get('/contents/:playlistId', authorization, playlistExists, checkIfVisible, playlistController.getContentsOfPlaylist)
+router.get('/contents/:playlistId/user/:userId', authorization, checkIfVisible, playlistController.getContentsOfPlaylist)
 
-//pogledaj za checkIfVisible jer kao ako uzimas content ti treba sve svoje dobijas i ako je private
+
+router.post('/order/:playlistId', authorization, playlistExists, playlistController.changeOrderOfSongs)
+
 
 //remove a song from playlist
-// router.delete()
+router.delete('/:playlistId/song/:songId', authorization, playlistExists, playlistController.RemoveSongFromPlaylist)
 
-//delete playlist
-//router.delete()
+// //delete playlist
+// router.delete('/:playlistId', authorization, playlistController.deletePlaylist)
 
 
 

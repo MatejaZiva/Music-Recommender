@@ -69,13 +69,14 @@ export async function searchQuery(name)
     //                             limit 10`
       
                              //koncept prijatelja
-     const gotPlaylists = await sql `with ranked as (select playlists.id, playlists.name, playlists.visibility, pictures.location as "pictureLocation",
+     const gotPlaylists = await sql `with ranked as (select playlists.id, playlists.name, playlists.visibility, playlists.userid as "owner", users.name as "ownerName", pictures.location as "pictureLocation",
                                     (playlists.clicks + playlists.saved) as popularity,
                                     case
                                         when playlists.name = ${name} then 0
                                         else 1
                                     end as "nameRank"
                                  from playlists inner join pictures on playlists.pictureid = pictures.id
+                                 inner join users on playlists.userid = users.id
                                  where playlists.name ilike ${name + '%'} and playlists.visibility <> 'private'
                                 )
                                  select *
@@ -148,16 +149,17 @@ export async function getMoreUsers(searchName, prevNameRank, prevId)
 export async function getMorePlaylists(searchName, prevNameRank, prevPopularity, prevId)
 {
 
-    return await sql`with ranked as (select playlists.id, playlists.name, playlists.visibility, pictures.location as "pictureLocation",
+    return await sql`with ranked as (select playlists.id, playlists.name, playlists.visibility, playlists.userid as "owner", users.name as "ownerName" , pictures.location as "pictureLocation",
                                     playlists.clicks, playlists.saved,
                                     case
                                         when playlists.name = ${searchName} then 0
                                         else 1
                                     end as "nameRank"
                                  from playlists inner join pictures on playlists.pictureid = pictures.id
+                                 inner join users on playlists.userid = users.id
                                  where playlists.name ilike ${searchName + '%'} and playlists.visibility <> 'private'
                                 )
-                                 select id, name, "pictureLocation", (clicks + saved) as popularity, "nameRank"
+                                 select id, name, "pictureLocation", (clicks + saved) as popularity, "nameRank" , owner, ownerName
                                  from ranked
                                  where ("nameRank"::int, -(clicks + saved)::int, id::int) > (${prevNameRank}::int, -${prevPopularity}::int, ${prevId}::int)
                                  order by

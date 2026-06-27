@@ -1,16 +1,18 @@
 import dotenv from "dotenv/config"
 import cookieParser from "cookie-parser"
+import express from 'express'
+import pictureStatic from './src/Config/expressStatic.js'
+
 import albumRouter from './src/Routing/albumRouting.js'
 import songRouter from './src/Routing/songRouting.js'
 import resetRouter from './src/Routing/refreshRouting.js'
 import userRouter from  './src/Routing/userRouting.js'
 import playlistRouter from './src/Routing/playlistRouting.js'
-import express from 'express'
-import { staticDirPath } from "./src/Config/pathsForUploading.js"
-import searchRouter from './src/Routing/searchRouting.js'
-// import notificationRouer from './src/Router/notificationRouting.js'
 import friendshipRouter from './src/Routing/friendshipRouting.js'
 import followRouter from './src/Routing/followRouting.js'
+import searchRouter from './src/Routing/searchRouting.js'
+// import notificationRouer from './src/Router/notificationRouting.js'
+
 import cors from 'cors'
 import https from 'https'
 import fs from 'fs'
@@ -18,10 +20,11 @@ import { webSocketInit} from "./src/webSocket/webSocketInit.js"
 
 
 const app = express()
-
 app.use(cookieParser())
 app.use(express.json())
 app.use(cors({origin: "http://localhost:5173", credentials: true}))
+
+app.use('/media', pictureStatic)
 
 
 app.use('/search', searchRouter)

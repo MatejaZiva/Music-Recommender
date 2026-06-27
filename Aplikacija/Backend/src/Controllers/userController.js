@@ -11,13 +11,14 @@ import crypto from 'crypto'
 export async function getUser (req,res)   
 {
     let returnedUser
-
+    console.log("ASFsafasfsf")
     try
     {
         returnedUser = await userServices.getUserFromDatabase(req.body.username,hashFunction(req.body.password))
     }
     catch(err)
     {
+        console.log(err)
         res.status(500).send(err)
         return
     }
@@ -43,13 +44,13 @@ export async function getUser (req,res)
                 catch(err)
                 {
                     res.sendStatus(500)
+                     console.log(err)
                     return
                 }
                 
-                //kasnije promeni secure:true jer oces https ali za sad http da se nista ne breakuje sta znam
+
                 res.cookie("refreshToken",refreshTokenStruct.refreshToken,{httpOnly: true,secure:true,sameSite:"none",maxAge:refreshTokenStruct.maxAge})
-                res.status(200).json
-                ({
+                res.status(200).json({
                     user: returnedUser,
                     token: accesssToken
                 })
@@ -100,7 +101,7 @@ export async function updatePicture(req,res)
     try
     {
         
-        pictureId = await pictureServices.insertPictureIntoDatabase(path.join('pictures',req.file.name))
+        pictureId = await pictureServices.insertPictureIntoDatabase(path.join('media', 'pictures', req.uniqueFileName))
     }
     catch(err)
     {

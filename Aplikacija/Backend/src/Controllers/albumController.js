@@ -15,7 +15,7 @@ export async function createAlbum(req,res)
     let pictureId
     try
     {
-        pictureId = await pictureServices.insertPictureIntoDatabase(path.join('pictures',req.file.filename))
+        pictureId = await pictureServices.insertPictureIntoDatabase(path.join('media', 'pictures', req.uniqueFileName))
     }
     catch(err)
     {

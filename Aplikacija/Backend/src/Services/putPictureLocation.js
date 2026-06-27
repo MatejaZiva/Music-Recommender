@@ -7,7 +7,7 @@ export default async function putPictureLocation(id, location)
     {
         console.log(id[0].id , location)
         await sql`update pictures
-        set location =  ${path.join('pictures',location.toString())}
+        set location =  ${path.join('media', 'pictures',location.toString())}
         where id = ${id[0].id}`
     }
     catch(err)

@@ -34,7 +34,5 @@ export async function getAllAlbumsFromArtist(artistId)
 
 export async function getSongsFromAlbum(albumId)
 {
-    return await sql`select name, genre, location as "songLocation"
-                    from songs 
-                    where albumid = ${albumId}`
+    return await sql ` select songs.id, songs.name, songs.`
 }
