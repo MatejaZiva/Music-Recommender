@@ -39,15 +39,6 @@ const [error, setError] = useState("");
           console.log("Splitovani token bez bearera: ", result.data.token.split(" ") [1]);
           console.log("LOGIN RESPONSE:", result.data);
 
-          //****SOCKET****
-          const socket = io(`https://192.168.1.30:3000`, {
-            auth: {
-              token: result.data.token.split(" ") [1]
-            }
-          })
-          socket.emit("send-notification", "pusi picku care nigga i love u nigga u da goat nigga");
-          //****SOCKET****
-
           navigate("/player");
           break;
       }

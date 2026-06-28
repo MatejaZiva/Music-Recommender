@@ -8,6 +8,7 @@ import getImageUrl from "../../utils/getImageUrl";
 export default function MediaHeader({item, type, /*,editMode*/}) 
 {
     const navigate = useNavigate();
+    if (!item) return null;
       const fallbackPictureMap = {
       album: albumAlternative,
       playlist: playlistAlternative,
@@ -31,7 +32,7 @@ export default function MediaHeader({item, type, /*,editMode*/})
                 <h1 className = "clickable" onClick={() => navigate(-1)}>
                     {item.name}</h1>
                 <div className = "clickable" onClick={() => navigate(-1)}>
-                    {item.user}</div>
+                    {item.ownerName}</div>
 
                 {type === "song" && ( 
                 <div className = "clickable" onClick={() => navigate(-1)}>{item.album}</div>

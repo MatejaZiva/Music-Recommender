@@ -7,6 +7,8 @@ import { Bell } from "lucide-react";
 import { BellDot } from "lucide-react";
 import { Users } from "lucide-react";
 import {useLocation} from "react-router-dom"
+import FriendRequestList from "../friendRequestList";
+
 
 const MAX_LEN = 50; // Maximum length of the input string
 
@@ -19,6 +21,13 @@ export default function Search() {
   const [input, setInput] = useState(params.get("name") || "");
   const user = useStore((s) => s.user)
   const currentRoute = useStore((s) => s.currentRoute)
+  const setLastSeenFriendRequestCount = useStore(
+    (s) => s.setLastSeenFriendRequestCount
+  );
+  const friendRequests = useStore((s) => s.friendRequests);
+  const lastSeen = useStore(s => s.lastSeenFriendRequestCount) ?? 0;
+  const [openFriendRequests, setOpenFriendRequests] = useState(false);
+  const hasNew = friendRequests.length > lastSeen;
   //HANDLE CLICK OUTSIDE
 //   useEffect(() => {
 //   const handleClickOutside = (e) => {
@@ -36,6 +45,12 @@ export default function Search() {
 //     document.removeEventListener("click", handleClickOutside);
 //   };
 // }, []);
+
+  useEffect(() => {
+  if (openFriendRequests) {
+    setLastSeenFriendRequestCount(friendRequests.length);
+  }
+}, [openFriendRequests, friendRequests.length]);
 
   useEffect(() => {
     if (!focused) return;
@@ -62,13 +77,20 @@ export default function Search() {
       <div className="glass-button">
         <SearchIcon className={`${currentRoute==="/search" ? "active-icon" : ""}`}/>
       </div>
-      <button className="right">
+      <button className="right glass-button">
         <Bell/>
       </button>
 
       {user?.typeOfUser === "standard" && (
-        <button><Users/></button>
+        <button className ="glass-button" 
+        onClick={() => {
+  setOpenFriendRequests(prev => !prev);
+}}>
+          <Users className={hasNew ? "active-icon" : ""} /></button>
       )}
+      {openFriendRequests && (
+  <FriendRequestList />
+)}
     </div>
   );
 }
