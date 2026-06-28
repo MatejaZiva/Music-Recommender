@@ -65,7 +65,6 @@ export async function checkPassword(password)
 }
 
 
-
 export async function getUserForFriendWebSocket(userId)
 {
     return await sql`select users.id, users.name, pictures.location as "pictureLocation"
@@ -74,18 +73,14 @@ export async function getUserForFriendWebSocket(userId)
 }   
 
 
-
 export async function insertLikedSong(userId, songId)
 {
 
-
-    return await sql `with savedinc as (update songs set saved = saved + 3 where songid = ${songId} returning id)
+    return await sql `with savedinc as (update songs set saved = saved + 3 where id = ${songId} returning id)
                     insert into users_liked_songs (songid, userid, added)
                     select id, ${userId} ,${Date.now()}
                     from savedinc
                     returning id`
-
-
 }
 
 
@@ -102,13 +97,85 @@ export async function checkLikedSong(userId, songId)
 }
 
 
-export async function getAllLikedSongs(userId)
+export async function allLikedSongs(userId)
 {
     return await sql `select songs.id, songs.name, pictures.location as "pictureLocation"
-                    from user_liked_songs 
-                    inner join songs on user_liked_songs.songid = songs.id 
+                    from users_liked_songs 
+                    inner join songs on users_liked_songs.songid = songs.id 
                     inner join albums on albums.id = songs.albumid
                     inner join pictures on pictures.id = albums.pictureid
-                    where user_liked_songs.userid = ${userId}
-                    order by user_liked_songs.added desc`
+                    where users_liked_songs.userid = ${userId}
+                    order by users_liked_songs.added desc`
+}
+
+
+export async function getTypeOfUser(userId)
+{
+    return await sql `select typeofuser as "type" from users where id = ${userId}`
+}
+
+
+export async function getStandardUserPage(userId)
+{
+    return await sql.begin(async(sql)=>
+        {
+            
+
+
+
+        })
+}
+
+
+export async function getArtistPage(userId, typeOfUser, artistId)
+{
+
+    //lista njegovih albuma soritrani po popularnosti, njegov top 10 pesma, njegov opis, njegova slika, slike albuma i pesama
+    //  broj pratioca, dal ga pratis ako si standardUser
+
+    //id albuma, naziv albuma, slika albuma,=
+    //id pesma, naziv pesma, slika pesma, view count pesma 
+
+    // let artistInfo, albums, songs,numberOfFollowers,isFollowing
+   return await sql.begin( async (sql) =>
+        {
+
+            const [artistInfo] = await sql `select users.id, users.name, users.description, users.uniquetag, pictures.location as "pictureLocation"
+                                    from users inner join pictures on users.pictureid = pictures.id
+                                    where users.id = ${artistId}`
+
+            if(!artistInfo)
+                return null
+
+            const albums = await sql `select albums.id, albums.name, pictures.location as "pictureLocation", (albums.clicks + albums.saved) as "popularity"
+                                from albums
+                                inner join users on albums.artistid = users.id
+                                inner join pictures on pictures.id = albums.pictureid
+                                where users.id = ${artistId}
+                                order by (albums.clicks + albums.saved) desc, albums.id asc`
+            
+            const songs = await sql `select songs.id, songs.name, pictures.location as "pictureLocation", (songs.clicks + songs.saved) as "popularity"
+                                from songs 
+                                inner join albums on albums.id = songs.albumid
+                                inner join pictures on pictures.id = albums.pictureid
+                                where albums.artistid = ${artistId} 
+                                order by (songs.clicks + songs.saved) desc, songs.id asc
+                                limit 10`
+
+
+            const [numberOfFollowers] = await sql `select count(*) as "followers" from artist_followers where artistid = ${artistId}`
+
+            if(!numberOfFollowers)
+                numberOfFollowers = 0
+
+            const isFollowing = await sql `select artistid from artist_followers where artistid = ${artistId} and userid = ${userId}`
+
+            let following = true
+            if(isFollowing.length === 0)
+                following = false
+
+
+            return {artistInfo: artistInfo, albums: albums, songs: songs, numberOfFollowers: parseInt(numberOfFollowers.followers), isFollowing: following}
+        })
+        
 }

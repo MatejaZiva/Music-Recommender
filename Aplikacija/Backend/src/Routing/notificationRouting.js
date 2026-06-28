@@ -7,8 +7,10 @@ import checkIfArtist from '../Middleware/checkIfArtist.js'
 
 router.use(authorization)
 
+
 //unos notifikacija svakom korisniku
-router.post('/insert', checkIfArtist, notificationController.insertNewNotification)
+router.post('/insert', notificationController.insertNewNotification)
+
 
 //za get da dobije sve notifikacije
 router.get('/load', notificationController.getAllNotifications)

@@ -1,4 +1,5 @@
 import * as aristsFollowersServices from '../Services/artistFollowersServices.js'
+import { getUserForFriendWebSocket } from '../Services/userServices.js'
 import { getIo } from '../webSocket/webSocketInit.js'
 
 
@@ -22,7 +23,7 @@ export async function getFollowers(req, res)
 
 export async function insertNewFollower(req, res)
 {
-    if(req.params.artistId === req.userId)
+    if(parseInt(req.params.artistId) === req.userId)
     {
         return res.sendStatus(400)
     }
@@ -30,8 +31,11 @@ export async function insertNewFollower(req, res)
     try
     {
         await artistFollowerService.insertFollowerIntoDatabase(req.params.artistId, req.userId)
+        const [user] = await getUserForFriendWebSocket(req.userId)
         const io = getIo()
         io.in(`user_${req.userId}`).socketsJoin(`artist_room_${req.params.artistId}`)
+        
+        io.to(`user_${req.params.artistId}`).emit(`new-follower`,{user: user})
         res.sendStatus(200)
     }
     catch(err)

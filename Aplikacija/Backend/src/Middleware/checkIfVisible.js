@@ -9,7 +9,7 @@
             let playlist
             if(req.userId === parseInt(req.params.userId,10))
             {
-                 [playlist] = await sql `select playlists.id, playlists.userid as "ownerId", users.name as "ownerName", pictures.location as "pictureLocation"   
+                 [playlist] = await sql `select playlists.id, playlists.name, playlists.visibility, playlists.userid as "ownerId", users.name as "ownerName", pictures.location as "pictureLocation"   
                                             from playlists inner join users on users.id = playlists.userid
                                             inner join pictures on playlists.pictureid = pictures.id
                                             where playlists.id = ${req.params.playlistId} and
@@ -17,7 +17,7 @@
             }
             else
             {
-                [playlist] = await sql `select playlists.id, playlists.userid as "ownerId", users.name as "ownerName", pictures.location as "pictureLocation"
+                [playlist] = await sql `select playlists.id, playlists.name, playlists.visibility, playlists.userid as "ownerId", users.name as "ownerName", pictures.location as "pictureLocation"
                                         from playlists inner join users on users.id = playlists.userid
                                         inner join pictures on playlists.pictureid = pictures.id
                                         where playlists.id = ${req.params.playlistId} and

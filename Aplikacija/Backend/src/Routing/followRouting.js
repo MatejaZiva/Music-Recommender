@@ -9,6 +9,7 @@ router.use(authorization)
 //pogledaj mozda mora se menja ovo za getFollowers isk
 router.get('/all', followController.getFollowers)
 
+
 router.post('/artist/:artistId', checkIfStandardUser, followController.insertNewFollower)
 
 router.delete('/unfollow/:artistId', checkIfStandardUser, followController.unfollowArtist)

@@ -4,6 +4,9 @@ import sql from '../Config/databaseConnection.js'
 
 export async function insertNotifications(users, artistId, data)
 {
+
+    //soureUserId, destUserId, entityId (kada klikne na notifikaciju gde ide), pictureid od sourceUser-a, 
+    // tip notifikacije, kad je napravljen
    const createdAt = Date.now()
    const values =  users.map( user =>
         [

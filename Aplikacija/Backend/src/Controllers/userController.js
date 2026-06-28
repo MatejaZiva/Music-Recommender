@@ -17,6 +17,7 @@ export async function getUser (req,res)
     try
     {
         returnedUser = await userServices.getUserFromDatabase(req.body.username,hashFunction(req.body.password))
+        await userServices.getUserFromDatabase(req.body.username,hashFunction(req.body.password))
     }
     catch(err)
     {
@@ -178,7 +179,6 @@ export async function removeLikedSong(req, res)
 }
 
 
-
 export async function checkIfLikedSong(req, res)
 {
     try
@@ -208,4 +208,27 @@ export async function getAllLikedSongs(req, res)
     {
         res.sendStatus(500)
     }
+}
+
+
+export async function getUserPage(req, res) 
+{
+    try
+    {
+        const [typeOfUser] = userServices.getTypeOfUser(req.params.userId)
+        let userPage
+        if(typeOfUser.type === 'standard')
+        {
+            userPage = await userServices.getStandardUserPage(req.params.userId)
+        }
+        else if (typeOfUser.type === 'artist')
+        {
+            userPage = await userServices.getArtistPage(req.userId, req.typeOfUser, req.params.userId)
+        }
+
+    }   
+    catch(err)
+    {
+        res.sendStatus(500)
+    } 
 }

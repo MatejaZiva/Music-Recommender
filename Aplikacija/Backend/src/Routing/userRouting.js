@@ -28,4 +28,11 @@ router.get('/liked/check/:songId', authorization, checkUserType, userControllers
 router.get('/liked/all', authorization, checkUserType, userControllers.getAllLikedSongs)
 // router.delete('/delete',authorization,userControllers.deleteUser)
 
+
+router.post('/page/songs/:songId', authorization, checkUserType, userControllers.postSongToPage)
+
+router.get('/page/:userId', authorization, userControllers.getUserPage)
+
+
+
 export default router  
