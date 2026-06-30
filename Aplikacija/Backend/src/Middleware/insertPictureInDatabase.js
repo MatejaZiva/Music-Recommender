@@ -13,6 +13,7 @@ export default async function insertPicture(req, res, next)
                     returning id`
 
         req.pictureId = pictureId.id
+        console.log("OVO JE PICTURE ID "+req.pictureId)
         next()
     }
     catch(err)

@@ -6,7 +6,7 @@ import uploadPicture from '../Middleware/uploadPicture.js'
 import checkIfSamePassword from '../Services/checkIfSamePassword.js'
 import checkIfNameAllowed from '../Middleware/checkForName.js'
 import checkUserType from '../Middleware/checkTypeOfUser.js'
-
+import checkIfStandardUser from '../Middleware/checkIfStandardUser.js'
 
 
 router.post('/create',checkIfNameAllowed, checkUserType, userControllers.createUser)
@@ -19,19 +19,31 @@ router.put('/change/picture',authorization, uploadPicture, userControllers.updat
 
 router.put('/change/password',authorization,checkIfSamePassword,userControllers.updatePassword)
 
-router.post('/liked/song/:songId', authorization, checkUserType, userControllers.userLikedSong)
+router.post('/liked/song/:songId', authorization, checkIfStandardUser, userControllers.userLikedSong)
 
-router.delete('/liked/delete/:songId', authorization, checkUserType, userControllers.removeLikedSong)
+router.delete('/liked/delete/:songId', authorization, checkIfStandardUser, userControllers.removeLikedSong)
 
-router.get('/liked/check/:songId', authorization, checkUserType, userControllers.checkIfLikedSong)
+router.get('/liked/check/:songId', authorization, checkIfStandardUser, userControllers.checkIfLikedSong)
 
-router.get('/liked/all', authorization, checkUserType, userControllers.getAllLikedSongs)
+router.get('/liked/all', authorization, checkIfStandardUser, userControllers.getAllLikedSongs)
+
 // router.delete('/delete',authorization,userControllers.deleteUser)
 
 
-router.post('/page/songs/:songId', authorization, checkUserType, userControllers.postSongToPage)
+router.post('/page/songs/:songId', authorization, checkIfStandardUser, userControllers.postSongToPage)
 
+router.post('/page/albums/:albumId', authorization, checkIfStandardUser, userControllers.postAlbumToPage)
+
+router.delete('/page/songs/:songId', authorization, checkIfStandardUser, userControllers.removeSongFromPage)
+
+router.delete('/page/albums/:albumId', authorization, checkIfStandardUser, userControllers.removeAlbumfromPage)
+//mozda zadam da aki mi posalje order sam a ne da ja pusham i tako kroisnik moze unosi kako oce i laganica???
+
+
+//nzm dal treba pazim kog tipa je user tipa kad gledas userPage a ti si artist ili admin,
 router.get('/page/:userId', authorization, userControllers.getUserPage)
+
+
 
 
 

@@ -76,11 +76,11 @@ export async function getUserForFriendWebSocket(userId)
 export async function insertLikedSong(userId, songId)
 {
 
-    return await sql `with savedinc as (update songs set saved = saved + 3 where id = ${songId} returning id)
-                    insert into users_liked_songs (songid, userid, added)
-                    select id, ${userId} ,${Date.now()}
-                    from savedinc
-                    returning id`
+        return await sql `with savedinc as (update songs set saved = saved + 3 where id = ${songId} returning id)
+                        insert into users_liked_songs (songid, userid, added)
+                        select savedinc.id, ${userId} , ${Date.now()}
+                        from savedinc
+                        returning songid`
 }
 
 
@@ -115,29 +115,104 @@ export async function getTypeOfUser(userId)
 }
 
 
-export async function getStandardUserPage(userId)
+export async function getStandardUserPage(sourceUserId, destUserId)
 {
     return await sql.begin(async(sql)=>
         {
+            const [userInfo] = await sql `select users.id, users.name, users.uniquetag, users.description, pictures.location as "pictureLocation",
+                                            (select friendstatus from friendships where (sourceuserid = ${destUserId} and destuserid = ${sourceUserId}) or
+                                            (sourceuserid = ${sourceUserId} and destuserid = ${destUserId})) as "friendStatus"
+                                        from users 
+                                        inner join pictures on users.pictureid = pictures.id
+                                        where users.id = ${sourceUserId}`
+
+
+          
+
+            if(!userInfo)
+                return null
+
+            if(userInfo.friendStatus && userInfo.friendStatus === 'pending')
+              {
+                  userInfo.friendRequest = await sql `select sourceuserid as "didISendIt" 
+                                        from friendships where (sourceuserid = ${destUserId} and destuserid = ${sourceUserId})`
+              }
+
+              
+
+            const playlists = await sql`select playlists.id, playlists.name, playlists.visibility, pictures.location as "pictureLocation"
+                                        from playlists 
+                                        inner join pictures on playlists.pictureid = pictures.id
+                                        where playlists.userid = ${sourceUserId} and 
+                                        playlists.removed = ${false} and 
+                                        (playlists.userid = ${destUserId} or
+                                        playlists.visibility = 'public' or (playlists.visibility = 'friend' and
+                                        exists (select 1 from friendships where ( (sourceuserid = ${destUserId} and destuserid = ${sourceUserId}) or
+                                                                        (sourceuserid = ${sourceUserId} and destuserid = ${destUserId}) ) and
+                                                                        friendstatus = 'accepted' ) ) )
+                                        order by playlists.name asc, playlists.id desc`
+
+
             
+            const albumsPage = await sql `select albums.id, albums.name, pictures.location as "pictureLocation"
+                                            from user_page_albums 
+                                            inner join albums on user_page_albums.albumid = albums.id
+                                            inner join pictures on albums.pictureid = pictures.id
+                                            where user_page_albums.userid = ${sourceUserId} and albums.removed = ${false}
+                                            order by user_page_albums.orderalbum asc
+                                            `
 
 
+            const songsPage = await sql `select songs.id, songs.name, pictures.location as "pictureLocation"
+                                        from user_page_songs
+                                        inner join songs on user_page_songs.songid = songs.id
+                                        inner join albums on songs.albumid = albums.id
+                                        inner join pictures on albums.pictureid = pictures.id
+                                        where user_page_songs.userid = ${sourceUserId} and albums.removed = ${false}
+                                        order by user_page_songs.ordersong asc`
 
+            
+            return {userInfo: userInfo, playlists: playlists, albumsPage: albumsPage, songsPage: songsPage}
         })
 }
 
 
-export async function getArtistPage(userId, typeOfUser, artistId)
+export async function postSongToUserPage(userId, songId)
+{
+    //provera remove
+    return await sql ` insert into user_page_songs (userid, songid, ordersong)
+                             select ${userId}, ${songId}, (select coalesce(max(ordersong), 0) + 1 from user_page_songs where userid = ${userId})
+                             from songs 
+                             where (select count(*) from user_page_songs where userid = ${userId} and removed = ${false}) < 4 and
+                             songs.id = ${songId}
+                             on conflict (userid, songid) do update
+                             set removed = ${false}, removedate = null,
+                             ordersong = (select coalesce(max(ordersong), 0) + 1 from user_page_songs where userid = ${userId} )
+                             where user_page_songs.removed = ${true}
+                             returning songid`
+            
+}
+
+
+export async function postAlbumToUserPage(userId, albumId)
+{
+     return await sql ` insert into user_page_albums (userid, albumid, orderalbum)
+                             select ${userId}, ${albumId}, (select coalesce(max(orderalbum), 0) + 1 from user_page_albums where userid = ${userId})
+                             from albums 
+                             where (select count(*) from user_page_albums where userid = ${userId} and removed = ${false}) < 4 and
+                             albums.id = ${albumId} and albums.removed = ${false}
+                             on conflict (userid, albumid) do update
+                             set removed = ${false}, removedate = null,
+                             orderalbum = (select coalesce(max(orderalbum), 0) + 1 from user_page_albums where userid = ${userId} )
+                             where user_page_albums.removed = ${true}
+                             returning albumid`
+}
+
+
+export async function getArtistPage(userId, artistId)
 {
 
-    //lista njegovih albuma soritrani po popularnosti, njegov top 10 pesma, njegov opis, njegova slika, slike albuma i pesama
-    //  broj pratioca, dal ga pratis ako si standardUser
-
-    //id albuma, naziv albuma, slika albuma,=
-    //id pesma, naziv pesma, slika pesma, view count pesma 
-
-    // let artistInfo, albums, songs,numberOfFollowers,isFollowing
-   return await sql.begin( async (sql) =>
+   return await sql.begin(async (sql) =>
         {
 
             const [artistInfo] = await sql `select users.id, users.name, users.description, users.uniquetag, pictures.location as "pictureLocation"
@@ -177,5 +252,48 @@ export async function getArtistPage(userId, typeOfUser, artistId)
 
             return {artistInfo: artistInfo, albums: albums, songs: songs, numberOfFollowers: parseInt(numberOfFollowers.followers), isFollowing: following}
         })
-        
 }
+
+
+export async function deleteSongFromPage(userId, songId)
+{
+    await sql.begin(async(sql)=>
+            {
+                const [deletedOrder] = await sql `update user_page_songs 
+                                        set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
+                                        where userid = ${userId} and 
+                                        songid = ${songId}
+                                        returning ordersong`
+
+                if(!deletedOrder)
+                    return
+
+                await sql `update user_page_songs 
+                            set ordersong = ordersong - 1
+                            where ordersong > ${deletedOrder.ordersong} and 
+                            userid = ${userId} `
+            })
+
+}
+
+
+export async function deleteAlbumFromPage(userId, albumId)
+{
+    await sql.begin(async(sql)=>
+            {
+                const [deletedOrder] = await sql `update user_page_albums 
+                                        set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
+                                        where userid = ${userId} and 
+                                        albumid = ${albumId}
+                                        returning orderalbum`
+                if(!deletedOrder)
+                    return
+
+                await sql `update user_page_albums 
+                            set orderalbum = orderalbum - 1
+                            where orderalbum > ${deletedOrder.orderalbum} and 
+                            userid = ${userId} `
+            })
+            
+}
+

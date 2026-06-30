@@ -2,13 +2,13 @@
 export default function checkIfNameAllowed(req, res, next)
 {
 
-    if(!req.body.name)
+    if(!req.query.name)
         return next()
 
     //^ - pocetak, $ - kraj, [] - bilo koji od ovih, + - jedan ili vise karaktera
     const regex = /^[0-9a-zA-Z_ '-;",.]+$/
 
-    req.name = req.body.name.trim()
+    req.name = req.query.name.trim()
     console.log(req.name)
     if(!regex.test(req.name) || req.name.length < 3)
     {

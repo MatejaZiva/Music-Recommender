@@ -36,12 +36,12 @@ export async function updatePlaylist(req,res)
     {
         if(req.name)
         {
-            await playlistServices.changeNameInDatabase(req.params.playlistId,req.body.name)
+            await playlistServices.changeNameInDatabase(req.params.playlistId,req.name)
         }
             
-        if(req.body.visibility && req.typeOfUser === 'standard')
+        if(req.query.visibility && req.typeOfUser === 'standard')
         {
-            await playlistServices.changeVisibilityInDatabase(req.params.playlistId,req.body.visibility)
+            await playlistServices.changeVisibilityInDatabase(req.params.playlistId,req.query.visibility)
         }
                 
         res.sendStatus(204)
@@ -120,8 +120,9 @@ export async function addSongToPlaylist(req, res)
     }
     catch(err)
     {
+        console.log(err)
         //probao duplikat PK da se doda
-        if(error.code === '23505')
+        if(err.code === '23505')
         {
             return res.sendStatus(409)
         }
@@ -146,6 +147,7 @@ export async function copyPlaylist(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -157,11 +159,12 @@ export async function updatePictureOnPlaylist(req, res)
     {
         //mozda moze u jedno se kombinuje ali fuck it
         await putPictureLocation(req.pictureId, req.uniqueFileName)
-        await playlistServices.changePictureDatabase(req.pictureId)
-        res.sendStatus(200)
+        await playlistServices.changePictureDatabase(req.params.playlistId, req.pictureId)
+        res.sendStatus(205)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -193,11 +196,13 @@ export async function RemoveSongFromPlaylist(req, res)
     //provera za admin jer ako jeste on moze brise sta god oce
     try
     {
+        console.log("Brisem pesmu iz playlist")
         const deleteSuccess = await playlistServices.deleteSongFromPlaylist(req.params.playlistId, req.params.songId , req.typeOfUser)
         res.sendStatus(200)            
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -212,6 +217,7 @@ export async function deletePlaylist(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
     

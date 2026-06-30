@@ -5,7 +5,7 @@ export async function globalSearch(req, res)
 {
     try
     {
-        const result = await searchServices.searchQuery(req.name)
+        const result = await searchServices.searchQuery(req.userId, req.name)
         console.log(result)
         res.status(200).json(result)
 
@@ -18,11 +18,11 @@ export async function globalSearch(req, res)
 }
 
 
-export async function showMoreUsers(req,res)
+export async function showMoreStandardUsers(req,res)
 {
     try
     {
-        const moreUsers = await searchServices.getMoreUsers(req.name, req.params.prevName, req.params.prevId)
+        const moreUsers = await searchServices.getMoreStandardUsers(req.name, req.params.prevName, req.params.prevId)
         console.log(moreUsers)
         res.status(200).json(moreUsers)
     }
@@ -34,11 +34,27 @@ export async function showMoreUsers(req,res)
 }
 
 
-export async function showMorePlaylists(req,res)
+export async function showMoreArtists(req,res)
 {
     try
     {
-        const playlists = await searchServices.getMorePlaylists(req.name, req.params.prevName, req.params.prevId) 
+        const moreArtist = await searchServices.getMoreArtists(req.name, req.params.prevName, req.params.prevFollowersCount, req.params.prevId)
+        console.log(moreArtist)
+        res.status(200).json(moreArtist)
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+}
+
+
+export async function showMorePlaylists(req, res)
+{
+    try
+    {
+        const playlists = await searchServices.getMorePlaylists(req.name, req.params.prevRank, req.params.prevPopularity, req.params.prevId) 
 
         res.status(200).json(playlists)
     }

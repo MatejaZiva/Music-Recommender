@@ -36,13 +36,15 @@ export async function getAllAlbumsFromArtist(artistId)
 
 export async function getSongsFromAlbum(albumId)
 {
-    return await sql ` with clicksinc as (update albums set clicks = clicks + 1 
+    return await sql `with clicksinc as (update albums set clicks = clicks + 1 
                             where id = ${albumId} and published = ${true} and removed = ${false} returning id) 
-                        select songs.id, songs.name,
-                        from albums inner join songs on albums.id = songs.albumid
+                        select songs.id, songs.name
+                        from clicksinc
+                        inner join albums on clicksinc.id = albums.id
+                        inner join songs on albums.id = songs.albumid
                         inner join pictures on albums.pictureid = pictures.id
                         inner join users on users.id = albums.artistid         
-                        where albums.id = clicksinc.id and albums.published = ${true} and albums.removed = ${false}`
+                        where albums.published = ${true} and albums.removed = ${false}`
 }
 
 

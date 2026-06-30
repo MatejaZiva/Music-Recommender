@@ -115,7 +115,7 @@ export async function updatePicture(req,res)
     
     try
     {
-        await userServices.changePicture(req.userId,pictureId)
+        await userServices.changePicture(req.userId, pictureId)
     }
     catch(err)
     {
@@ -131,7 +131,7 @@ export async function updatePassword(req,res)
 {
     try
     {
-      await userServices.changePassword(req.userId,hashFunction(req.password))
+      await userServices.changePassword(req.userId, hashFunction(req.body.password))
     }
     catch(err)
     {
@@ -160,6 +160,7 @@ export async function userLikedSong(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -213,22 +214,95 @@ export async function getAllLikedSongs(req, res)
 
 export async function getUserPage(req, res) 
 {
+
     try
     {
-        const [typeOfUser] = userServices.getTypeOfUser(req.params.userId)
+        const [typeOfUser]=  await userServices.getTypeOfUser(req.params.userId)
+
         let userPage
         if(typeOfUser.type === 'standard')
         {
-            userPage = await userServices.getStandardUserPage(req.params.userId)
+            userPage = await userServices.getStandardUserPage(req.params.userId, req.userId)
         }
         else if (typeOfUser.type === 'artist')
         {
-            userPage = await userServices.getArtistPage(req.userId, req.typeOfUser, req.params.userId)
+            console.log("JA SAM ARTIST")
+            userPage = await userServices.getArtistPage(req.userId, req.params.userId)
         }
 
+        if(userPage === null)
+            res.sendStatus(400)
+
+        res.status(200).json({userPage: userPage})
     }   
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     } 
+}
+
+
+export async function postSongToPage(req, res)
+{
+    try
+    {
+        const success = await userServices.postSongToUserPage(req.userId, req.params.songId)
+        console.log(success)
+        if(success.length === 0)
+            return res.sendStatus(400)
+
+        res.sendStatus(201)
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+}
+
+
+export async function postAlbumToPage(req, res)
+{
+    try
+    {
+        const success = await userServices.postAlbumToUserPage(req.userId, req.params.albumId)
+
+        if(success.length === 0)
+            return res.sendStatus(400)
+
+        res.sendStatus(201)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+
+
+export async function removeSongFromPage(req, res)
+{
+    try
+    {
+        await userServices.deleteSongFromPage(req.userId, req.params.songId)
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+
+
+export async function removeAlbumfromPage(req, res)
+{
+    try
+    {
+        await userServices.deleteAlbumFromPage(req.userId, req.params.albumId)
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
 }

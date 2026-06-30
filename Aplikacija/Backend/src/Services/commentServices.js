@@ -22,8 +22,6 @@ export async function insertLikeComment(userId, commentId, songId)
                 createdate = ${Date.now()}
                 returning commentid, removed
                 `
-
-    
 }
 
 

@@ -4,10 +4,15 @@ const router = express.Router()
 import * as searchController from '../Controllers/searchController.js'
 import queryCheck from '../Middleware/minSearchLength.js'
 
+//moze se desi da ne dobijem sve rezultate, ali aki ce da napravi set i tako nece barem duplikati biti :)
 
 router.get('/global',authorization, queryCheck, searchController.globalSearch)
 
-router.get('/more/users/:prevRank/:prevPopularity/:prevId',authorization, queryCheck, searchController.showMoreUsers)
+//izbacio sam :prevPopularity jer to ne postoji za user
+router.get('/more/users/:prevRank/:prevId',authorization, queryCheck, searchController.showMoreStandardUsers)
+
+//dodato za artists hopefully ce radi ;)
+router.get('/more/artists/:prevRank/:prevFollowersCount/:prevId',authorization, queryCheck, searchController.showMoreArtists)
 
 router.get('/more/playlists/:prevRank/:prevPopularity/:prevId',authorization, queryCheck, searchController.showMorePlaylists)
 

@@ -2,7 +2,7 @@
 export default function queryCheck(req, res, next)
 {
     const name = req.query.name?.trim()
-    const regex = /^[0-9a-zA-Z_]+$/
+    const regex = /^[0-9a-zA-Z_'"-,.&() ]+$/
 
     if(!name || name.length < 3)
     {

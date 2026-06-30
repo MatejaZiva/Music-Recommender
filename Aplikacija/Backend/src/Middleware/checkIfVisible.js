@@ -23,10 +23,12 @@
                                         where playlists.id = ${req.params.playlistId} and
                                         playlists.userid = ${req.params.userId} and
                                         playlists.removed = ${false} and
-                                         (visibility = 'public' or exists (select 1 from friendships
-                                            where ( (sourceuserid = ${req.userId} and destuserid = ${req.params.userId}) or
-                                                    (sourceuserid = ${req.params.userId} and destuserid = ${req.userId}) ) and
-                                                    friendstatus = 'accepted') )`
+                                         (visibility = 'public' or (visibility = 'friend' and 
+                                         exists (select 1 from friendships where ( (sourceuserid = ${req.userId} and
+                                                                                     destuserid = ${req.params.userId}) or
+                                                                                  (sourceuserid = ${req.params.userId} and 
+                                                                                    destuserid = ${req.userId}) ) and
+                                        friendstatus = 'accepted') ))`
             }
             if(!playlist)
                 return res.sendStatus(403)

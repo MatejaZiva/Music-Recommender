@@ -90,6 +90,7 @@ export async function getAlbumContents(req,res)
     {
         const songs = await albumServices.getSongsFromAlbum(req.params.albumId)
     
+        console.log(songs)
         res.status(200).json(
             {
                 albumInfo: req.albumInfo,
@@ -98,6 +99,7 @@ export async function getAlbumContents(req,res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }

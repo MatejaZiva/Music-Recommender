@@ -76,17 +76,35 @@ export async function getPlaylistFromUser(destUserId, sourceUserId)
 
 export async function insertSongIntoPlaylist(playlistId, songId)
 {
-    //stavio returning 1 zato sto postgre ako je CTE ovo sa with ne vrati nist (prazno) on ne izvrsava ostalo
-    await sql `with savedinc as (update songs set saved = saved + 3 where id = ${songId} returning 1)
-                insert into songs_in_playlists(songid, playlistid, ordersong)
-                values(${songId}, ${playlistId}, (select coalesce(max("ordersong"), 0) + 1 from songs_in_playlists where playlistid = ${playlistId}) )`
+
+    //treba removed za update dole and removed = ${false}
+   await sql.begin(async (sql)=>
+        {
+            
+            const didAnInsertHappen = await sql `insert into songs_in_playlists(songid, playlistid, ordersong)
+                            values(${songId}, ${playlistId}, (select coalesce(max("ordersong"), 0) + 1 from songs_in_playlists where playlistid = ${playlistId}) )
+                            on conflict (songid, playlistid) do update
+                            set removed = ${false}, removedate = null
+                            where songs_in_playlists.removed = ${true}
+                            returning songid`
+
+            console.log("Al se desio insert ili ne pesme u palylist: ", didAnInsertHappen)
+
+            if(didAnInsertHappen.length > 0)
+            {
+                await sql `update songs  
+                            set saved = saved + 3
+                            where id = ${songId}`
+            }
+        })
 }
 
 
 export function getNameForCopiedPicture(sourcePictureLocation)
 {
-    
+    console.log(sourcePictureLocation)   
     const extension = path.extname(sourcePictureLocation)
+    console.log("Ovo je extenstion", extension)
     const cleanName = path.basename(sourcePictureLocation, extension)
 
     const nameWithoutNumbers = cleanName.replace(/-[0-9]+$/,'').slice(0,40)
@@ -104,21 +122,25 @@ export async function insertCopiedPlaylistIntoUser(userDestId, userSourceId, pla
                                 from pictures inner join playlists on pictures.id = playlists.pictureid 
                                 where playlists.id = ${playlistId}`
 
+
+    console.log("source file bez promene:",sourcePlaylist.location)
     if(!sourcePlaylist.location)
         throw new Error("The picture doesnt exist")
 
     const newPictureName = getNameForCopiedPicture(sourcePlaylist.location)
     
-    const sourceFile = path.join(staticDirPath.toString(), sourcePlaylist.location)
+
+    const sourceFile = path.join(staticDirPath.toString(), sourcePlaylist.location.split('media\\')[1])
     
     const destFile = path.join(staticDirPath.toString(), 'pictures', newPictureName.toString())
     
+    console.log("OVO JE source file:",sourceFile," OVO JE dest file:",destFile)
     await fs.copyFile(sourceFile, destFile)
     
     
     const copyNameForPlaylist= await sql`select name from playlists
-                                        where name LIKE ${sourcePlaylist.name +`(%)`} or
-                                        name = ${sourcePlaylist.name}`
+                                        where removed = ${false} and (name LIKE ${sourcePlaylist.name +`(%)`} or
+                                        name = ${sourcePlaylist.name})`
     
                                         
     let newNameForCopiedPlaylist     
@@ -154,10 +176,10 @@ export async function insertCopiedPlaylistIntoUser(userDestId, userSourceId, pla
     const newPlaylistId = playlist.id
     
     await sql` with incsaved as (update playlists set saved = saved + 3 where id = ${playlistId} returning id)
-    insert into songs_in_playlists (songid, playlistid, ordersong)
-    select songid, ${newPlaylistId}, ordersong
-    from songs_in_playlists
-    inner join incsaved on songs_in_playlists.playlistid = incsaved.id`
+                    insert into songs_in_playlists (songid, playlistid, ordersong)
+                    select songid, ${newPlaylistId}, ordersong
+                    from songs_in_playlists
+                    inner join incsaved on songs_in_playlists.playlistid = incsaved.id`
     
     return 1
 
@@ -182,18 +204,18 @@ export async function getContentOfPlaylist(playlistId)
 export async function deleteSongFromPlaylist(playlistId, songId)
 {
 
-
+    console.log("desava se brisanje pesme iz plejliste")
     await sql.begin(async (sql)=>
         {
             
         const [orderFromDeletedSong] = await sql`update songs_in_playlists
                 set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
-                where playlistid = ${playlistId} and songid = ${songId} returning songorder`
+                where playlistid = ${playlistId} and songid = ${songId} returning ordersong`
 
 
          await sql `update songs_in_playlists
-                    set songorder = songorder - 1
-                    where songorder > ${orderFromDeletedSong.songorder} and playlistid = ${playlistId}`
+                    set ordersong = ordersong - 1
+                    where ordersong > ${orderFromDeletedSong.ordersong} and playlistid = ${playlistId}`
     
     })
 }
@@ -202,16 +224,21 @@ export async function deleteSongFromPlaylist(playlistId, songId)
 export async function deletePlaylistDatabase(userId, playlistId)
 {
     await sql `update playlists
-                set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}}
-                where playlistid = ${playlistId} and userid = ${userId}`
+                set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
+                where id = ${playlistId} and userid = ${userId}`
 }
 
 
 export async function changeOrderInDatabase(playlistId, newOrder)
 {
-    //newOrder.songId, newOrder.order
+    //pravi se cist niz sa vrednstima (x,y)
+    const cleanArray = newOrder.map(item => [item.songid, item.ordersong]);
+
+    console.log("OVO MI AKI SALJE",newOrder)
     await sql`update songs_in_playlists
-            set songorder = tmp.order
-            from ${sql(newOrder, 'songid', 'order')} as tmp
-            where songid = tmp.songid`
+            set ordersong = tmp.ordersong::int
+            from (values ${sql(cleanArray)}) as tmp (songid, ordersong)
+            where songs_in_playlists.songid = tmp.songid::int and 
+            songs_in_playlists.playlistid = ${playlistId} and 
+            songs_in_playlists.removed = ${false}`
 }
