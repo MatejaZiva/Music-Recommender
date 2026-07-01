@@ -36,21 +36,23 @@ export async function getAllAlbumsFromArtist(artistId)
 
 export async function getSongsFromAlbum(albumId)
 {
+
     return await sql `with clicksinc as (update albums set clicks = clicks + 1 
-                            where id = ${albumId} and published = ${true} and removed = ${false} returning id) 
+                        where id = ${albumId} and published = ${true} and removed = ${false} returning id) 
                         select songs.id, songs.name
                         from clicksinc
                         inner join albums on clicksinc.id = albums.id
                         inner join songs on albums.id = songs.albumid
                         inner join pictures on albums.pictureid = pictures.id
-                        inner join users on users.id = albums.artistid         
+                        inner join users on users.id = albums.artistid
                         where albums.published = ${true} and albums.removed = ${false}`
+        
 }
 
 
 export async function getAlbumAndArtistInfo(userId, albumId)
 {
-    return await sql`select users.id, users.name as "ownerName", pictures.location as "pictureLocation", albums.name
+    return await sql`select users.id as "ownerId", users.name as "ownerName", pictures.location as "pictureLocation", albums.name, albums.id
                 from albums inner join users on albums.artistid = users.id
                 inner join pictures on pictures.id = albums.pictureid
                 where users.id = ${userId} and albums.id = ${albumId}`
@@ -59,7 +61,16 @@ export async function getAlbumAndArtistInfo(userId, albumId)
 
 export async function deleteAlbum(userId, albumId) 
 {
-    await sql`update albums
-        set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
-        where id = ${albumId} and artistid = ${userId} and published = ${true} and removed = ${false}`    
+    await sql.begin(async (sql)=>
+            {
+                const removeDate = Date.now() + 1000 * 60* 60* 24 * 7
+            
+                await sql`update albums
+                        set removed = ${true}, removedate = ${removeDate}
+                        where id = ${albumId} and artistid = ${userId} and published = ${true} and removed = ${false}`
+            
+                await sql`update songs
+                        set removed = ${true}, removedate = ${removeDate}
+                        where albumid = ${albumId}`
+            })    
 }

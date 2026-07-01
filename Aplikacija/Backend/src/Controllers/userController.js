@@ -306,3 +306,79 @@ export async function removeAlbumfromPage(req, res)
         res.sendStatus(500)
     }
 }
+
+
+export async function updateDescription(req, res) 
+{
+    if(!req.body.description || req.body.description.length > 100)
+        return res.sendStatus(400)
+    
+    try
+    {
+        await userServices.changeDescription(req.userId, req.body.description)
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+    
+}
+
+
+export async function userLikedAlbum(req, res) 
+{
+    try
+    {
+        const success = await userServices.insertLikedAlbum(req.userId, req.params.albumId)
+
+        if(success.length === 0 )
+            return res.sendStatus(404)
+
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+
+export async function removeLikedAlbum(req, res) 
+{
+    try
+    {
+        await userServices.deleteLikedAlbum(req.userId, req.params.albumId)
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+
+export async function checkIfLikedAlbum(req, res) 
+{
+    try
+    {
+        await userServices.checkLikedAlbum(req.userId, req.params.albumId)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+
+export async function getAllLikedAlbum(req, res) 
+{
+    try
+    {
+        const likedAlbums = await userServices.allLikedAlbums(req.userId)
+        
+        res.status(200).json(likedAlbums)
+    }
+    catch(err)
+    {
+        res.sendStatus(500)
+    }
+}
+

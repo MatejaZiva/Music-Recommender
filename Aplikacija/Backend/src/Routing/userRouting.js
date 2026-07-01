@@ -17,15 +17,18 @@ router.put('/change/name',authorization, checkIfNameAllowed, userControllers.upd
 
 router.put('/change/picture',authorization, uploadPicture, userControllers.updatePicture)
 
-router.put('/change/password',authorization,checkIfSamePassword,userControllers.updatePassword)
+router.put('/change/password',authorization, checkIfSamePassword, userControllers.updatePassword)
+
+router.post('/change/description', authorization, userControllers.updateDescription)
 
 router.post('/liked/song/:songId', authorization, checkIfStandardUser, userControllers.userLikedSong)
 
-router.delete('/liked/delete/:songId', authorization, checkIfStandardUser, userControllers.removeLikedSong)
-
-router.get('/liked/check/:songId', authorization, checkIfStandardUser, userControllers.checkIfLikedSong)
-
-router.get('/liked/all', authorization, checkIfStandardUser, userControllers.getAllLikedSongs)
+//promenio
+router.delete('/liked/song/delete/:songId', authorization, checkIfStandardUser, userControllers.removeLikedSong)
+//promenio
+// router.get('/liked/song/check/:songId', authorization, checkIfStandardUser, userControllers.checkIfLikedSong)
+//promenio
+router.get('/liked/song/all', authorization, checkIfStandardUser, userControllers.getAllLikedSongs)
 
 // router.delete('/delete',authorization,userControllers.deleteUser)
 
@@ -44,6 +47,14 @@ router.delete('/page/albums/:albumId', authorization, checkIfStandardUser, userC
 router.get('/page/:userId', authorization, userControllers.getUserPage)
 
 
+
+router.post('/liked/album/:songId', authorization, checkIfStandardUser, userControllers.userLikedAlbum)
+
+router.delete('/liked/album/delete/:songId', authorization, checkIfStandardUser, userControllers.removeLikedAlbum)
+
+// router.get('/liked/album/check/:songId', authorization, checkIfStandardUser, userControllers.checkIfLikedAlbum)
+
+router.get('/liked/album/all', authorization, checkIfStandardUser, userControllers.getAllLikedAlbum)
 
 
 

@@ -75,7 +75,7 @@ export async function getUserForFriendWebSocket(userId)
 
 export async function insertLikedSong(userId, songId)
 {
-
+        //resi ovo jer kao ako oce opet lajkuje (cisto proveri to radi on conflict i da ne uradis uvek update saved i nesto nece radi idk)
         return await sql `with savedinc as (update songs set saved = saved + 3 where id = ${songId} returning id)
                         insert into users_liked_songs (songid, userid, added)
                         select savedinc.id, ${userId} , ${Date.now()}
@@ -146,10 +146,11 @@ export async function getStandardUserPage(sourceUserId, destUserId)
                                         where playlists.userid = ${sourceUserId} and 
                                         playlists.removed = ${false} and 
                                         (playlists.userid = ${destUserId} or
-                                        playlists.visibility = 'public' or (playlists.visibility = 'friend' and
-                                        exists (select 1 from friendships where ( (sourceuserid = ${destUserId} and destuserid = ${sourceUserId}) or
+                                        (playlists.visibility = 'public' or
+                                            (playlists.visibility = 'friend' and
+                                            exists (select 1 from friendships where ( (sourceuserid = ${destUserId} and destuserid = ${sourceUserId}) or
                                                                         (sourceuserid = ${sourceUserId} and destuserid = ${destUserId}) ) and
-                                                                        friendstatus = 'accepted' ) ) )
+                                                                        friendstatus = 'accepted' ) ) ) )
                                         order by playlists.name asc, playlists.id desc`
 
 
@@ -297,3 +298,37 @@ export async function deleteAlbumFromPage(userId, albumId)
             
 }
 
+
+export async function changeDescription(userId, description)
+{
+    await sql `update users 
+                set description = ${description}
+                where id = ${userId}`
+}
+
+
+export async function insertLikedAlbum(userId, albumId)
+{
+    return await sql `with savedinc as (update albums set saved = saved + 3 where id = ${albumId})
+                insert into user_liked_albums (userid, albumid, added)
+                select ${userId}, savedinc.id, ${Date.now()}
+                from savedinc`
+}
+
+
+export async function removeLikedAlbum(userId, albumId)
+{
+     await sql `delete from user_liked_albums  
+                where userid = ${userId} and albumid = ${albumId}`
+}
+
+
+export async function allLikedAlbums(userId) 
+{
+       return await sql `select albums.id, albums.name, pictures.location as "pictureLocation"
+                    from users_liked_albums 
+                    inner join albums on users_liked_albums.albumid = albums.id 
+                    inner join pictures on pictures.id = albums.pictureid
+                    where users_liked_songs.userid = ${userId}
+                    order by users_liked_albums.added desc`   
+}

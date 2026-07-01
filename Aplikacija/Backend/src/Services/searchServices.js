@@ -73,7 +73,7 @@ export async function searchQuery(userId, name)
                                 limit 10`
       
 
-     const gotPlaylists = await sql `with ranked as (select playlists.id, playlists.name, playlists.visibility, playlists.userid as "owner", users.name as "ownerName", pictures.location as "pictureLocation",
+     const gotPlaylists = await sql `with ranked as (select playlists.id, playlists.name, playlists.visibility, playlists.userid as "ownerId", users.name as "ownerName", pictures.location as "pictureLocation",
                                     (playlists.clicks + playlists.saved) as popularity,
                                     case
                                         when playlists.name = ${name} then 0
@@ -158,7 +158,7 @@ export async function getMoreArtists(searchName, prevNameRank, prevFollowersCoun
 export async function getMorePlaylists(searchName, prevNameRank, prevPopularity, prevId)
 {
 
-    return await sql`with ranked as (select playlists.id, playlists.name, playlists.visibility, playlists.userid as "owner", users.name as "ownerName" , pictures.location as "pictureLocation",
+    return await sql`with ranked as (select playlists.id, playlists.name, playlists.visibility, playlists.userid as "ownerId", users.name as "ownerName" , pictures.location as "pictureLocation",
                                     playlists.clicks, playlists.saved,
                                     case
                                         when playlists.name = ${searchName} then 0
@@ -168,7 +168,7 @@ export async function getMorePlaylists(searchName, prevNameRank, prevPopularity,
                                  inner join users on playlists.userid = users.id
                                  where playlists.name ilike ${searchName + '%'} and playlists.visibility <> 'private'
                                 )
-                                 select id, name, "pictureLocation", (clicks + saved) as popularity, "nameRank" , owner, "ownerName"
+                                 select id, name, "pictureLocation", (clicks + saved) as popularity, "nameRank" , ownerId, "ownerName"
                                  from ranked
                                  where ("nameRank"::int, -(clicks + saved)::int, id::int) > (${prevNameRank}::int, -${prevPopularity}::int, ${prevId}::int)
                                  order by

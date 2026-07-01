@@ -11,7 +11,6 @@ router.use(authorization)
 //unos notifikacija svakom korisniku
 router.post('/insert', notificationController.insertNewNotification)
 
-
 //za get da dobije sve notifikacije
 router.get('/load', notificationController.getAllNotifications)
 

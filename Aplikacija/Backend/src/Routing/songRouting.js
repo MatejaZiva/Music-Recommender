@@ -10,7 +10,7 @@ import checkIfAlbumExists from '../Middleware/checkIfAlbumExists.js'
 
 
 //published
-router.post('/upload/:albumId',authorization,checkIfArtist,checkIfAlbumExists,makeDir,uploadSongFunction,songController.insertSongIntoDatabase)
+router.post('/upload/:albumId',authorization, checkIfArtist, checkIfAlbumExists, makeDir, uploadSongFunction, songController.insertSongIntoDatabase)
 
 
 //da ne bude admin
@@ -18,6 +18,8 @@ router.post('/upload/:albumId',authorization,checkIfArtist,checkIfAlbumExists,ma
 
 router.get('/temp/:songId',authorization, songController.makeTempURL)
 router.get('/play', songController.sendSongToClient)
+
+router.get('/card/:songId', authorization, songController.getSongCard)
 
 // router.patch('/view/:songId', authorization, songController.addViewToSong)
 

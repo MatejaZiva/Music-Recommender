@@ -6,7 +6,9 @@ import hmac from '../Config/hmacForTempURL.js'
 import { verifySignature } from '../Config/hmacForTempURL.js'
 import { sign } from 'crypto'
 
-export async function insertSongIntoDatabase(req,res)
+
+
+export async function insertSongIntoDatabase(req, res)
 {
     try
     {
@@ -15,30 +17,36 @@ export async function insertSongIntoDatabase(req,res)
         {
              const songs = req.files.map((filePath,i) =>
                 ({
-                    path: path.join('songs',req.userId.toString(),filePath.filename.toString()),
                     name: req.body.names[i],
-                    genre: req.body.genre[i]
+                    genre: req.body.genre[i],
+                    location: path.join('songs',req.userId.toString(),filePath.filename.toString()),
+                    albumid: req.params.albumId,
+                    orderinalbum: i + 1,
+                    lyrics: req.body.lyrics?.[i] || null
                 }))
                 
-            await songServices.DatabaseInsertArray(songs,req.params.albumId)
+            await songServices.DatabaseInsertArray(songs)
         }
         else
         {
             const song = {path: path.join('songs',req.userId.toString(),req.files[0].filename.toString()),
-                    name: req.body.names,
-                    genre: req.body.genre}
+                    location: req.body.names,
+                    genre: req.body.genre,
+                    lyrics: req.body.lyrics || null
+                }
     
             await songServices.DatabaseInsertSingle(song,req.params.albumId)               
         }
 
+
+
+        res.sendStatus(201)
     }   
     catch(err)
     {
-        console.log(err)
         return res.sendStatus(500)
     }
 
-    res.sendStatus(201)
 }
 
 
@@ -100,3 +108,34 @@ export function makeTempURL(req, res)
 }
 
 
+export async function getSongCard(req, res) 
+{
+    try
+    {
+        const [songCard] = await songServices.getCard(req.userId, req.params.songId)
+
+        songCard.songLiked = null
+        songCard.songFavorited = null
+        
+        if(req.typeOfUser === 'standard')
+        {
+            const [isLike, isFav] = await songServices.checkIfSongLikedOrFavorited(req.userId, req.params.songId)
+
+            if(isLike)
+                songCard.songLiked = true
+            else
+                songCard.songLiked = false
+
+            if(isFav)
+                songCard.songFavorited = true
+            else
+                songCard.songFavorited = false
+        }
+
+        res.send(200).json(songCard)
+    }   
+    catch(err)
+    {
+        res.sendStatus(500)
+    } 
+}

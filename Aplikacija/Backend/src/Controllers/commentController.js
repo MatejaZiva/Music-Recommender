@@ -31,17 +31,17 @@ export async function likeComment(req, res)
     try
     {
         const [commentId, status] = await commentServices.insertLikeComment(req.userId, req.params.commentId, req.params.songId)
-        if(success.removed === 'false')
-        {
+        // if(success.removed === 'false')
+        // {
 
-            // const userInfo = await getUserForFriendWebSocket(req.userId)
-            // const [commentOwner] = await commentServices.getCommentOwner(commentId.commentid)
+        //     // const userInfo = await getUserForFriendWebSocket(req.userId)
+        //     // const [commentOwner] = await commentServices.getCommentOwner(commentId.commentid)
 
-            // //id ko je lajkovao, njegova slika, poruka , koji commentid
-            // const io = getIo()
-            // io.to(`user_${commentId.userid}`).emit('comment-liked',)
+        //     // //id ko je lajkovao, njegova slika, poruka , koji commentid
+        //     // const io = getIo()
+        //     // io.to(`user_${commentId.userid}`).emit('comment-liked',)
             
-        }
+        // }
         res.status(200).json({removed: status.removed})
     }
     catch(err)

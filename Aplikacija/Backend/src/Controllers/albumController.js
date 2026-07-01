@@ -32,7 +32,9 @@ export async function createAlbum(req,res)
     }
     catch(err)
     {
-        return res.status(500).json({message: message})
+        console.log("Ja sam u album create deo")
+        console.log(err)
+        res.status(500).json({message: message})
     }
 
 }
@@ -48,7 +50,7 @@ export async function publish(req,res)
         if(numberOfSongs.songCount === 0)
             return res.sendStatus(400)
         
-        const [artistInfo] = await getAlbumAndArtistInfo(req.userId, req.params.albumId)
+        const [artistInfo] = await albumServices.getAlbumAndArtistInfo(req.userId, req.params.albumId)
         
         const io = getIo()
         if(numberOfSongs.songCount > 1)
@@ -60,6 +62,8 @@ export async function publish(req,res)
     }
     catch(err)
     {
+        console.log("Ja sam u publish deo")
+        console.log(err)
         return res.sendStatus(500)
     }
 }
@@ -109,7 +113,7 @@ export async function deleteAlbum(req, res)
 {
     try
     {
-        await albumServices.deleteAlbum()
+        await albumServices.deleteAlbum(req.userId, req.params.albumId)
         res.sendStatus(200)
     }
     catch(err)
