@@ -9,7 +9,7 @@ export default function Queue() {
 
   return (
     <div className="queue-container">
-      <div className="song-list">
+      {/* <div className="song-list">
       {queue.map((song, index) => (
         <div
           key={song.id}
@@ -22,7 +22,7 @@ export default function Queue() {
                 : "white",
           }}
         >
-          <button
+          <button className="glass-button"
             onClick={() => {
               setCurrentSong(song, index);
               console.log("Ova pesma:", song);
@@ -33,12 +33,12 @@ export default function Queue() {
 
           {song.name}
 
-          <button onClick={() => deleteFromQueue(song.id)}>
+          <button className="glass-button" onClick={() => deleteFromQueue(song.id)}>
             Delete
           </button>
         </div>
       ))}
-    </div>
+    </div> */}
     </div>
   );
 }

@@ -13,7 +13,9 @@ import AuthLayout from './layouts/AuthLayout';
 import AppLayout from './layouts/AppLayout';
 import UserPage from './pages/UserPage';
 import SongPage from './pages/SongPage';
+import FriendsPage from './pages/FriendsPage'
 import { registerSocketListeners } from './services/socketService';
+import UserTest from './api-tests/userTest';
 
 window.Buffer = Buffer;
 
@@ -39,14 +41,17 @@ root.render(
                 <Route path="/player" element={<PlayerPage/>}/>
                 <Route path="/upload" element={<UploadPage/>}/>
                 <Route path="/playlist/:id" element={<PlaylistPage/>}/>
-                <Route path="/catalog/:type/:id" element={<CatalogPage/>}/>
+                <Route path="/catalog/:type/:id/:ownerId?" element={<CatalogPage/>}/>
+                <Route path="/friends" element={<FriendsPage/>}/>
 
-                <Route path="/user" element={<UserPage/>}/>
+                <Route path="/user/:type/:id" element={<UserPage/>}/>
                 <Route path="/albums" element={<AlbumPage/>}/> 
                 <Route path="/catalog/:id" element={<CatalogPage/>}/>
                 <Route path="/search" element={<SearchPage/>}/>
                 <Route path="/song/:songId" element={<SongPage/>}/>
                 <Route path="/playlists" element={<PlaylistPage/>}/>
+                <Route path="/dev/user-test" element={<UserTest />} />
+            
             </Route> 
         </Routes>
     </HashRouter>

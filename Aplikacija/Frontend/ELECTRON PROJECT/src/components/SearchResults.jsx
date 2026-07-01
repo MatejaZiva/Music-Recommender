@@ -24,8 +24,8 @@ export default function SearchResults({query, section}) {
   playlists: true
 });
     const navigate = useNavigate();
-    const maxResults = 10; // Maximum number of results to display for each category
-    const LOAD_LIMIT = 10; // Number of additional results to load when "Show More" is clicked
+    const maxResults = 2; // Maximum number of results to display for each category
+    const LOAD_LIMIT = 2; // Number of additional results to load when "Show More" is clicked
     //loadMore function
     const loadMore = async (type) => {
   const list = results[type];
@@ -37,7 +37,9 @@ export default function SearchResults({query, section}) {
 
   const url = `https://192.168.1.30:3000/search/more/${type}/${lastItem.nameRank}/${encodeURIComponent(lastItem.popularity)}/${lastItem.id}?name=${encodeURIComponent(query)}`;
 
-  console.log("LOAD MORE URL:", url);
+  //jedino user nema i artist
+  //user i 
+  console.log("LOAD MORE URL NIGGA:", url);
 
   const res = await apiFetch(url);
 
@@ -54,7 +56,6 @@ export default function SearchResults({query, section}) {
 
   console.log("PARSED:", data);
 
-  // ✅ ERROR HANDLING MORA OVDJE
   if (!res.ok) {
     console.log("ERROR FLAGS:", data);
     setErrorFlags(data);
@@ -172,7 +173,7 @@ const getErrorMessage = (flags) => {
   <SongCard key={song.id} song={song} index={i} />
 ))}
       {hasMore.songs && (
-    <button onClick={() => loadMore("songs")}>
+    <button className="glass-button" onClick={() => loadMore("songs")}>
         Show more
     </button>
     )} </div>
@@ -184,19 +185,33 @@ const getErrorMessage = (flags) => {
 ))}
 </div>
       {hasMore.albums && (
-        <button onClick={() => loadMore("albums")}>
+        <button className="glass-button" onClick={() => loadMore("albums")}>
           Show More
         </button>
       )}
 
       <h3>Users</h3>
       <div className="users-grid">
-  {results.users.map(user => (
+        {console.log("nesto", results)}
+  {results.standardUsers?.map(user => (
     <UserCard key={user.id} user={user} />
   ))}
 </div>
       {hasMore.users && (
-        <button onClick={() => loadMore("users")}>
+        <button className="glass-button" onClick={() => loadMore("users")}>
+          Show More
+        </button>
+      )}
+
+            <h3>Artists</h3>
+      <div className="users-grid">
+        {console.log("nesto", results)}
+  {results.artists?.map(artist => (
+    <UserCard key={artist.id} user={artist} />
+  ))}
+</div>
+      {hasMore.artists && (
+        <button className="glass-button" onClick={() => loadMore("artists")}>
           Show More
         </button>
       )}
@@ -208,7 +223,7 @@ const getErrorMessage = (flags) => {
   <CatalogCard key={playlist.id} item={playlist} type="playlist" />
 ))} </div>
       {hasMore.playlists && (
-        <button onClick={() => loadMore("playlists")}>
+        <button className="glass-button" onClick={() => loadMore("playlists")}>
           Show More
         </button>
       )}

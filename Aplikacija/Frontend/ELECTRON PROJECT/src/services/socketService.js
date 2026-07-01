@@ -1,6 +1,8 @@
 import socket from "../socket/socket";
 import useStore from "../store/store";
 
+
+//***FRIENDS***
 function handleNewFriendRequest(data) {
   const user = data?.user;
   if (!user) return;
@@ -67,6 +69,7 @@ function handleFriendRequestRemoved(data) {
 }
 
 export function registerSocketListeners() {
+    //***FRIENDS***
   socket.off("new-friend-request", handleNewFriendRequest);
   socket.off("friend-request-accepted", handleFriendRequestAccepted);
   socket.off("unfriend", handleUnfriend);

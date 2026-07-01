@@ -5,7 +5,7 @@ import { fetchPlaylists } from "../api/fetchInfo/fetchPlaylists";
 import { sendSongToPlaylist } from "../api/sendInfo/sendSongToPlaylist";
 import CatalogCard from "./reusable/CatalogCard";
 
-export default function AddSongToPlaylistModal({ song })
+export default function AddSongToPlaylistModal({ song, onClose })
 {
     const [error, setError] = useState(null);
     const [playlistsData, setPlaylistsData] = useState([]);
@@ -83,7 +83,7 @@ const handleAccept = async () => {
   })}
 </div>
 <button
-  className="right bottom"
+  className="glass-button right bottom"
   onClick={handleAccept}
 >
   Accept

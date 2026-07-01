@@ -1,0 +1,57 @@
+import { useState, useEffect } from "react";
+import useStore from "../../store/store";
+import getImageUrl from "../../utils/getImageUrl";
+import { useNavigate } from "react-router-dom";
+
+export default function Favourites({ listOfSongs = [], listOfAlbums = [] }) {
+  const navigate = useNavigate();
+  const songs = [...listOfSongs];
+  const albums = [...listOfAlbums];
+
+  while (songs.length < 4) songs.push(null);
+  while (albums.length < 2) albums.push(null);
+
+  const renderItem = (item, placeholderClass, imageClass) => {
+    return item ? (
+      <div className="flex-col-center section-title">
+        <img
+          src={getImageUrl(item.pictureLocation)}
+          alt={item.name}
+          className={imageClass}
+        />
+        <p>{item.name}</p>
+      </div>
+    ) : (
+      <>
+        <div className={placeholderClass} />
+        <p />
+      </>
+    );
+  };
+
+  return (
+    <div className="favourites">
+      <div className="section-title">Favourite Songs</div>
+      <div className="grid songs-grid">
+        {songs.map((song, i) => (
+          <div className="card" key={song?.id ?? i}>
+            {renderItem(song, "placeholder", "media")}
+          </div>
+        ))}
+      </div>
+
+      <div className="section-title">Favourite Albums</div>
+      <div className="grid albums-grid">
+        {albums.map((album, i) => (
+          <div
+            className="card clickable"
+            key={album?.id ?? i}
+            onClick={() => navigate(`/catalog/album/${album.id}`)}
+          >
+            {renderItem(album, "placeholder small", "media")}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -13,7 +13,7 @@ export default function AlbumSongs() {
 
       {currentAlbum.songs.map(song => (
         <div key={song.id}>
-          <button onClick={() => setCurrentSong(song)}>
+          <button className="glass-button" onClick={() => setCurrentSong(song)}>
             ▶ play
           </button>
 

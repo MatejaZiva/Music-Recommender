@@ -1,45 +1,230 @@
-//za plejlistu, album i pesmu
 import { useNavigate } from "react-router-dom";
-import albumAlternative from "../../assets/albumAlternative.jpg"
-import playlistAlternative from "../../assets/playlistAlternative.jpg"
-import songAlternative from "../../assets/songAlternative.jpg"
+import { useRef, useState } from "react";
+
+import albumAlternative from "../../assets/albumAlternative.jpg";
+import playlistAlternative from "../../assets/playlistAlternative.jpg";
+import songAlternative from "../../assets/songAlternative.jpg";
+import { getCoverColors } from "../../utils/getCoverColors";
+import { getColorSync, getPaletteSync } from "colorthief";
+import { likeAlbum, unlikeAlbum } from "../../api/albumApi";
+import { useEffect } from "react";
 import getImageUrl from "../../utils/getImageUrl";
+import { Play, Star } from "lucide-react";
+import { postAlbumToPage } from "../../api/userApi";
+export default function MediaHeader({
+  item,
+  type,
+  editMode,
+  setHeaderDraft,
+  setCoverFile,
+  isStandard,
+  isLiked,
+}) {
+  console.log("🚀 ~ MediaHeader ~ isStandard:", isStandard);
+  const navigate = useNavigate();
+  const fileInputRef = useRef(null);
+  const [colors, setColors] = useState(null);
+  const [liked, setLiked] = useState(isLiked);
+  const imgRef = useRef(null);
 
-export default function MediaHeader({item, type, /*,editMode*/}) 
-{
-    const navigate = useNavigate();
-    if (!item) return null;
-      const fallbackPictureMap = {
-      album: albumAlternative,
-      playlist: playlistAlternative,
-      song: songAlternative
-    };
-    const imgSrc = getImageUrl(item.pictureLocation) || fallbackPictureMap[type];
-    return(
-        <>
-        <div className="media-header">
-            
-            <img src={imgSrc} alt={item.name}
-            onError={(e) => e.currentTarget.src = fallbackPictureMap[type]}
-            className="media-cover"/>
-            {/* {editMode && (
-                <div
-                className="cover-overlay"
-                onClick={() => fileInputRef.current.click()}>
-               Change photo </div>
-            )} */}
-            <div className="media-header-info">
-                <h1 className = "clickable" onClick={() => navigate(-1)}>
-                    {item.name}</h1>
-                <div className = "clickable" onClick={() => navigate(-1)}>
-                    {item.ownerName}</div>
+  const isAlbum = type === "album";
+  const isPlaylist = type === "playlist";
 
-                {type === "song" && ( 
-                <div className = "clickable" onClick={() => navigate(-1)}>{item.album}</div>
-                )}
+  useEffect(() => {
+    setLiked(isLiked);
+  }, [isLiked]);
+
+  async function handleLoad() {
+    console.log("usao u handleLoad");
+    if (!imgRef.current) return;
+
+    // Čekamo da Vibrant završi posao
+    const thiefColors = await getColorSync(imgRef.current);
+    const thiefPalette = await getPaletteSync(imgRef.current, 6);
+    console.log("🚀 ~ MediaHeader ~ thiefColors:", thiefColors);
+    console.log("🚀 ~ MediaHeader ~ thiefPalette:", thiefPalette);
+    const colors = await getCoverColors(imgRef.current);
+    if (colors) {
+      console.log("Cela paleta:", colors.palette);
+      setColors(colors);
+
+      // Sada u colors.palette imaš colors.palette.darkVibrant, colors.palette.muted itd.
+    }
+  }
+  console.log("🚀 ~ MediaHeader ~ colors:", colors);
+
+  if (!item) return null;
+
+  const fallbackPictureMap = {
+    album: albumAlternative,
+    playlist: playlistAlternative,
+    song: songAlternative,
+  };
+
+  const imgSrc = getImageUrl(item.pictureLocation) || fallbackPictureMap[type];
+
+  // COVER CHANGE
+  const handleImageClick = () => {
+    if (!editMode) return;
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // push up to parent
+    setCoverFile?.(file);
+  };
+
+  // NAME CHANGE
+  const handleNameChange = (e) => {
+    setHeaderDraft?.((prev) => ({
+      ...prev,
+      name: e.target.value,
+    }));
+  };
+
+
+
+  const handleLikeAlbum = async () => {
+    if (!isAlbum) return;
+
+    const previous = liked;
+    setLiked(!previous);
+
+    try {
+      let res;
+
+      if (previous) {
+        res = await unlikeAlbum(item.id);
+      } else {
+        res = await likeAlbum(item.id);
+      }
+
+      console.log("status:", res.status);
+    } catch (err) {
+      console.error(err);
+      setLiked(previous);
+    }
+  };
+
+  const handlePlayListOfSongs = () => {};
+
+  // VISIBILITY CHANGE (playlist only)
+  const handleVisibilityChange = (e) => {
+    setHeaderDraft?.((prev) => ({
+      ...prev,
+      visibility: e.target.value,
+    }));
+  };
+
+  return (
+    <div className="media-header flex-row">
+      {/* hidden input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        style={{ display: "none" }}
+        onChange={handleFileChange}
+      />
+
+      <img
+        ref={imgRef}
+        onLoad={handleLoad}
+        src={imgSrc}
+        alt={item.name}
+        className={`media-cover ${editMode ? "editable" : ""}`}
+        onClick={handleImageClick}
+        onError={(e) => (e.currentTarget.src = fallbackPictureMap[type])}
+      />
+      {colors?.palette && 1 === 2 && (
+        <div style={{ display: "flex", gap: "6px", marginTop: "10px" }}>
+          {Object.entries(colors.palette).map(([name, value]) => (
+            <div key={name} style={{ textAlign: "center" }}>
+              <div
+                style={{
+                  width: "40px",
+                  height: "40px",
+                  backgroundColor: value,
+                  borderRadius: "6px",
+                  border: "1px solid #333",
+                }}
+              />
+              <small style={{ fontSize: "10px" }}>{name}</small>
             </div>
+          ))}
         </div>
-        </>
-    
-    )
+      )}
+
+      {editMode && (
+        <div
+          style={{ color: colors?.palette?.darkVibrant }}
+          className="cover-overlay"
+        >
+          {" "}
+          Change photo
+        </div>
+      )}
+
+      <div className="media-header-info p-10">
+        {/* NAME */}
+        {editMode ? (
+          <input
+            className="media-title-input"
+            value={item.name}
+            onChange={handleNameChange}
+          />
+        ) : (
+          <h1 className="clickable" onClick={() => navigate(-1)}>
+            {item.name}
+          </h1>
+        )}
+
+        {/* OWNER */}
+        <div
+          style={{ color: colors?.palette?.darkVibrant }}
+          className="clickable"
+          onClick={() => navigate(-1)}
+        >
+          {item.ownerName}
+        </div>
+        {isAlbum && isStandard && (
+          <>
+            <button className="glass-button" onClick={handleLikeAlbum}>
+              <Star fill={liked ? "currentColor" : "none"} strokeWidth={2} />
+            </button>
+            <button className="glass-button" onClick={() => postAlbumToPage?.(item.id)}>
+              Add to Favourites
+            </button>
+          </>
+        )}
+        {isStandard && isPlaylist && (
+          <button className="glass-button" onClick={() => navigate(-1)}>
+            Add to library
+          </button>
+        )}
+
+        {/* PLAYLIST VISIBILITY */}
+        {type === "playlist" && editMode ? (
+          <select value={item.visibility} onChange={handleVisibilityChange}>
+            <option value="public">public</option>
+            <option value="private">private</option>
+          </select>
+        ) : (
+          type === "playlist" && <div>{item.visibility}</div>
+        )}
+
+        <button className="glass-button" onClick={handlePlayListOfSongs}>
+          <Play />
+        </button>
+
+        {type === "song" && (
+          <div className="clickable" onClick={() => navigate(-1)}>
+            {item.album}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }

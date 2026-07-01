@@ -1,54 +1,43 @@
 import useStore from "../store/store";
 import { refreshToken } from "./refreshToken";
 
-export const apiFetch = async (
-  url,
-  options = {}
-) => {
-  
+export const apiFetch = async (url, options = {}) => {
   let token = useStore.getState().accessToken;
 
-  console.log(
-  "Authorization:",
-  useStore.getState().accessToken);
+  const headers = {
+    ...options.headers,
+  };
+
+  if (token) {
+    headers.Authorization = token;
+  }
 
   let response = await fetch(url, {
     ...options,
-    headers: {
-      ...options.headers,
-      Authorization: token,
-    },
+    headers,
     credentials: "include",
   });
 
-  if (response.status !== 401) {
-    return response;
-  }
+  if (response.status !== 401) return response;
 
   try {
     const refreshData = await refreshToken();
 
-    useStore
-      .getState()
-      .setAccessToken(refreshData.token);
+    useStore.getState().setAccessToken(refreshData.token);
 
-    token = refreshData.token;
+    const newHeaders = {
+      ...options.headers,
+      Authorization: refreshData.token,
+    };
 
-    response = await fetch(url, {
+    return await fetch(url, {
       ...options,
-      headers: {
-        ...options.headers,
-        Authorization: token,
-      },
+      headers: newHeaders,
       credentials: "include",
     });
 
-    return response;
-
-  } catch {
+  } catch (err) {
     useStore.getState().logout();
-    throw new Error("Session expired");
+    throw err;
   }
-
-
 };

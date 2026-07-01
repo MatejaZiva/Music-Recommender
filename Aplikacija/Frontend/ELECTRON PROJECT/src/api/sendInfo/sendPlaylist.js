@@ -5,6 +5,7 @@ export async function sendPlaylist(playlist_name, visibility, image) {
     formData.append("name", playlist_name);
     formData.append("visibility", visibility);
     formData.append("picture", image);
+    
     console.log("FORM DATA JE", playlist_name, visibility, image);
     
     const res = await apiFetch(
@@ -14,12 +15,11 @@ export async function sendPlaylist(playlist_name, visibility, image) {
             credentials: "include",
             body: formData
         }
-        );
+    );
 
     if (!res.ok)
         throw new Error("Failed to create playlist.");
         
-    return await res.json();
-
- 
+    // POPRAVKA: Koristimo .text() jer backend vraća običan string "Created", a ne JSON objekat
+    return await res.text();
 }

@@ -7,9 +7,9 @@ import Albums from '../components/Albums';
 const AlbumPage = () => {
   return (
   <>
-  <div className="main-content">
+
     <Albums/>
-  </div>
+
 
   </>
   );

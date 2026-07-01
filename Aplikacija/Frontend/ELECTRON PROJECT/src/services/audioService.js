@@ -3,40 +3,37 @@ import * as Tone from "tone";
 
 class AudioService {
   constructor() {
-    // AUDIO ENGINE
     this.audio = new Audio();
-     this.audio.volume = 0.5;
-     this.audio.addEventListener("ended", () => {
-      // kad se pesma završi
-      import("../store/store").then(({ default: useStore }) => {
-        useStore.getState().playNextSong();
-      });
+    this.audio.volume = 0.5;
+    this.onEnded = null; // Store će ovde ubaciti funkciju za playNextSong
+
+    this.audio.addEventListener("ended", () => {
+      // Kada se pesma završi, odmah zovemo funkciju iz store-a bez čekanja importa
+      if (this.onEnded) {
+        this.onEnded();
+      }
     });
   }
 
-async load(song) {
-  if (!song?.url) return;
+  async load(song) {
+    if (!song?.url) return;
 
- this.audio.src = song.url;
-
+    this.audio.src = song.url;
     await this.audio.load();
 
     return new Promise((resolve) => {
       this.audio.onloadedmetadata = () => {
+        // Dinamički import ovde je okej za setDuration, jer nije time-critical kao prelaz pesama
         import("../store/store").then(({ default: useStore }) => {
-          useStore
-            .getState()
-            .setDuration(this.audio.duration);
+          useStore.getState().setDuration(this.audio.duration);
         });
-
         resolve();
       };
     });
   }
 
-
   play() {
-   return this.audio.play();
+    return this.audio.play();
   }
 
   pause() {
@@ -44,12 +41,12 @@ async load(song) {
   }
 
   toggle() {
-  if (this.audio.paused) {
-    this.play();
-  } else {
-    this.pause();
+    if (this.audio.paused) {
+      this.play();
+    } else {
+      this.pause();
+    }
   }
-}
 
   setVolume(v) {
     this.audio.volume = v;
@@ -60,7 +57,6 @@ async load(song) {
   }
 
   setTime(t) {
-    // smooth seek
     this.audio.currentTime = t;
   }
 
@@ -72,7 +68,7 @@ async load(song) {
     return this.audio.duration || 0;
   }
 
-    getIsPlaying() {
+  getIsPlaying() {
     return !this.audio.paused;
   }
 
@@ -81,10 +77,8 @@ async load(song) {
       callback(this.audio.currentTime);
       requestAnimationFrame(update);
     };
-
     update();
   }
-
 
   next() {}
   prev() {}

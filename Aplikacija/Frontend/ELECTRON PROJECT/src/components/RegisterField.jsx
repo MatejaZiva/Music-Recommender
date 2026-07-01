@@ -69,7 +69,7 @@ const handleSubmit = async (e) => {
           </label>
           <input type="submit" value = "Register"></input>
         </form>
-        <button onClick ={() => navigate("/")}>Back</button>
+        <button className="glass-button" onClick ={() => navigate("/")}>Back</button>
         </>
     </div>
   )

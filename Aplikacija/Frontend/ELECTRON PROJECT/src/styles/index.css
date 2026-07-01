@@ -212,11 +212,12 @@ body {
 .queue-container {
   
   position: fixed;
+  padding: 20px;
 
   right: 10px;
   top: 100px;
 
-  width: 300px;
+  width: 250px;
 
   height: 550px;
 
@@ -234,7 +235,7 @@ body {
     0 20px 60px rgba(0, 0, 0, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.15);
 
-  z-index: -1;
+  z-index: 2;
 }
 
 .cover-container {
@@ -408,6 +409,14 @@ input::placeholder {
 
   transform: translateY(0);
 }
+.glass-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
 
 .glass-button:hover {
   transform: translateY(-2px) scale(1.02);
@@ -512,7 +521,7 @@ input::placeholder {
   margin-right: 320px;
   margin-top: 100px;
   margin-bottom: 150px;
-
+  padding: 15px;
   overflow-y: auto;
 
   /* 🧊 GLASS LOOK */
@@ -530,7 +539,7 @@ input::placeholder {
 }
 
 .topnav {
-  position: relative;
+  position: fixed;
   top: 10px;
   left: 15px; /* da bude pored sidebar-a */
   right: 10px;
@@ -655,45 +664,38 @@ input::placeholder {
 }
 
 .song-card {
-  display: flex;
-  position: relative;
-  align-items: center;
-  gap: 20px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
 
- background: rgba(24, 20, 83, 0.365);
-  backdrop-filter: blur(25px);
-  -webkit-backdrop-filter: blur(25px);
+    padding: 12px 18px;
+    margin: 8px 0;
 
-  border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 16px;
 
-  /* 🥒 "krastavac" shape */
-  border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255,255,255,0.08);
 
-  box-shadow:
-    0 20px 60px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
 
-  z-index: 9999;
+    transition: all .2s ease;
 
-  overflow: hidden;
+    box-shadow:
+        0 6px 18px rgba(0,0,0,.18),
+        inset 0 1px rgba(255,255,255,.08);
+}
 
-  cursor: pointer;
-  transition: 0.2s;
+.song-card:hover {
+    transform: translateY(-2px);
+    background: rgba(255,255,255,.09);
+
+    box-shadow:
+        0 12px 28px rgba(0,0,0,.28),
+        inset 0 1px rgba(255,255,255,.1);
 }
 
 .song-card-options {
   margin-left: auto;
-}
-
-.song-card:hover {
-   transform: translateY(-2px) scale(1.02);
-
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-
-  box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.55),
-    0 0 20px rgba(255, 255, 255, 0.08);
 }
 
 .song-number {
@@ -705,6 +707,7 @@ input::placeholder {
 .song-info {
   display: flex;
   flex-direction: column;
+  margin-right: auto;
 }
 
 .song-name {
@@ -712,7 +715,8 @@ input::placeholder {
     transition: color 0.25s ease,
                 text-shadow 0.25s ease,
                 transform 0.25s ease;
-}
+
+              }
 
 .active-icon {
     color: rgb(15,196,173);
@@ -1274,6 +1278,10 @@ button:active {
 .catalog-card {
   width: 160px;
   cursor: pointer;
+      /* filter:
+        drop-shadow(0 0 5px rgba(15, 196, 173, 0.7))
+        drop-shadow(0 0 10px rgba(15, 196, 173, 0.5))
+        drop-shadow(0 0 20px rgba(15, 196, 173, 0.3)); */
 }
 
 .catalog-image {
@@ -1308,9 +1316,15 @@ button:active {
 }
 
 .media-cover {
-  width: 100%;
-  height: 100%;
+  max-width: 500px;
+  max-height: 500px;
+  min-width: 200px;
+  min-height: 200px;
   object-fit: cover;
+  border-radius: 60px;
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
 
   transition: transform 0.2s ease;
 }
@@ -1340,11 +1354,24 @@ button:active {
 }
 
 .song-card-cover {
-  width: 5%;
-  height: 5%;
-  object-fit: cover;
-  transition: transform 0.2s;
-  border-radius: 10%;
+    width: 64px;
+    height: 64px;
+
+    flex-shrink: 0;
+
+    border-radius: 12px;
+    object-fit: cover;
+
+    margin-left: 6px;
+
+    box-shadow:
+        0 8px 18px rgba(0,0,0,.35);
+}
+.song-card-cover:hover {
+    transform: scale(1.05);
+    box-shadow:
+        0 12px 28px rgba(0,0,0,.45);
+
 }
 
 
@@ -1485,38 +1512,63 @@ button:active {
   font-size: 14px;
 }
 
-.universal-menu{
-    position:absolute;
+.universal-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
 
-    top:calc(100% + 8px);
-    right:0;
+    min-width: 240px;
 
-    min-width:220px;
+    display: flex;
+    flex-direction: column;
 
-    display:flex;
-    flex-direction:column;
+    padding: 8px;
+    gap: 6px;
 
-    gap:4px;
+    background: rgba(24, 20, 83, 0.365);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
 
-    padding:8px;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px;
 
-    z-index:99999;
+    box-shadow:
+        0 20px 60px rgba(0,0,0,0.45),
+        inset 0 1px 0 rgba(255,255,255,0.15);
+
+    z-index: 9999999999;
 }
-.menu-item{
-    display:flex;
-    align-items:center;
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 
-    gap:12px;
+    width: 100%;
 
-    padding:12px;
+    padding: 14px 16px;
 
-    border-radius:12px;
+    border: none;
+    border-radius: 18px;
 
-    background:transparent;
+    background: transparent;
 
-    color:white;
+    color: white;
+    font-size: 14px;
 
-    transition:.15s;
+    cursor: pointer;
+
+    transition: all .18s ease;
+}
+
+.menu-item svg {
+    width: 18px;
+    height: 18px;
+}
+
+.menu-item:hover {
+    background: rgba(255,255,255,0.10);
+
+    transform: translateX(4px);
 }
 
 .user-card {
@@ -1541,17 +1593,22 @@ button:active {
   backdrop-filter: blur(10px);
 }
 
+
+
+
 .user-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.user-name {
-  font-size: 14px;
+
+.user-tag {
+    font-size: 18px;
   color: white;
   text-align: center;
 }
+
 
 .users-grid {
   display: grid;
@@ -1582,4 +1639,397 @@ button:active {
 
   border-radius: 8px;
   background: rgba(255,255,255,0.05);
+}
+
+.catalog-page-layout {
+  
+}
+
+.icon-action {
+    width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: white;
+  opacity: 0.7;
+
+  cursor: pointer;
+
+  /* KLJUČ: nema button feel */
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.icon-action:hover {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+
+
+/* USERPAGE */
+.user-header {
+  display: flex;
+  align-items: center; /* vertikalno poravnanje */
+  gap: 20px; /* razmak između slike i imena */
+}
+
+.user-icon {
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 12px 25px rgba(0, 0, 0, 0.45),
+              0 2px 6px rgba(0, 0, 0, 0.25);
+  margin-left: 30px;
+  margin-top: 30px;
+}
+
+.user-name {
+  font-size: 48px;
+  color: white;
+  margin: 0;
+  margin-top:-120px 
+}
+
+.user-tag {
+  font-size: 20px;
+    color: rgba(255, 255, 255, 0.682);
+  margin: 0;
+  margin-top: 10px;
+}
+
+.user-info {
+    display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+} 
+
+.follow-friend-button
+{
+  height: 60px;
+  
+  margin-top: -100px;
+  margin-left: 10px;
+  font-size: large;
+  font-weight: 800;
+}
+
+
+
+
+/* favourite songs and albums */
+.favourites {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.section-title {
+ 
+  color: rgba(255,255,255,0.7);
+  font-size: 14px;
+  font-weight: 10;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 10px;
+}
+
+.grid {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.songs-grid {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.albums-grid {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.media {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+
+  object-fit: cover;
+}
+
+.placeholder {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+
+  border: 1px solid rgba(255, 255, 255, 0.08);
+
+  box-shadow:
+    inset 0 0 20px rgba(0,0,0,0.4),
+    0 8px 20px rgba(0,0,0,0.3);
+}
+
+.placeholder.small {
+  opacity: 0.85;
+}
+
+.card:hover .media,
+.card:hover .placeholder {
+  transform: scale(1.03);
+  transition: 0.2s ease;
+}
+
+.glass-textarea {
+  width: 100%;
+  min-height: 100px;
+
+  margin-top: 10px;
+  padding: 12px;
+
+  color: white;
+  font-size: 14px;
+
+  border-radius: 12px;
+
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+
+  border: 1px solid rgba(255, 255, 255, 0.1);
+
+  outline: none;
+
+  box-shadow:
+    inset 0 0 15px rgba(0, 0, 0, 0.4),
+    0 8px 20px rgba(0, 0, 0, 0.3);
+
+  resize: none;
+}
+
+.glass-textarea:focus {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow:
+    inset 0 0 18px rgba(0, 0, 0, 0.5),
+    0 0 12px rgba(255, 255, 255, 0.08);
+}
+
+.playlist-list {
+    display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+
+.friend-playlists {
+    color: rgb(80, 160, 255);
+    filter:
+        drop-shadow(0 0 5px rgba(80, 160, 255, 0.7))
+        drop-shadow(0 0 10px rgba(80, 160, 255, 0.5))
+        drop-shadow(0 0 20px rgba(80, 160, 255, 0.3));
+    animation: glowIn 180ms ease-out forwards;
+}
+
+.public-playlists {
+    color: rgb(15, 196, 173);
+    filter:
+        drop-shadow(0 0 5px rgba(15, 196, 173, 0.7))
+        drop-shadow(0 0 10px rgba(15, 196, 173, 0.5))
+        drop-shadow(0 0 20px rgba(15, 196, 173, 0.3));
+    animation: glowIn 180ms ease-out forwards;
+}
+
+
+
+/* FLEXIBILNOST */
+/* VERTIKALNO - jedan ispod drugog */
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+
+/* HORIZONTALNO - jedan pored drugog */
+.flex-row {
+  display: flex;
+  flex-direction: row;
+}
+
+.flex-col-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.flex-row-center {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+
+.gap-4 {
+  gap: 4px;
+}
+
+.gap-8 {
+  gap: 8px;
+}
+
+.gap-16 {
+  gap: 16px;
+}
+
+.gap-32 {
+  gap: 32px;
+}
+
+.gap-64 {
+  gap: 64px;
+}
+
+.gap-128 {
+  gap: 128px;
+}
+
+.pb-10 {
+  padding-bottom: 10px;
+}
+
+.pb-20 {
+  padding-bottom: 20px;
+}
+
+.p-10 {
+  padding: 10px;
+}
+
+.p-20 {
+  padding: 20px;
+}
+
+
+/* flex */
+.flex-size-10 {
+  flex: 1;
+}
+
+.flex-size-20 {
+  flex: 2;
+}
+
+.flex-size-30 {
+  flex: 3;
+}
+
+.flex-size-40 {
+  flex: 4;
+}
+
+.flex-size-50 {
+  flex: 5;
+}
+
+.flex-size-60 {
+  flex: 6;
+}
+
+.flex-size-70 {
+  flex: 7;
+}
+
+.flex-size-80 {
+  flex: 8;
+}
+
+.flex-size-90 {
+  flex: 9;
+}
+
+.flex-size-100 {
+  flex: 10;
+}
+
+.margin-top-10 {
+  margin-top: 10px;
+}
+
+.margin-left-5 {
+  margin-left: 5px;
+}
+
+.margin-left-10 {
+  margin-left: 10px;
+}
+
+.margin-left-20 {
+  margin-left: 20px;
+}
+
+.size-10 {
+  width: 10px;
+  height: 10px;
+}
+
+.size-20 {
+  width: 20px;
+  height: 20px;
+}
+
+.size-30 {
+  width: 30px;
+  height: 30px;
+}
+
+.size-40 {
+  width: 40px;
+  height: 40px;
+}
+
+.size-50 {
+  width: 50px;
+  height: 50px;
+}
+
+.flex-wrap {
+  flex-wrap: wrap;
+}
+
+.blue-text-glow {
+  color: rgb(24, 186, 255);
+  filter:
+      drop-shadow(0 0 5px rgba(24, 186, 255, 0.7))
+      drop-shadow(0 0 10px rgba(24, 186, 255, 0.5))
+      drop-shadow(0 0 20px rgba(24, 186, 255, 0.3));
+}
+
+.orange-text-glow {
+  color: rgb(245, 129, 34);
+  filter:
+      drop-shadow(0 0 5px rgba(245, 129, 34, 0.7))
+      drop-shadow(0 0 10px rgba(245, 129, 34, 0.5))
+      drop-shadow(0 0 20px rgba(245, 129, 34, 0.3));
+}
+
+.green-text-glow {
+  color: rgb(23, 242, 92);
+  filter:
+      drop-shadow(0 0 5px rgba(23, 242, 92, 0.7))
+      drop-shadow(0 0 10px rgba(23, 242, 92, 0.5))
+      drop-shadow(0 0 20px rgba(23, 242, 92, 0.3));
 }

@@ -4,7 +4,7 @@ import useStore from "../../store/store";
 export default function SongComments({ comments = [] }) {
   return (
     <div className="comments-container">
-        <button>Add a comment</button>
+        <button glass-button>Add a comment</button>
       {comments.map((c) => (
         <div key={c.id} className="comment-card">
           <img src={c.icon} className="comment-icon"

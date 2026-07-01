@@ -122,10 +122,6 @@ const res = await apiFetch(`https://192.168.1.30:3000/album/publish/${albumId}`,
       credentials: "include"
     }); //put metoda
 console.log("res je: ", albumId);
-if (res.status !== 200) {
-    alert("Album publish failed");
-    return;
-  }
   alert("Album publish complete");
 
 };
@@ -138,7 +134,7 @@ if (res.status !== 200) {
       {/* STEP 1 */}
       {step === 1 && (
         <form onSubmit={handleCreateAlbum}>
-          <button type="button" onClick={handleCoverClick}>
+          <button className="glass-button" type="button" onClick={handleCoverClick}>
             <img src={cover || defaultCover} alt="cover" />
           </button>
 
@@ -183,9 +179,9 @@ if (res.status !== 200) {
             <option value="Other">Other</option>
           </select>
 
-          <button type="submit">Next</button>
+          <button className="glass-button" type="submit">Next</button>
 
-          <button type="button" onClick={() => navigate(-1)}>
+          <button className="glass-button" type="button" onClick={() => navigate(-1)}>
             Back
           </button>
         </form>
@@ -249,7 +245,7 @@ if (res.status !== 200) {
                   : ""}
               </span>
 
-              <button
+              <button className="glass-button"
                 type="button"
                 onClick={() =>
                   setSongs((prev) =>
@@ -259,24 +255,27 @@ if (res.status !== 200) {
               >
                 Remove
               </button>
+              <button className="glass-button" onClick={() => handleAddLyrics(song.id)}>
+              Add lyrics (Optional)
+                </button>
             </div>
           ))}
 
-          <button type="submit">Publish Album</button>
+          <button className="glass-button" type="submit">Publish Album</button>
 
-          <button
+          <button className="glass-button"
             type="button"
             onClick={() => setStep(1)}
           >
             Back
           </button>
-          <button
+          <button className="glass-button"
             type="button"
             onClick={() => navigate("/player")}
           >
             Back to main page
           </button>
-                    <button
+                    <button className="glass-button"
             type="button"
             onClick={handlePublishAlbum}
           >

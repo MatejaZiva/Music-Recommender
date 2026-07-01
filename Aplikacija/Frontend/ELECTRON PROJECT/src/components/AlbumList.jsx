@@ -18,7 +18,7 @@ useEffect(() => {
     <div>
       {albums.map(album => (
         <div key={album.id}>
-          <button onClick={() => setCurrentAlbum(album)}>
+          <button className="glass-button" onClick={() => setCurrentAlbum(album)}>
             {album.name}
           </button>
         </div>

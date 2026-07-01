@@ -26,8 +26,8 @@ export default function FriendRequestCard({ user }) {
     <>
     <div className="friend-request-card">
       {user?.name}
-      <button onClick={handleDeclineRequest}>X</button>
-      <button onClick={handleAcceptRequest}>✓</button>
+      <button className="glass-button" onClick={handleDeclineRequest}>X</button>
+      <button className="glass-button" onClick={handleAcceptRequest}>✓</button>
     </div>
     </>
   );

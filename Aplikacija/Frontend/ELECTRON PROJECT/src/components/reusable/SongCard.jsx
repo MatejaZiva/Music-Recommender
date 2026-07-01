@@ -1,107 +1,136 @@
 import useStore from "../../store/store";
-import { useState, useRef, useEffect } from "react";
-import songAlternative from "../../assets/songAlternative.jpg"
+import { useState } from "react";
+import songAlternative from "../../assets/songAlternative.jpg";
 import getImageUrl from "../../utils/getImageUrl";
 import AddSongToPlaylistModal from "../AddSongToPlaylistModal";
-import { Star, Play, Pause, CircleEllipsis } from "lucide-react";
-export default function SongCard({ song, index, compact /*,isOwner*/}) {
-  const currentSong = useStore((s) => s.currentSong);
+import UniversalMenu from "./UniversalMenu";
+import { Menu, Play, Pause, Ellipsis, X } from "lucide-react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { postSongToPage } from "../../api/userApi";
+import { useNavigate } from "react-router-dom";
+export default function SongCard({ songList, song, index, editMode, onDelete }) {
+  const navigate = useNavigate();
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id: song?.id });
 
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef(null);
-  const imgSrc = getImageUrl(song.pictureLocation) || songAlternative;
-  const [showPlaylistModal, setShowPlaylistModal] = useState(false);
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  const currentSong = useStore((s) => s.currentSong);
   const isPlaying = useStore((s) => s.isPlaying);
 
-  //HANDLE CLICK OUTSIDE
-  useEffect(() => {
-  const handleClickOutside = (e) => {
-    if (
-      menuRef.current &&
-      !menuRef.current.contains(e.target)
-    ) {
-      setOpen(false);
-    }
-  };
+  const [open, setOpen] = useState(false);
+  const [showPlaylistModal, setShowPlaylistModal] = useState(false);
 
-  document.addEventListener("click", handleClickOutside);
-
-  return () => {
-    document.removeEventListener("click", handleClickOutside);
-  };
-}, []);
-
-  const isActive = currentSong?.id === song.id;
+  const imgSrc = getImageUrl(song?.pictureLocation) || songAlternative;
+  const isActive = currentSong?.id === song?.id;
 
   const handlePlay = async (e) => {
     e.stopPropagation();
+    
+    // Proveravamo da li komponenta ima pristup celoj listi u kojoj se nalazi
+    if (songList && songList.length > 0) {
+      await useStore.getState().playFromList(songList, index);
+    } else {
+      // Fallback ako je u pitanju pojedinačna pesma (npr. u Queue ili Search)
+      await useStore.getState().playSong(song, index);
+    }
+  };
 
-    // sve ide u store
-    await useStore.getState().playSong(song, index);
+  const handleDelete = (e) => {
+    e.stopPropagation();
+    onDelete?.(song?.id);
   };
 
   return (
     <>
-<div className={`song-card clickable ${compact ? "compact" : ""}`}>        <img src={imgSrc} alt={song.name}
-            onError={(e) => e.currentTarget.src = songAlternative}
-            className="song-card-cover"/>
+      <div 
+        className="song-card flex-row clickable" 
+        ref={setNodeRef} 
+        style={style}
+        onDoubleClick={handlePlay}
+      >
+    
+        <img
+          src={imgSrc}
+          alt={song?.name}
+          onError={(e) => (e.currentTarget.src = songAlternative)}
+          className="song-card-cover"
+          onClick={() => navigate(`/catalog/album/${song?.albumId}`)}
+          />
+      
 
-      <div className="song-info">
+        <div className="song-info">
+          <div className={`song-name ${isActive ? "active" : ""}`}>
+            {song?.name}
+          </div>
+          <div className="song-artist">{song?.artist || song?.ownerName || "Unknown Artist"}</div>
+        </div>
+
+        {/* MENU */}
         <div
-    className={`song-name ${isActive ? "active" : ""}`}
->
-    {song.name}
-</div>
+          className="right icon-action"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((p) => !p);
+          }}
+          role="button"
+        >
+          <Ellipsis />
+        </div>
 
-        <div className="song-artist">{song.artist}</div>
+        {/* DELETE + DRAG (EDIT MODE) */}
+        {editMode && (
+          <>
+            <button className="glass-button danger" onClick={handleDelete}>
+              <X />
+            </button>
+            <div
+              className="icon-action"
+              {...attributes}
+              {...listeners}
+              onClick={(e) => e.stopPropagation()}
+              role="button"
+            >
+              <Menu />
+            </div>
+          </>
+        )}
+
+        <UniversalMenu
+          open={open}
+          onClose={() => setOpen(false)}
+          items={[
+            {
+              label: "Add to playlist",
+              onClick: () => setShowPlaylistModal(true),
+            },
+            {
+              label: "Remove from playlist",
+              danger: true,
+              onClick: () => onDelete?.(song.id),
+            },
+            {
+              label: "Add to queue",
+              onClick: () => useStore.getState().addToQueue(song),
+            },
+            {
+              label: "Add to favourite songs",
+              onClick: () => postSongToPage?.(song.id),
+            },
+          ]}
+        />
       </div>
 
-      <button className="glass-button" onClick={handlePlay}>
-        {isPlaying && currentSong?.id === song.id ? <Pause/> : <Play/>}
-      </button>
-      <button className = "right glass-button"
-      onClick={(e) => {
-        e.stopPropagation();
-        setOpen((prev) => !prev);
-      }}>
-        <CircleEllipsis/></button>
-
-    {/* CONTEXT MENU SE POJAVLJUJE */}
-    {open && (
-      <div className="context-menu" ref={menuRef}
-      onClick={(e) => e.stopPropagation()}>
-        
-        <div onClick={(e) => {
-    e.stopPropagation();
-    setShowPlaylistModal(true);
-    setOpen(false);
-  }}>
-          Add to playlist
-        </div>
-
-        <div>
-          Remove from playlist
-        </div>
-
-        <div
-        onClick={(e) => {
-          e.stopPropagation();
-          useStore.getState().addToQueue(song);
-          setOpen(false);
-        }}>
-          Add to queue
-        </div>
-      </div>
-
-    )}
-    </div>
-    {showPlaylistModal && (
-  <AddSongToPlaylistModal
-    song={song}
-    onClose={() => setShowPlaylistModal(false)}
-  />
-)}
-  
+      {showPlaylistModal && (
+        <AddSongToPlaylistModal
+          song={song}
+          onClose={() => setShowPlaylistModal(false)}
+        />
+      )}
     </>
   );
 }

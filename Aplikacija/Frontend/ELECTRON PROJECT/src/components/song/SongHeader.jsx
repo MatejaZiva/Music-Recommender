@@ -32,7 +32,7 @@ const setCurrentSong = useStore((s) => s.setCurrentSong);
             <span>•</span>
             <span>{song.views.toLocaleString()} views</span>
             <span>•</span>
-            <button
+            <button className="glass-button"
             id = {song.id}
              onClick={() => setCurrentSong(song, 0)}>Play</button>
           </div>

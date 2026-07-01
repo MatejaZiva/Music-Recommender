@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
+useEffect
 export default function UniversalMenu({
     open,
     onClose,
@@ -11,7 +12,7 @@ export default function UniversalMenu({
     if (!open) return;
 
     const handleClick = () => {
-        setOpen(false);
+        onClose();
     };
 
     document.addEventListener("click", handleClick);
@@ -24,13 +25,13 @@ export default function UniversalMenu({
 
     return (
         <div className="universal-menu glass" ref={ref}>
-            {items.map((istem, index) => (
+            {items.map((item, index) => (
                <button
                     key={index}
-                    className={
+                    className={ 
                         item.danger
-                            ? "menu-item danger"
-                            : "menu-item"
+                            ? "menu-item danger glass-button"
+                            : "menu-item glass-button"
                     }
                     onClick={() => {
                         item.onClick();
