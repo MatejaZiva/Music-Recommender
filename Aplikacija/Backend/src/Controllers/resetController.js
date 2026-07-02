@@ -5,11 +5,8 @@ import hashFunction from "../Config/hashFunction.js"
 
 export async function getNewSessionToken(req,res)
 {
-    //moze se desi race condition i to pogledaj\
-    console.log(req.cookies.refreshToken)
    if(req.cookies?.refreshToken === undefined)
     {
-        console.log("nema cookie refeshToken???")
         return res.status(401).json
         ({
             success: false,
@@ -18,15 +15,14 @@ export async function getNewSessionToken(req,res)
     }
 
     let hashedRefreshToken = hashFunction(req.cookies.refreshToken)
-    console.log("Hashed Refresh token:",hashedRefreshToken)
     let success
+
     try
     {
         success = await refreshServices.getRefreshToken(hashedRefreshToken)
     }
     catch(err)
     {
-        console.log("Puce srv")
         return res.status(500).json({"success":false,"message":"Database has failed"})
     }
         
@@ -61,11 +57,9 @@ export async function getNewSessionToken(req,res)
 export async function deleteResetToken(req,res)
 {
 
-    console.log("Pokusaj da obrisem refresh token")
     if(req.cookies?.refreshToken === undefined)
     {
-        return res.status(401).json
-        ({
+        return res.status(401).json({
             success: false,
             message: "No refresh token"
         })
@@ -73,15 +67,13 @@ export async function deleteResetToken(req,res)
 
     try
     {
-        console.log("Al ce izbrises?")
         await refreshServices.deleteRefreshToken(hashFunction(req.cookies.refreshToken))
         res.clearCookie("refreshToken",{httpOnly: true,secure:true,sameSite:"none"})
-        console.log("USPEO SAM")
         res.sendStatus(204)
     }
     catch(err)
     {
-        return res.status(500).json({"success":false,"messsage":"Database has failed"})
+        return res.status(500).json({"success":false,"message":"Database has failed"})
     }
 
 }

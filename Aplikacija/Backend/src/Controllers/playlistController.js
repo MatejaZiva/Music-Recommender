@@ -115,17 +115,18 @@ export async function addSongToPlaylist(req, res)
 {
     try
     {
-        console.log("DODAJ PESMU")
+        console.log("DODAJ PESMU", req.params.songId, "u playlist", req.params.playlistId)
         await playlistServices.insertSongIntoPlaylist(req.params.playlistId, req.params.songId)
+        res.sendStatus(200)
     }
     catch(err)
     {
         console.log(err)
         //probao duplikat PK da se doda
-        if(err.code === '23505')
-        {
-            return res.sendStatus(409)
-        }
+        // if(err.code === '23505')
+        // {
+        //     return res.sendStatus(409)
+        // }
         res.sendStatus(500)
     }
     
@@ -191,13 +192,15 @@ export async function getContentsOfPlaylist(req, res)
 }
 
 
-export async function RemoveSongFromPlaylist(req, res) 
+export async function RemoveSongsFromPlaylist(req, res) 
 {
-    //provera za admin jer ako jeste on moze brise sta god oce
+    if(!req.body || !req.body.songs)
+        return res.sendStatus(400)
+
     try
     {
         console.log("Brisem pesmu iz playlist")
-        const deleteSuccess = await playlistServices.deleteSongFromPlaylist(req.params.playlistId, req.params.songId , req.typeOfUser)
+        const deleteSuccess = await playlistServices.deleteSongFromPlaylist(req.params.playlistId, req.body.songs)
         res.sendStatus(200)            
     }
     catch(err)
@@ -226,6 +229,8 @@ export async function deletePlaylist(req, res)
 
 export async function changeOrderOfSongs(req, res)
 {
+    if(!req.body || !req.body.newOrder)
+        return res.sendStatus(400)
     try
     {
         await playlistServices.changeOrderInDatabase(req.params.playlistId, req.body.newOrder)

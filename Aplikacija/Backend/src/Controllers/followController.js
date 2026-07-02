@@ -30,7 +30,7 @@ export async function insertNewFollower(req, res)
 
     try
     {
-        await artistFollowerService.insertFollowerIntoDatabase(req.params.artistId, req.userId)
+        await aristsFollowersServices.insertFollowerIntoDatabase(req.params.artistId, req.userId)
         const [user] = await getUserForFriendWebSocket(req.userId)
         const io = getIo()
         io.in(`user_${req.userId}`).socketsJoin(`artist_room_${req.params.artistId}`)
@@ -40,6 +40,7 @@ export async function insertNewFollower(req, res)
     }
     catch(err)
     {
+        console.log(err)
         if(err.code === 23505)
         {
             return res.sendStatus(409)
@@ -54,9 +55,10 @@ export async function unfollowArtist(req, res)
     
     try
     {
-       const success =  await aristsFollowersService.deleteFollower(req.params.artistId, req.userId)
-       
-       if(success.length === 0)
+        console.log("UNFOLLLOOOOOW")
+       const [success] =  await aristsFollowersServices.deleteFollower(req.params.artistId, req.userId)
+       console.log(success)
+       if(!success)
        {
             return res.sendStatus(200)
        }
@@ -69,6 +71,7 @@ export async function unfollowArtist(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }

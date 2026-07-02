@@ -12,7 +12,6 @@ export async function insertSongIntoDatabase(req, res)
 {
     try
     {
-
         if(Array.isArray(req.body.names))
         {
              const songs = req.files.map((filePath,i) =>
@@ -29,13 +28,14 @@ export async function insertSongIntoDatabase(req, res)
         }
         else
         {
-            const song = {path: path.join('songs',req.userId.toString(),req.files[0].filename.toString()),
-                    location: req.body.names,
-                    genre: req.body.genre,
+            const song = {location: path.join('songs',req.userId.toString(),req.files[0].filename.toString()),
+                    name: req.body.name,
+                    genre: req.body.genre || null,
+                    albumid: req.params.albumId,
                     lyrics: req.body.lyrics || null
                 }
-    
-            await songServices.DatabaseInsertSingle(song,req.params.albumId)               
+                
+            await songServices.DatabaseInsertSingle(song)               
         }
 
 
@@ -44,6 +44,7 @@ export async function insertSongIntoDatabase(req, res)
     }   
     catch(err)
     {
+        console.log(err)
         return res.sendStatus(500)
     }
 
@@ -135,13 +136,14 @@ export async function getSongCard(req, res)
                 songCard.songFavorited = false
         }
         const timeStamp = Date.now()
-        const [comments] = await  getIntialListOfCommentsMostLiked(req.params.songId, timeStamp)
-        
-        songCard.comments = comments
+        const comments = await  getIntialListOfCommentsMostLiked(req.userId, req.params.songId, timeStamp)
+        console.log(comments)
+        songCard.comments = comments || null
         if(comments)
         {
             songCard.comments.timeStamp = timeStamp
         }
+        console.log("ovo je songCard sad!!!!", songCard)
         res.status(200).json({songCard: songCard, comments: comments})
     }   
     catch(err)

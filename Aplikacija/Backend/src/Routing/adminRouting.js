@@ -1,9 +1,8 @@
 import express from 'express'
 const router = express.Router()
 import * as adminController from '../Controllers/adminController.js'
-import authorization from '../Middleware/authorization'
 import checkIfAdmin from '../Middleware/checkIfAdmin.js'
-
+import authorization from '../Middleware/authorization.js'
 
 router.use(authorization)
 router.use(checkIfAdmin)
@@ -24,3 +23,6 @@ router.delete('/album/:albumId', adminController.deleteAlbum)
 
 //delete playlist
 router.delete('/playlist/:playlistId', adminController.deletePlaylist)
+
+
+export default router

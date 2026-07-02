@@ -5,13 +5,14 @@ import pictureStatic from './src/Config/expressStatic.js'
 
 import albumRouter from './src/Routing/albumRouting.js'
 import songRouter from './src/Routing/songRouting.js'
-import resetRouter from './src/Routing/refreshRouting.js'
+import refreshRouter from './src/Routing/refreshRouting.js'
 import userRouter from  './src/Routing/userRouting.js'
 import playlistRouter from './src/Routing/playlistRouting.js'
 import friendshipRouter from './src/Routing/friendshipRouting.js'
 import followRouter from './src/Routing/followRouting.js'
 import searchRouter from './src/Routing/searchRouting.js'
-// import notificationRouer from './src/Router/notificationRouting.js'
+import commentRouter from './src/Routing/commentRouting.js'
+import adminRouter from './src/Routing/adminRouting.js'
 
 import cors from 'cors'
 import https from 'https'
@@ -33,7 +34,7 @@ app.use('/user', userRouter)
 
 app.use('/playlist', playlistRouter)
 
-app.use('/refresh', resetRouter)
+app.use('/refresh', refreshRouter)
 
 app.use('/song', songRouter)
 
@@ -43,9 +44,15 @@ app.use('/friend', friendshipRouter)
 // app.use('/notification', notificationRouting)
 
 app.use('/follow', followRouter)
+
+app.use('/comment', commentRouter)
+
+app.use('/admin', adminRouter)
+
+
 const httpsServer = https.createServer({key: fs.readFileSync("192.168.1.30+1-key.pem"),cert:fs.readFileSync("192.168.1.30+1.pem")},app)
     
 webSocketInit(httpsServer)
 httpsServer.listen(3000,"0.0.0.0", ()=>console.log('ja slusam sad'))
 
-app.use('/',(req,res)=>{res.send("IZES MI KURAAAC")})
+app.use('/',(req,res)=>{res.send("Default putanja, ovo ne smes da vidis!")})

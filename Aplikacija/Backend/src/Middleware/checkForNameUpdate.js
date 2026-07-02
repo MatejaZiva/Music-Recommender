@@ -6,7 +6,7 @@ export default function checkIfNameAllowed(req, res, next)
         return next()
 
     //^ - pocetak, $ - kraj, [] - bilo koji od ovih, + - jedan ili vise karaktera
-    const regex = /^[0-9a-zA-Z_ '-;",.]+$/
+    const regex = /^[0-9a-zA-Z_'"-,.&() ]+$/
 
     req.name = req.query.name.trim()
     console.log(req.name)

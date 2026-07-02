@@ -22,7 +22,7 @@ export async function showMoreStandardUsers(req,res)
 {
     try
     {
-        const moreUsers = await searchServices.getMoreStandardUsers(req.name, req.params.prevName, req.params.prevId)
+        const moreUsers = await searchServices.getMoreStandardUsers(req.userId, req.name, req.params.prevName, req.params.prevId)
         console.log(moreUsers)
         res.status(200).json(moreUsers)
     }
@@ -38,7 +38,7 @@ export async function showMoreArtists(req,res)
 {
     try
     {
-        const moreArtist = await searchServices.getMoreArtists(req.name, req.params.prevName, req.params.prevFollowersCount, req.params.prevId)
+        const moreArtist = await searchServices.getMoreArtists(req.userId, req.name, req.params.prevName, req.params.prevFollowersCount, req.params.prevId)
         console.log(moreArtist)
         res.status(200).json(moreArtist)
     }
@@ -54,7 +54,7 @@ export async function showMorePlaylists(req, res)
 {
     try
     {
-        const playlists = await searchServices.getMorePlaylists(req.name, req.params.prevRank, req.params.prevPopularity, req.params.prevId) 
+        const playlists = await searchServices.getMorePlaylists(req.userId, req.name, req.params.prevRank, req.params.prevPopularity, req.params.prevId) 
 
         res.status(200).json(playlists)
     }
@@ -71,7 +71,7 @@ export async function showMoreSongs(req,res)
     try
     {
         console.log("SHO MORE SONGS")
-        const songs = await searchServices.getMoreSongs(req.name, req.params.prevRank, req.params.prevPopularity, req.params.prevId) 
+        const songs = await searchServices.getMoreSongs(req.userId, req.name, req.params.prevRank, req.params.prevPopularity, req.params.prevId) 
         console.log(songs)
         res.status(200).json(songs)
     }
@@ -87,7 +87,7 @@ export async function showMoreAlbums(req,res)
 {
     try
     {
-        const albums = await searchServices.getMoreAlbums(req.name, req.params.prevName, req.params.prevId) 
+        const albums = await searchServices.getMoreAlbums(req.userId, req.name, req.params.prevName, req.params.prevId) 
 
         res.status(200).json(albums)
     }

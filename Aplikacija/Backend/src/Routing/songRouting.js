@@ -13,17 +13,11 @@ import checkIfStandardUser from '../Middleware/checkIfStandardUser.js'
 router.post('/upload/:albumId',authorization, checkIfArtist, checkIfAlbumExists, makeDir, uploadSongFunction, songController.insertSongIntoDatabase)
 
 
-//da ne bude admin
-// router.post('liked/:songId',authorization,checkIfSongExists)
-
 router.get('/temp/:songId',authorization, songController.makeTempURL)
 router.get('/play', songController.sendSongToClient)
 
 router.get('/card/:songId', authorization, songController.getSongCard)
 
-
-//get list of similar songs
-// router.get
 
 
 //vote for song
@@ -32,6 +26,7 @@ router.post('/similar/:sourceSongId/insert/:recommendSongId', authorization, che
 router.put('/similar/:sourceSongId/vote/:reccommendSongId/:voteType', authorization, checkIfStandardUser, songController.voteForSimilarity)
 
 router.get('/similar/:songId', authorization, checkIfStandardUser, songController.getSimilarSongsList)
+
 // router.get('/similar/list/:songId', authorization, songController.getListOfSimilarSongs)
 
 

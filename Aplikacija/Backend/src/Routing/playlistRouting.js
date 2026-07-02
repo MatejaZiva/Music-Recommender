@@ -38,7 +38,7 @@ router.get('/contents/:playlistId/user/:userId', authorization, checkIfVisible, 
 router.post('/order/:playlistId', authorization, checkIfStandardUser, playlistExists, playlistController.changeOrderOfSongs)
 
 //remove a song from playlist
-router.delete('/:playlistId/song/:songId', authorization, checkIfStandardUser, playlistExists, playlistController.RemoveSongFromPlaylist)
+router.delete('/:playlistId/songs', authorization, checkIfStandardUser, playlistExists, playlistController.RemoveSongsFromPlaylist)
 
 //delete playlist
 router.delete('/:playlistId', authorization, playlistExists, checkIfStandardUser, playlistController.deletePlaylist)

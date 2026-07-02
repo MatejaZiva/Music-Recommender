@@ -4,9 +4,9 @@ const router = express.Router()
 
 
 
-router.post("/logout",resetController.deleteResetToken)
+router.post("/logout", resetController.deleteResetToken)
 
-router.post("/create",resetController.getNewSessionToken)
+router.post("/create", resetController.getNewSessionToken)
 
 
 export default router

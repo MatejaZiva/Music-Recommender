@@ -8,10 +8,10 @@ export async function DatabaseInsertArray(songs)
 }
 
 
-export async function DatabaseInsertSingle(song, albumId)
+export async function DatabaseInsertSingle(song)
 {
     await sql`insert into songs (name, genre, location, albumid, orderinalbum, lyrics)
-            values(${song.name}, ${song.genre}, ${song.location}, ${albumId}, ${1}, ${song.lyrics})`
+            values(${song.name}, ${song.genre}, ${song.location}, ${song.albumid}, ${1}, ${song.lyrics})`
 }
 
 

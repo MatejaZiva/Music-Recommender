@@ -27,8 +27,9 @@ export async function  insertFollowerIntoDatabase(artistId, userId)
 
 export async function deleteFollower(artistsId, userId)
 {
-    await sql `delete from artist_followers
-                where artistid = ${artistsId} and userid = ${userId}`
+    return await sql `delete from artist_followers
+                where artistid = ${artistsId} and userid = ${userId}
+                returning *`
 }
 
 

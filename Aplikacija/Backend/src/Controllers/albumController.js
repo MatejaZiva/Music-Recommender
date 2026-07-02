@@ -27,7 +27,7 @@ export async function createAlbum(req,res)
 
     try
     {
-        const albumId = await albumServices.insertAlbumIntoDatabase(req.body.name, req.userId, req.pictureId)
+        const albumId = await albumServices.insertAlbumIntoDatabase(req.name, req.userId, req.pictureId)
         res.status(201).json({albumId: albumId})
     }
     catch(err)

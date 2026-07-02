@@ -6,9 +6,9 @@ import * as albumController from '../Controllers/albumController.js'
 import uploadPictureFunction from '../Middleware/uploadPicture.js'
 import checkIfAlbumExists from '../Middleware/checkIfAlbumExists.js'
 import createEmptyPictureRow from '../Middleware/insertPictureInDatabase.js'
+import checkForName from '../Middleware/checkForName.js'
 
-
-router.post('/create', authorization, checkIfArtist, createEmptyPictureRow, uploadPictureFunction, albumController.createAlbum)
+router.post('/create', authorization, checkIfArtist, createEmptyPictureRow, uploadPictureFunction, checkForName, albumController.createAlbum)
 
 router.get('/artist/:artistId', authorization, albumController.getAlbumsFromArtist)
 
@@ -17,15 +17,6 @@ router.put('/publish/:albumId', authorization, checkIfArtist, albumController.pu
 router.get('/retrieve/:albumId', authorization, checkIfAlbumExists, albumController.getAlbumContents)
 
 router.delete('/:albumId', authorization, checkIfArtist, albumController.deleteAlbum)
-
-
-//za user_album_likes
-
-
-
-
-
-
 
 
 

@@ -80,13 +80,17 @@ export async function insertSongIntoPlaylist(playlistId, songId)
     //treba removed za update dole and removed = ${false}
    await sql.begin(async (sql)=>
         {
+
+            const [nextOrder] = await sql`select coalesce(max("ordersong"), 0) + 1 as "num" from songs_in_playlists where playlistid = ${playlistId}`
             
             const didAnInsertHappen = await sql `insert into songs_in_playlists(songid, playlistid, ordersong)
-                            values(${songId}, ${playlistId}, (select coalesce(max("ordersong"), 0) + 1 from songs_in_playlists where playlistid = ${playlistId}) )
+                            values(${songId}, ${playlistId}, ${nextOrder.num} )
                             on conflict (songid, playlistid) do update
-                            set removed = ${false}, removedate = null
+                            set removed = ${false}, removedate = null , ordersong = ${nextOrder.num}
                             where songs_in_playlists.removed = ${true}
                             returning songid`
+
+                            
 
             console.log("Al se desio insert ili ne pesme u palylist: ", didAnInsertHappen)
 
@@ -201,21 +205,25 @@ export async function getContentOfPlaylist(playlistId)
 }
 
 
-export async function deleteSongFromPlaylist(playlistId, songId)
+export async function deleteSongFromPlaylist(playlistId, songs)
 {
-
-    console.log("desava se brisanje pesme iz plejliste")
+    console.log("PESME", songs)
     await sql.begin(async (sql)=>
         {
-            
-        const [orderFromDeletedSong] = await sql`update songs_in_playlists
-                set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
-                where playlistid = ${playlistId} and songid = ${songId} returning ordersong`
+            for(const songId of songs)
+            {
 
+                const [orderFromDeletedSong] = await sql`update songs_in_playlists
+                        set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
+                        where playlistid = ${playlistId} and songid = ${songId} returning ordersong`
 
-         await sql `update songs_in_playlists
+                if(!orderFromDeletedSong)
+                {
+                    await sql `update songs_in_playlists
                     set ordersong = ordersong - 1
                     where ordersong > ${orderFromDeletedSong.ordersong} and playlistid = ${playlistId}`
+                }
+            }
     
     })
 }
@@ -235,9 +243,10 @@ export async function changeOrderInDatabase(playlistId, newOrder)
     const cleanArray = newOrder.map(item => [item.songid, item.ordersong]);
 
     console.log("OVO MI AKI SALJE",newOrder)
+
     await sql`update songs_in_playlists
             set ordersong = tmp.ordersong::int
-            from (values ${sql(cleanArray)}) as tmp (songid, ordersong)
+            from values ${sql(cleanArray), 'songid', 'ordersong'} as tmp
             where songs_in_playlists.songid = tmp.songid::int and 
             songs_in_playlists.playlistid = ${playlistId} and 
             songs_in_playlists.removed = ${false}`

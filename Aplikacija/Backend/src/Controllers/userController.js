@@ -74,7 +74,7 @@ export async function createUser(req, res)
 {
     try
     {
-         await userServices.putUserIntoDatabase(req.name,req.body.typeOfUser,req.body.username,hashFunction(req.body.password))
+         await userServices.putUserIntoDatabase(req.name ,req.body.typeOfUser, req.body.username, hashFunction(req.body.password))
     }
     catch(err)
     {
@@ -97,7 +97,7 @@ export async function updateName(req,res)
 {
     try
     {
-        await userServices.changeName(req.userId,req.name)
+        await userServices.changeName(req.userId, req.name)
     }
     catch(err)
     {
@@ -224,7 +224,7 @@ export async function getUserPage(req, res)
 
     try
     {
-        const [typeOfUser]=  await userServices.getTypeOfUser(req.params.userId)
+        const [typeOfUser] =  await userServices.getTypeOfUser(req.params.userId)
 
         let userPage
         if(typeOfUser.type === 'standard')

@@ -6,7 +6,7 @@ import {getUserForFriendWebSocket} from '../Services/userServices.js'
 
 export async function postComment(req, res)
 {
-    if(req.body.comment.length > 250)
+    if(!req.body || !req.body.comment, req.body.comment.length > 250)
         return res.sendStatus(400)
 
     try
@@ -26,7 +26,9 @@ export async function likeComment(req, res)
 {
     try
     {
-        const [commentId, status] = await commentServices.insertLikeComment(req.userId, req.params.commentId, req.params.songId)
+        const [result] = await commentServices.insertLikeComment(req.userId, req.params.commentId, req.params.songId)
+        const commentId = result.commentid
+        const status = !result.removed
         // if(success.removed === 'false')
         // {
 
@@ -38,10 +40,12 @@ export async function likeComment(req, res)
         //     // io.to(`user_${commentId.userid}`).emit('comment-liked',)
             
         // }
+        console.log("Ovo je status lajka", status)
         res.status(200).json({removed: status.removed})
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -63,7 +67,7 @@ export async function unlikeComment(req, res)
 //?sort=mostliked
 export async function initialListOfComments(req, res) 
 {
-    if(!req.query.sort || !req.body.timeStamp)
+    if(!req.query.sort || !req.query.timeStamp)
     {
         console.log("NEMA QUERY PARAMETAR ILI NEMA TIME STAMP")
         return res.sendStatus(400)
@@ -73,16 +77,16 @@ export async function initialListOfComments(req, res)
     {
         let comments
         if(req.query.sort === 'mostLiked')
-            comments = await commentServices.getIntialListOfCommentsMostLiked(req.params.songId, req.body.timeStamp)
+            comments = await commentServices.getIntialListOfCommentsMostLiked(req.userId, req.params.songId, req.query.timeStamp)
         else if(req.query.sort === 'newest')
-            comments = await commentServices.getIntialListOfCommentsNewest(req.params.songId, req.body.timeStamp)
+            comments = await commentServices.getIntialListOfCommentsNewest(req.userId, req.params.songId, req.query.timeStamp)
         else
             return res.sendStatus(400)
 
         res.status(200).json(
             {
                 comments: comments,
-                timeStamp: req.body.timeStamp
+                timeStamp: req.query.timeStamp
             })
     }
     catch(err)
@@ -130,7 +134,11 @@ export async function deleteComment(req, res)
 
     try
     {
-        commentServices.removeComment(req.userId, req.params.songId, req.params.commentId)
+        const [result] = commentServices.removeComment(req.userId, req.params.songId, req.params.commentId)
+        
+        if(!result)
+            return res.sendStatus(403)
+
         res.sendStatus(200)
     }   
     catch(err)

@@ -7,7 +7,7 @@ import checkIfStandardUser from '../Middleware/checkIfStandardUser.js'
 router.use(authorization)
 
 //pogledaj mozda mora se menja ovo za getFollowers isk
-router.get('/all', followController.getFollowers)
+// router.get('/all', followController.getFollowers)
 
 
 router.post('/artist/:artistId', checkIfStandardUser, followController.insertNewFollower)

@@ -21,6 +21,8 @@ router.get('/list/more/:songId', commentController.showMoreComments)
 router.delete('/delete/:commentId/song/:songId', checkIfStandardUser,  commentController.deleteComment)
 
 
+export default router
+
 
 
 
