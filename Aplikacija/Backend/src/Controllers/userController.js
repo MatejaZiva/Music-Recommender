@@ -7,17 +7,15 @@ import * as pictureServices from '../Services/pictureServices.js'
 import fileDelete from '../Services/fileDelete.js'
 import path from 'path'
 import crypto from 'crypto'
-
+import putPictureLocation from '../Services/putPictureLocation.js'
 
 
 export async function getUser (req,res)   
 {
     let returnedUser
-    console.log("ASFsafasfsf")
     try
     {
         returnedUser = await userServices.getUserFromDatabase(req.body.username,hashFunction(req.body.password))
-        await userServices.getUserFromDatabase(req.body.username,hashFunction(req.body.password))
     }
     catch(err)
     {
@@ -37,6 +35,17 @@ export async function getUser (req,res)
         } 
         else    
             {
+                if(returnedUser[0].banned === true && (returnedUser[0].banDuration === null || returnedUser[0].banDuration > Date.now()))
+                {
+                    return res.status(403).json(
+                        {
+                            banned: true,
+                            duration: returnedUser[0].banDuration - Date.now() 
+                        })
+                }
+
+                await userServices.unbanUser(returnedUser[0].id)
+
                 let payload = {id:returnedUser[0].id,typeofuser:returnedUser[0].typeofuser, random: crypto.randomUUID()} 
                 let accesssToken = sessionTokenCreate(payload)
                 let refreshTokenStruct = refreshTokenCreation()
@@ -101,11 +110,9 @@ export async function updateName(req,res)
 
 export async function updatePicture(req,res)
 {
-    let pictureId
     try
     {
-        
-        pictureId = await pictureServices.insertPictureIntoDatabase(path.join('media', 'pictures', req.uniqueFileName))
+        await putPictureLocation(req.pictureId, req.uniqueFileName)
     }
     catch(err)
     {
@@ -115,11 +122,11 @@ export async function updatePicture(req,res)
     
     try
     {
-        await userServices.changePicture(req.userId, pictureId)
+        await userServices.changePicture(req.userId, req.pictureId)
     }
     catch(err)
     {
-        await fileDelete(req.file.path)   
+        // await fileDelete(req.file.path)   
         return res.sendStatus(500)
     }
 
@@ -330,31 +337,27 @@ export async function userLikedAlbum(req, res)
 {
     try
     {
-        const success = await userServices.insertLikedAlbum(req.userId, req.params.albumId)
+        const [success] = await userServices.insertLikedAlbum(req.userId, req.params.albumId)
 
-        if(success.length === 0 )
-            return res.sendStatus(404)
+        if(!success)
+        {
+            const [deletionSuccess] = await userServices.removeLikedAlbum(req.userId, req.params.albumId)
 
-        res.sendStatus(200)
+            if(!deletionSuccess)
+                return res.sendStatus(404)
+
+            return res.status(200).json({albumLiked: false})
+        }
+        
+        return res.status(200).json({albumLiked: true})
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
 
-export async function removeLikedAlbum(req, res) 
-{
-    try
-    {
-        await userServices.deleteLikedAlbum(req.userId, req.params.albumId)
-        res.sendStatus(200)
-    }
-    catch(err)
-    {
-        res.sendStatus(500)
-    }
-}
 
 export async function checkIfLikedAlbum(req, res) 
 {
@@ -364,6 +367,7 @@ export async function checkIfLikedAlbum(req, res)
     }
     catch(err)
     {
+
         res.sendStatus(500)
     }
 }
@@ -378,6 +382,8 @@ export async function getAllLikedAlbum(req, res)
     }
     catch(err)
     {
+        console.log(err)
+
         res.sendStatus(500)
     }
 }

@@ -3,10 +3,20 @@ import sql from '../Config/databaseConnection.js'
 import crypto from 'crypto'
 
 
+
+export async function unbanUser(userId)
+{
+    await sql`update users 
+                set banned = ${false}, banduration = ${0}
+                where id = ${userId}`
+}
+
 export async function getUserFromDatabase(username,password)
 {
-        return await sql`select users.id, users.name, users.typeofuser, users.uniquetag, pictures.location as "pictureLocation"
-           from users inner join pictures on users.pictureid = pictures.id
+        return await sql`select users.id, users.name, users.typeofuser, users.uniquetag, pictures.location as "pictureLocation",
+                        users.banned, users.banduration as "banDuration"
+                        from users 
+                        inner join pictures on users.pictureid = pictures.id
                         where username = ${username} and password = ${password}`                    
 }
     
@@ -132,10 +142,15 @@ export async function getStandardUserPage(sourceUserId, destUserId)
             if(!userInfo)
                 return null
 
+            userInfo.didISendIt = null
             if(userInfo.friendStatus && userInfo.friendStatus === 'pending')
               {
-                  userInfo.friendRequest = await sql `select sourceuserid as "didISendIt" 
-                                        from friendships where (sourceuserid = ${destUserId} and destuserid = ${sourceUserId})`
+                  const [request] = await sql `select sourceuserid 
+                                        from friendships where (sourceuserid = ${destUserId} and destuserid = ${sourceUserId} and friendstatus = 'pending')`
+                    if(request)
+                        userInfo.didISendIt = true
+                    else
+                        userInfo.didISendIt = false
               }
 
               
@@ -309,16 +324,22 @@ export async function changeDescription(userId, description)
 
 export async function insertLikedAlbum(userId, albumId)
 {
-    return await sql `with savedinc as (update albums set saved = saved + 3 where id = ${albumId})
-                insert into user_liked_albums (userid, albumid, added)
-                select ${userId}, savedinc.id, ${Date.now()}
-                from savedinc`
+    return await sql `with "insertLiked" as (insert into user_liked_albums (userid, albumid, added)
+                                            select ${userId}, id, ${Date.now()}
+                                            from albums
+                                            where id = ${albumId}
+                                            on conflict (userid, albumid) do nothing
+                                            returning albumid)
+                        update albums
+                        set saved = saved + 3
+                        where id = (select albumid from "insertLiked")
+                        returning id`
 }
 
 
 export async function removeLikedAlbum(userId, albumId)
 {
-     await sql `delete from user_liked_albums  
+    return await sql `delete from user_liked_albums  
                 where userid = ${userId} and albumid = ${albumId}`
 }
 

@@ -103,16 +103,15 @@ export async function getTaggedUser(req, res)
 {
     try
     {
-        const regexName = /^[0-9a-zA-Z_]+$/
+        const regexName = /^[0-9a-zA-Z_ ]+$/
         const regexTag = /^[0-9]+$/
+        const raw = req.query.searchTag
 
-        const raw = req.query.searchtag
         if(!raw || !raw.includes('#'))
             return res.sendStatus(400)
         
         
         const [name, tag, extra] =raw.trim().split('#').map(s => s.trim());
-        
         
         if(extra)
             return res.sendStatus(400)
@@ -124,12 +123,13 @@ export async function getTaggedUser(req, res)
             return res.sendStatus(400)
 
         const user = await searchServices.getTaggedUser(name,tag)
-
+        console.log(user)
         res.status(200).json(user)
 
     }   
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     } 
 }

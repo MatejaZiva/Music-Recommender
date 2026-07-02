@@ -13,7 +13,7 @@ const router = express.Router()
 
 
 
-//create playlist
+//create playlist //zamenio sam prvo checkForName pa onda uploadPicture
 router.post('/create',authorization, checkIfStandardUser, createEmptyPictureRow, uploadPicture, checkForName, playlistController.createEmptyPlaylist)
 
 //change name or visibility
@@ -26,7 +26,7 @@ router.patch('/update/photo/:playlistId',authorization, checkIfStandardUser, pla
 router.get('/all/:userId', authorization, playlistController.getAllPlaylists)
 
 //insert a song into playlist
-router.put('/:playlistId/song/:songId', authorization,checkIfStandardUser, playlistExists, checkForSong, playlistController.addSongToPlaylist)
+router.put('/:playlistId/song/:songId', authorization, checkIfStandardUser, playlistExists, checkForSong, playlistController.addSongToPlaylist)
 
 //copy some users playlist 
 router.get('/copy/:playlistId/user/:userId', authorization, checkIfStandardUser, checkIfVisible, playlistController.copyPlaylist)

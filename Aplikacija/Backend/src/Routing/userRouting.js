@@ -7,7 +7,7 @@ import checkIfSamePassword from '../Services/checkIfSamePassword.js'
 import checkIfNameAllowed from '../Middleware/checkForName.js'
 import checkUserType from '../Middleware/checkTypeOfUser.js'
 import checkIfStandardUser from '../Middleware/checkIfStandardUser.js'
-
+import createEmptyPictureRow from '../Middleware/insertPictureInDatabase.js'
 
 router.post('/create',checkIfNameAllowed, checkUserType, userControllers.createUser)
 
@@ -15,12 +15,14 @@ router.put('/login',userControllers.getUser)
 
 router.put('/change/name',authorization, checkIfNameAllowed, userControllers.updateName)
 
-router.put('/change/picture',authorization, uploadPicture, userControllers.updatePicture)
+//dodao sad createEmptyPictureRow pa onda uploadPicture
+router.put('/change/picture',authorization, createEmptyPictureRow, uploadPicture, userControllers.updatePicture)
 
 router.put('/change/password',authorization, checkIfSamePassword, userControllers.updatePassword)
 
 router.post('/change/description', authorization, userControllers.updateDescription)
 
+//obrisi rutu za delete i uradi naizmenicno da radi lepo
 router.post('/liked/song/:songId', authorization, checkIfStandardUser, userControllers.userLikedSong)
 
 //promenio
@@ -48,11 +50,7 @@ router.get('/page/:userId', authorization, userControllers.getUserPage)
 
 
 
-router.post('/liked/album/:songId', authorization, checkIfStandardUser, userControllers.userLikedAlbum)
-
-router.delete('/liked/album/delete/:songId', authorization, checkIfStandardUser, userControllers.removeLikedAlbum)
-
-// router.get('/liked/album/check/:songId', authorization, checkIfStandardUser, userControllers.checkIfLikedAlbum)
+router.post('/liked/album/:albumId', authorization, checkIfStandardUser, userControllers.userLikedAlbum)
 
 router.get('/liked/album/all', authorization, checkIfStandardUser, userControllers.getAllLikedAlbum)
 

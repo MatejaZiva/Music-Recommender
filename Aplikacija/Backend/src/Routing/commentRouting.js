@@ -18,7 +18,7 @@ router.get('/list/:songId', commentController.initialListOfComments)
 
 router.get('/list/more/:songId', commentController.showMoreComments)
 
-router.delete('/delete/:commentId/song/:songId', commentController.deleteComment)
+router.delete('/delete/:commentId/song/:songId', checkIfStandardUser,  commentController.deleteComment)
 
 
 

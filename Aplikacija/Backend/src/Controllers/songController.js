@@ -5,7 +5,7 @@ import {staticDirPath} from '../Config/pathsForUploading.js'
 import hmac from '../Config/hmacForTempURL.js'
 import { verifySignature } from '../Config/hmacForTempURL.js'
 import { sign } from 'crypto'
-
+import {getIntialListOfCommentsMostLiked} from '../Services/commentServices.js'
 
 
 export async function insertSongIntoDatabase(req, res)
@@ -114,28 +114,105 @@ export async function getSongCard(req, res)
     {
         const [songCard] = await songServices.getCard(req.userId, req.params.songId)
 
+        if(!songCard)
+            return res.sendStatus(404)
+
         songCard.songLiked = null
         songCard.songFavorited = null
         
         if(req.typeOfUser === 'standard')
         {
-            const [isLike, isFav] = await songServices.checkIfSongLikedOrFavorited(req.userId, req.params.songId)
+            const [result] = await songServices.checkIfSongLikedOrFavorited(req.userId, req.params.songId)
 
-            if(isLike)
+            if(result.songLiked)
                 songCard.songLiked = true
             else
                 songCard.songLiked = false
 
-            if(isFav)
+            if(result.songFavorited)
                 songCard.songFavorited = true
             else
                 songCard.songFavorited = false
         }
-
-        res.send(200).json(songCard)
+        const timeStamp = Date.now()
+        const [comments] = await  getIntialListOfCommentsMostLiked(req.params.songId, timeStamp)
+        
+        songCard.comments = comments
+        if(comments)
+        {
+            songCard.comments.timeStamp = timeStamp
+        }
+        res.status(200).json({songCard: songCard, comments: comments})
     }   
     catch(err)
     {
+        console.log(err)
+        res.sendStatus(500)
+    } 
+
+}
+
+
+export async function insertSimilarSong(req, res) 
+{
+
+    try
+    {
+        const [songVoteHappend] = await songServices.insertSimilarSong(req.userId, req.params.sourceSongId, req.params.recommendSongId)
+
+        if(songVoteHappend)
+            res.status(200).json({likeInserted: true})
+        else
+            res.status(200).json({likeInserted: false})
+
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+    
+}
+
+
+export async function voteForSimilarity(req, res)
+{
+    if(req.params.voteType !== 'like' || req.params.voteType !== 'dislike')
+        return res.sendStatus(400)
+    
+    try
+    {
+        const [vote] = await songServices.insertVoteForSimilarity(req.userId, req.params.sourceSongId, req.params.recommendSongId, req.params.voteType)
+
+        if(!vote || !vote.newVote)
+            return res.sendStatus(400)
+
+        if(vote.newVote === 'like')
+            return res.status(200).json({like:true, dislike:false})
+        else if(vote.newVote === 'dislike')
+            return res.status(200).json({like:false, dislike:true})
+        else
+            return res.status(200).json({like:false, dislike:false})
+
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+}
+
+
+
+export async function getSimilarSongsList(req, res) 
+{
+    try
+    {
+
+    }   
+    catch(err)
+    {
+        console.log(err)
         res.sendStatus(500)
     } 
 }

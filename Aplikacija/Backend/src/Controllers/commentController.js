@@ -16,11 +16,7 @@ export async function postComment(req, res)
     }
     catch(err)
     {
-        if(err.code === '23503')
-        {
-            //ovaj FK ne postoji koji oces insert
-            return res.sendStatus(404)
-        }
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -131,8 +127,6 @@ export async function showMoreComments(req, res)
 
 export async function deleteComment(req, res) 
 {
-    if(req.typeOfUser === 'artist')
-        return res.sendStatus(403)
 
     try
     {
