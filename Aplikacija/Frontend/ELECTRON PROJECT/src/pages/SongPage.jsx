@@ -12,6 +12,7 @@ import { getSongCard } from "../api/songApi";
 import { useEffect, useState } from "react";
 import useStore from "../store/store";
 import { Heart } from "lucide-react";
+import VotingSection from "../components/VotingSection";
 
 const SongPage = () => {
   const { songId } = useParams();
@@ -20,12 +21,13 @@ const SongPage = () => {
   const user = useStore((s) => s.user);
 
   const isStandard = user?.typeOfUser === "standard";
+  const isAdministrator = user?.typeOfUser === "administrator";
 
   useEffect(() => {
     const load = async () => {
       let data = await getSongCard(songId); //pogledaj ovo idk
-      console.log("🚀 ~ load ~ data:", data);
-      console.log("timestamp", data?.comments?.timeStamp);
+      ("🚀 ~ load ~ data:", data);
+      ("timestamp", data?.comments?.timeStamp);
       const res = data.songCard;
       const song = {
         //za pesmu header
@@ -35,7 +37,7 @@ const SongPage = () => {
         albumId: res.albumId,
         albumName: res.albumName,
         artist: res.name,
-        artistId: res.ownerId,
+        artistId: res?.ownerId,
         pictureLocation: res.pictureLocation,
         songFavorited: res.songFavorited,
         songLiked: res.songLiked,
@@ -51,7 +53,7 @@ const SongPage = () => {
     load();
   }, [songId]);
 
-  console.log("🚀 ~ SongPage ~ data:", data);
+  ("🚀 ~ SongPage ~ data:", data);
 
   return (
     <>
@@ -62,7 +64,7 @@ const SongPage = () => {
         isStandard={isStandard}
         isLiked={data?.song?.songLiked}
         isFavorited={data?.song?.songFavorited}
-      />
+        isAdministrator={isAdministrator} />
       <SongLyrics lyrics={data?.lyrics} />
       <SongComments
         key={songId}
@@ -70,7 +72,7 @@ const SongPage = () => {
         songId={data?.song?.id}
         timeStamp={data?.timeStamp}
       />
-      {/* <VotingSection/> */}
+      <VotingSection songId={songId}/>
     </>
   );
 };

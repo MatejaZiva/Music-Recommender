@@ -139,7 +139,7 @@ export default function AlbumForm() {
       const songResult = await uploadSongs(generatedAlbumId, songForm);
 
       if (!songResult || songResult.status !== 201) {
-        console.log("FAILED:", songResult?.status, songResult?.data);
+        ("FAILED:", songResult?.status, songResult?.data);
         setErrorMessage(`Server error, please try again later`);
         setIsSubmitting(false);
         return;

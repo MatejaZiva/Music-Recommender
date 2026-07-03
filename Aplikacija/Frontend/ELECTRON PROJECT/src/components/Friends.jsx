@@ -13,7 +13,7 @@ export default function Friends({ user_id }) {
 
     getFriends(user_id)
       .then((data) => {
-        console.log("FRIENDS DATA:", data);
+        ("FRIENDS DATA:", data);
         // 2. Umesto lokalnog state-a, punimo globalni store
         setFriends(data);
       })

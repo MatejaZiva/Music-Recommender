@@ -12,5 +12,5 @@ export async function getAudioUrl(songId) {
 
     const data = await res.json();
 
-    return data.url;
+    return data;
 }

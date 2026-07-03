@@ -15,12 +15,12 @@ useEffect(() => {
     getLikedAlbums()
       .then((res) => res.json())
       .then((data) => {
-        console.log("Stiglo:", data); 
+        ("Stiglo:", data); 
 
         // OVO JE KLJUČNA IZMENA:
         const albumsArray = Object.values(data); 
         
-        console.log("Sada je niz:", albumsArray); // Ovo će biti [{id: 75...}, {id: 74...}]
+        ("Sada je niz:", albumsArray); // Ovo će biti [{id: 75...}, {id: 74...}]
         setAlbums(albumsArray);
       })
       .catch((err) => {

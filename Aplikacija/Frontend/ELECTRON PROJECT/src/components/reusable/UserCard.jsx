@@ -39,9 +39,9 @@ export default function UserCard({ user }) {
   const handleClick = async () => {
     try {
       navigate(`/user/${user.typeOfUser}/${user.id}`); 
-      console.log("🚀 ~ handleClick ~ id:", user.id)
-      console.log("🚀 ~ handleClick ~ typeOfUser:", user.typeOfUser)
-      console.log("🚀 ~ handleClick ~ user:", user)
+      ("🚀 ~ handleClick ~ id:", user.id)
+      ("🚀 ~ handleClick ~ typeOfUser:", user.typeOfUser)
+      ("🚀 ~ handleClick ~ user:", user)
     } catch (err) {
       console.error(err);
     }

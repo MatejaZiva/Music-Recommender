@@ -1,10 +1,16 @@
 import React from "react";
-import { useRef } from "react";
-import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import useStore from "../../store/store";
 import "../../styles/index.css";
-import { useNavigate } from "react-router-dom";
-import { Home, LogOut, DiscAlbum, ListMusic, Upload, UsersRound, TestTube, Music } from "lucide-react";
+import {
+  Home,
+  LogOut,
+  DiscAlbum,
+  ListMusic,
+  Upload,
+  UsersRound,
+  Music,
+} from "lucide-react";
 
 export default function Sidebar() {
   const navigate = useNavigate();
@@ -12,16 +18,31 @@ export default function Sidebar() {
   const logout = useStore((state) => state.logout);
   const currentRoute = useStore((s) => s.currentRoute);
 
+  // Provera da li je ulogovan admin
+  const isAdmin =
+    user?.typeOfUser === "administrator" || user?.typeOfUser === "admin";
+
+  const handleHomeClick = () => {
+    if (!user) return;
+
+    if (isAdmin) {
+      // Šaljemo admina na sigurnu rutu kako UserPage ne bi pukao.
+      // Ako imaš neki poseban admin dashboard, upiši ga ovde umesto "/search".
+      navigate("/search");
+    } else {
+      navigate(`/user/${user.typeOfUser}/${user.id}`);
+    }
+  };
+
   return (
     <div className="glass-sidebar">
       <div className="sidebar-buttons">
-        
         <button
           className="glass-button"
-          onClick={() => navigate(`/user/${user?.typeOfUser}/${user?.id}`)}
-          title="My Profile"
+          onClick={handleHomeClick}
+          title={isAdmin ? "Admin Home" : "My Profile"}
         >
-          <Home />
+          <Home className={currentRoute?.includes("/user/") ? "active-icon" : ""} />
         </button>
 
         {user?.typeOfUser === "standard" && (
@@ -47,6 +68,7 @@ export default function Sidebar() {
             />
           </button>
         )}
+
         {user?.typeOfUser === "standard" && (
           <button
             className="glass-button"
@@ -54,7 +76,7 @@ export default function Sidebar() {
             title="Liked Albums"
           >
             <DiscAlbum
-              className={currentRoute === "/albums" ? "active-icon" : ""}
+              className={currentRoute === "/liked-albums" ? "active-icon" : ""}
             />
           </button>
         )}
@@ -82,12 +104,6 @@ export default function Sidebar() {
             />
           </button>
         )}
-        <button
-          className="glass-button"
-          onClick={() => navigate("/dev/user-test")}
-        >
-          <TestTube />
-        </button>
 
         <button
           className="glass-button"

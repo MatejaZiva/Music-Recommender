@@ -64,7 +64,7 @@ export default function PlaylistView() {
           <h1>{playlist.name}</h1>
           <h3
             className="clickable"
-            onClick={() => navigate(`/user/${playlist.ownerId}`)}
+            onClick={() => navigate(`/user/${playlist?.ownerId}`)}
           >
             {playlist.owner}
           </h3>

@@ -46,7 +46,7 @@ export const checkIfLikedSong = (songId) =>
   }).then((res) => res.json());
 
 export const getAllLikedSongs = () =>
-  apiFetch("https://192.168.1.30:3000/user/liked/songs/all", {
+  apiFetch("https://192.168.1.30:3000/user/liked/song/all", {
     credentials: "include",
   }).then(async (res) => {
     // Provera da li je backend vratio dobar response

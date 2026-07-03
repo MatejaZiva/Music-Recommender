@@ -6,7 +6,7 @@ export async function sendPlaylist(playlist_name, visibility, image) {
     formData.append("visibility", visibility);
     formData.append("picture", image);
     
-    console.log("FORM DATA JE", playlist_name, visibility, image);
+    ("FORM DATA JE", playlist_name, visibility, image);
     
     const res = await apiFetch(
         `https://192.168.1.30:3000/playlist/create`,

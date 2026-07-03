@@ -38,7 +38,7 @@ export default function AlbumView() {
       <div
         className="song-card"
         key={song.id}
-        onDoubleClick={() => { console.log(song); setCurrentSong(song, index)}}
+        onDoubleClick={() => { (song); setCurrentSong(song, index)}}
       >
         <div className="song-number">
           {index + 1}

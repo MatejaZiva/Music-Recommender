@@ -20,12 +20,14 @@ const handleSubmit = async (e) => {
     return;
   }
 
-  const data = {
-    username: e.target.username.value,
-    password: password,
-    typeOfUser: e.target.typeOfUser.value,
-    name: e.target.name.value,  
-  }
+ const data = {
+  username: e.target.username.value,
+  password: password,
+  typeOfUser: e.target.typeOfUser.value,
+  name: e.target.name.value,
+};
+  ("LOG ~ handleSubmit ~ data:", data)
+  ("LOG ~ handleSubmit ~ data:", data)
   const response = await registerUser(data);
   switch(response)
   {

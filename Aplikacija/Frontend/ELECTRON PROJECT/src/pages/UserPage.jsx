@@ -28,7 +28,7 @@ const UserPage = () => {
     getUserPage(id).then(setUserData).catch(console.error);
   }, [id]);
 
-  console.log("data korisnika je", userData);
+  ("data korisnika je", userData);
 
   if (!userData) {
     return <div>Loading...</div>;
@@ -52,7 +52,7 @@ const UserPage = () => {
       ownerId: id,
     }));
   }
-    console.log("data korisnika!!!!!! je", userData);
+    ("data korisnika!!!!!! je", userData);
 
   return (
     <>
@@ -96,3 +96,5 @@ const UserPage = () => {
   );
 };
 export default UserPage;
+
+

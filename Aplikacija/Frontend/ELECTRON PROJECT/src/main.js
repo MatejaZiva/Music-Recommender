@@ -39,8 +39,8 @@ const createWindow = () => {
     url: 'https://192.168.1.30:3000'
   });
 
-  console.log("RAW COOKIES:");
-  console.log(JSON.stringify(cookies, null, 2));
+  ("RAW COOKIES:");
+  (JSON.stringify(cookies, null, 2));
 }, 5000);
 
   // NE MOŽEŠ setovati kolačiće na file://. 
@@ -51,7 +51,7 @@ const createWindow = () => {
     value: 'working_fine',
     expirationDate: Math.floor(Date.now() / 1000) + 3600 
   }).then(() => {
-    console.log('Test cookie set for API origin.');
+    ('Test cookie set for API origin.');
   }).catch((error) => {
     console.error('Error setting test cookie:', error);
   });

@@ -21,7 +21,7 @@ export default function CatalogCard({ item, type }) {
       // navigate(`/album/${item.id}`);
       navigate(`/catalog/album/${item.id}`);
     } else if (type === "playlist") {
-      navigate(`/catalog/playlist/${item.id}/${item.ownerId}`);
+      navigate(`/catalog/playlist/${item.id}/${item?.ownerId}`);
     }
   };
 

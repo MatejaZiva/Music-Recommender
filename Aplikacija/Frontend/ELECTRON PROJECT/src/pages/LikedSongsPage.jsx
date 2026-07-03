@@ -14,7 +14,7 @@ const LikedSongsPage = () => {
 
     getLikedAlbums()
       .then((data) => {
-        console.log("Šta stiže sa API-ja:", data); // OVDE POGLEDAJ U KONZOLI
+        ("Šta stiže sa API-ja:", data); // OVDE POGLEDAJ U KONZOLI
         // Pretpostavljam da API vraća niz albuma
         setAlbums(data);
       })

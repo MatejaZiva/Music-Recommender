@@ -3,14 +3,14 @@ import Playback from "../components/main_components/Playback";
 import Search from "../components/main_components/Search";
 import Queue from "../components/main_components/Queue";
 import { Outlet } from "react-router-dom";
-import {useNavigate} from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import useStore from "../store/store";
-import useFriendStore from "../store/usefriendStore"; // <-- DODATO
+import useFriendStore from "../store/usefriendStore"; 
 import "../styles/index.css";
 import CoverContainer from "../components/main_components/CoverConteiner";
 import BackButton from "../components/main_components/BackButton";
-import {useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import socket from "../socket/socket";
 import { registerSocketListeners, unregisterSocketListeners } from "../services/socketService";
 import { connectSocket, disconnectSocket } from "../services/socketConnectionService";
@@ -27,18 +27,16 @@ export default function AppLayout() {
     if (!isAuthenticated) return;
 
     async function init() {
-      console.log("⚙️ INIT START (AppLayout)");
+      ("⚙️ INIT START (AppLayout)");
 
       try {
-        console.log("⏳ PRE FETCH (Friend requests)");
         const res = await getFriendRequests();
         const requests = await res.json();
-        console.log("✅ FETCH FINISHED. REQUESTS:", requests);
+        ("✅ FETCH FINISHED. REQUESTS:", requests);
 
-        // ISPRAVLJENO: Koristimo useFriendStore umesto useStore
         useFriendStore.getState().setFriendRequests(requests);
 
-        console.log("🔌 CONNECT SOCKET POZIV");
+        ("🔌 CONNECT SOCKET POZIV");
         connectSocket();
         registerSocketListeners();
       } catch (err) {
@@ -52,6 +50,30 @@ export default function AppLayout() {
   useEffect(() => {
       setCurrentRoute(location.pathname);
   }, [location.pathname]);
+
+
+useEffect(() => {
+    const handleBanned = async (data) => {
+      ("🔴 Korisnik je banovan!", data);
+      
+      try {
+        await useStore.getState().logout();
+        
+      } catch (err) {
+        console.error("Greška pri automatskom logout-u nakon bana:", err);
+      }
+
+      alert("Vaš nalog je banovan od strane administratora!");
+
+      navigate("/");
+    };
+
+    socket.on("banned", handleBanned);
+
+    return () => {
+      socket.off("banned", handleBanned);
+    };
+  }, [navigate]);
 
   return (
     <div className="app-layout">

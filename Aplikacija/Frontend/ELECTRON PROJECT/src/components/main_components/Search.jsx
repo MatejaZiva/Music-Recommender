@@ -67,7 +67,6 @@ export default function Search() {
 
   return (
     <div className="topnav">
-      <button className="glass-button left" ><Globe/></button>
       <input
         value={input}
         onChange={(e) => setInput(e.target.value)}
@@ -78,9 +77,7 @@ export default function Search() {
       <div className="glass-button">
         <SearchIcon className={`${currentRoute==="/search" ? "active-icon" : ""}`}/>
       </div>
-      <button className="right glass-button">
-        <Bell/>
-      </button>
+
 
       {user?.typeOfUser === "standard" && (
         <button className ="glass-button" 

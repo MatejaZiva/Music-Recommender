@@ -17,7 +17,7 @@ const [error, setError] = useState("");
 
 
  const handleSubmit = async (e) => {
-  console.log("SUBMIT FIRED");
+  ("SUBMIT FIRED");
     e.preventDefault();
     setError("");
   const data = {
@@ -26,19 +26,19 @@ const [error, setError] = useState("");
   }
   
 
-  console.log("Nije vazno");
+  ("Nije vazno");
   const result = await loginUser(data);
-  console.log("Ovo je rezultat=", result.data);
-    console.log("AFTER LOGIN COOKIE:", document.cookie);
+  ("Ovo je rezultat=", result.data);
+    ("AFTER LOGIN COOKIE:", document.cookie);
   switch(result.status)
   {
       case 200:
       {
           const user = createUserFromJson(result.data);
           setUser(user, result.data.token, );
-          console.log(user);
-          console.log("Splitovani token bez bearera: ", result.data.token.split(" ") [1]);
-          console.log("LOGIN RESPONSE:", result.data);
+          (user);
+          ("Splitovani token bez bearera: ", result.data.token.split(" ") [1]);
+          ("LOGIN RESPONSE:", result.data);
 
           navigate("/player");
           break;

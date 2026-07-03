@@ -38,7 +38,7 @@ export default function Uploader() {
 //   };
 
 //   const handleDeDeleteClick = () => {
-//     console.log("Korisnik je kliknuo na dugme za brisanje");
+//     ("Korisnik je kliknuo na dugme za brisanje");
 //   };
 
 //  const addSongToQueue = async (event) => {

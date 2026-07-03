@@ -14,8 +14,8 @@ class AudioService {
       }
     });
     this.audio.addEventListener("error", () => {
-      console.log("Audio error!");
-      console.log(this.audio.error);
+      ("Audio error!");
+      (this.audio.error);
     });
     this.onExpiredUrl = null;
 

@@ -21,7 +21,6 @@ const loadSongWithUrl = async (song) => {
 };
 
 const useStore = create((set, get) => {
-  // OVO JE KLJUČNO: Odmah vezujemo event za promenu pesme
   audioService.onEnded = () => {
     get().playNextSong();
   };
@@ -55,17 +54,15 @@ const useStore = create((set, get) => {
     shuffle: false,
     timeSyncStarted: false,
 
-    //boje
+    
     swatches: null,
     setSwatches: (swatches) => set({swatches: swatches}),
 
-    //route
     currentRoute: null,
     setCurrentRoute: (route) => set({ currentRoute: route }),
     previousRoute: null,
     setPreviousRooute: (route) => set({ previousRoute: route }),
 
-    //friends
     friends: [],
     friendRequests: [],
     sentRequests: [],
@@ -80,7 +77,6 @@ const useStore = create((set, get) => {
         friendRequests: state.friendRequests.filter((r) => r.id !== id),
       })),
 
-    //user
     user: null,
     typeOfUser: null,
     accessToken: null,
@@ -90,14 +86,12 @@ const useStore = create((set, get) => {
     topSongs: [],
     topAlbum: null,
 
-    //refreshovi
     playlistVersion: 0,
     refreshPlaylists: () =>
       set((state) => ({
         playlistVersion: state.playlistVersion + 1,
       })),
 
-    //albums
     albums: [],
     setAlbums: (albums) => set({ albums }),
     currentAlbum: null,
@@ -108,10 +102,8 @@ const useStore = create((set, get) => {
         originalQueue: [...album.songs],
       }),
 
-    // NOVA FUNKCIJA: Koristi se kada korisnik klikne na pesmu iz liste
     playFromList: async (songList, startIndex) => {
       const song = songList[startIndex];
-      // Odsecamo listu tako da queue postanu sve pesme POSLE ove kliknute
       const upcomingQueue = songList.slice(startIndex + 1);
 
       set({
@@ -135,7 +127,6 @@ const useStore = create((set, get) => {
       }
     },
 
-    // Zadržavamo staru funkciju ako se klikne na single pesmu negde sa strane ili iz Queue-a
     playSong: async (song, index) => {
       try {
         await loadSongWithUrl(song);
@@ -160,7 +151,7 @@ const useStore = create((set, get) => {
       set({ user, accessToken, isAuthenticated: true }),
 
     logout: async () => {
-      console.log("LOGOUT CALLED");
+      ("LOGOUT CALLED");
       try {
         await logoutUser();
         audioService.pause();
@@ -212,7 +203,6 @@ const useStore = create((set, get) => {
       })),
 
     playPreviousSong: async () => {
-      // Implementacija back-a ostaje tvoja/placeholder za sada
       const { queue, currentIndex } = get();
       if (currentIndex <= 0) return;
       const prevIndex = currentIndex - 1;
@@ -233,7 +223,6 @@ const useStore = create((set, get) => {
     playNextSong: async () => {
       const { queue } = get();
 
-      // Ako nema više pesama u queue-u, resetuj playback state (zaustavi sviranje)
       if (queue.length === 0) {
         set({ isPlaying: false });
         audioService.pause();
@@ -243,7 +232,6 @@ const useStore = create((set, get) => {
       const nextSong = queue[0];
       const newQueue = queue.slice(1);
 
-      // Ažuriramo stanje pre mrežnog zahteva da UI odmah reaguje
       set({
         currentSong: nextSong,
         queue: newQueue,
@@ -281,19 +269,15 @@ const useStore = create((set, get) => {
       audioService.setPlaybackRate(rate);
     },
 
-    // Brisemo pesmu po njenoj poziciji (index) iz Queue-a, a ne po ID-ju
     deleteFromQueue: (index) =>
       set((state) => {
         const itemToDelete = state.queue[index];
 
-        // Pravimo novu kopiju queue-a i izbacujemo samo taj JEDAN element na tom indexu
         const newQueue = [...state.queue];
         newQueue.splice(index, 1);
 
-        // Da bi ostalo sinhronizovano u originalQueue (za shuffle)
         const newOriginalQueue = [...state.originalQueue];
 
-        // Nalazimo samo PRVO pojavljivanje te pesme u originalQueue i brisemo je
         const origIndex = newOriginalQueue.findIndex(
           (s) => s.id === itemToDelete.id,
         );

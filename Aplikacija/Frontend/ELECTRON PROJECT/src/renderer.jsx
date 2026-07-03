@@ -25,7 +25,7 @@ window.Buffer = Buffer;
 
 const container = document.getElementById("root");
 const root = createRoot(container);
-console.log("aloooooo cookie: " + document.cookie);
+("aloooooo cookie: " + document.cookie);
 root.render(
     
     <HashRouter>

@@ -17,7 +17,7 @@ export default function SongComments({
   comments: initialComments,
   timeStamp,
 }) {
-  console.log("🚀 ~ SongComments ~ songId:", songId);
+  ("🚀 ~ SongComments ~ songId:", songId);
   const navigate = useNavigate();
   const user = useStore((s) => s.user);
 
@@ -30,7 +30,6 @@ export default function SongComments({
   const isFirstRender = useRef(true);
   const initialLoadDone = useRef(false);
 
-  // 1. Inicijalizacija state-a pri prvom renderu
   useEffect(() => {
     if (initialComments && isFirstRender.current) {
       setComments(initialComments);
@@ -38,7 +37,6 @@ export default function SongComments({
     }
   }, [initialComments]);
 
-  // 2. Promena sortiranja
   useEffect(() => {
     if (!songId) return;
 
@@ -60,15 +58,12 @@ export default function SongComments({
     fetchSorted();
   }, [sortBy, songId]);
 
-  // 3. Dodavanje novog komentara
-  // 3. DODAVANJE NOVOG KOMENTARA
   const handlePostComment = async () => {
     if (!newComment.trim()) return;
 
     const textToPost = newComment;
     setNewComment("");
 
-    // 1. ODMAH ubacujemo privremeni komentar u UI (Munjevito brzo za korisnika)
     const tempId = `temp-${Date.now()}`;
     const tempComment = {
       id: tempId,
@@ -86,16 +81,12 @@ export default function SongComments({
     );
 
     try {
-      // 2. Šaljemo komentar na backend
       await postComment(songId, { text: textToPost });
 
-      // 3. Pošto backend ne vraća ID, povlačimo listu ponovo da dobijemo prave ID-jeve!
-      // Dodajemo pauzu od 500ms da damo bazi vremena da upiše podatak i izbegnemo onaj 500 Error.
       setTimeout(async () => {
         try {
           const updatedData = await getInitialComments(songId, sortBy);
           if (updatedData && updatedData.length > 0) {
-            // Zamenjujemo našu listu sa temp komentarima pravom listom sa backenda
             setComments(updatedData);
           }
         } catch (fetchErr) {
@@ -104,28 +95,18 @@ export default function SongComments({
       }, 500);
     } catch (err) {
       console.error("Greška pri dodavanju komentara:", err);
-      // Ako POST pukne, brišemo temp komentar iz UI-ja i vraćamo tekst u textarea
       setComments((prev) => prev.filter((c) => c.id !== tempId));
       setNewComment(textToPost);
     }
   };
 
-  // 4. Dohvatanje dodatnih komentara (Paginacija)
-  // 4. Dohvatanje dodatnih komentara (Paginacija)
   const handleLoadMore = async () => {
     if (comments.length === 0) return;
 
     const lastComment = comments[comments.length - 1];
-
-    console.log("📦 Load more clicked");
-    console.log("➡️ lastComment:", lastComment);
-    console.log("➡️ sortBy:", sortBy);
-    console.log("➡️ songId:", songId);
-
     setLoadingMore(true);
 
     try {
-      // OVDJE UBACUJEMO timeStamp IZ PROPSA
       const newBatch = await getMoreComments(
         songId,
         sortBy,
@@ -133,13 +114,8 @@ export default function SongComments({
         timeStamp,
       );
 
-      console.log("📥 newBatch response:", newBatch);
-
       if (newBatch && newBatch.length > 0) {
-        console.log("✅ appending comments:", newBatch.length);
         setComments((prev) => [...prev, ...newBatch]);
-      } else {
-        console.log("⚠️ no new comments returned");
       }
     } catch (err) {
       console.error("❌ Greška pri učitavanju:", err);
@@ -148,55 +124,63 @@ export default function SongComments({
     }
   };
 
-  // 5. Lajkovanje
-  const handleLike = async (commentId) => {
-    // Provera ako korisnik pokuša da lajkuje pre nego što komentar dobije pravi ID sa backenda
+ const handleLike = async (commentId) => {
+    // Sprečavamo lajkovanje privremenih komentara
     if (typeof commentId === "string" && commentId.startsWith("temp-")) {
-      console.warn(
-        "Komentar još uvek nema pravi ID u bazi. Sačekajte trenutak.",
-      );
       return;
     }
 
-    try {
-      // Šaljemo zahtev bazi odmah
-      await likeComment(commentId, songId);
+    // 1. Čuvamo trenutno stanje u slučaju da API pukne (Backup)
+    const backupComments = [...comments];
 
-      // Optimistički apdejt interfejsa
-      setComments((prev) =>
-        prev.map((c) => {
-          if (c.id === commentId) {
-            const currentLikes = parseInt(c.likeCounter) || 0;
-            const newIsLiked = !c.isLiked;
-            return {
-              ...c,
-              isLiked: newIsLiked,
-              likeCounter: newIsLiked
-                ? currentLikes + 1
-                : Math.max(0, currentLikes - 1),
-            };
-          }
-          return c;
-        }),
-      );
+    // 2. OPTIMISTIČKI UPDATE: Odmah menjamo UI da srce pocrveni i broj se poveća
+    setComments((prev) =>
+      prev.map((c) => {
+        if (c.id === commentId) {
+          // Napomena: Proveri da li ti backend šalje c.likeCounter ili c.likecounter (mala slova)
+          const currentLikes = parseInt(c.likeCounter || c.likecounter) || 0; 
+          // Napomena: Isto važi i za isLiked vs isliked
+          const newIsLiked = !(c.isLiked ?? c.isliked); 
+          
+          return {
+            ...c,
+            isLiked: newIsLiked,
+            likeCounter: newIsLiked
+              ? currentLikes + 1
+              : Math.max(0, currentLikes - 1),
+          };
+        }
+        return c;
+      })
+    );
+
+    // 3. Šaljemo zahtev na backend
+    try {
+      await likeComment(commentId, songId);
     } catch (err) {
-      console.error("Greška pri lajkovanju:", err);
+      console.error("❌ Greška pri lajkovanju na serveru:", err);
+      // Ako server vrati grešku, vraćamo UI na staro stanje da ne lažemo korisnika
+      setComments(backupComments);
     }
   };
 
-  // 6. Brisanje
+  // 👇 OPTIMISTIČKO BRISANJE (Instant uklanjanje iz UI-ja) 👇
   const handleDelete = async (commentId) => {
+    const backupComments = [...comments];
+
+    // Odmah brišemo iz UI stanja
+    setComments((prev) => prev.filter((c) => c.id !== commentId));
+
     if (typeof commentId === "string" && commentId.startsWith("temp-")) {
-      // Brisanje samo iz lokalnog state-a ako komentar još nije ni upisan lepo u bazu
-      setComments((prev) => prev.filter((c) => c.id !== commentId));
       return;
     }
 
     try {
       await deleteComment(commentId, songId);
-      setComments((prev) => prev.filter((c) => c.id !== commentId));
     } catch (err) {
-      console.error("Greška pri brisanju:", err);
+      console.error("Greška pri brisanju sa servera:", err);
+      // Ako bekend baci grešku, vraćamo ga nazad u listu da UI ne laže korisnika
+      setComments(backupComments);
     }
   };
 
@@ -204,7 +188,6 @@ export default function SongComments({
 
   return (
     <div className="comments-container">
-      {/* KONTROLE (Sortiranje) */}
       <div style={{ marginBottom: "1rem" }}>
         <label style={{ marginRight: "10px" }}>Sortiraj po:</label>
         <select
@@ -217,7 +200,6 @@ export default function SongComments({
         </select>
       </div>
 
-      {/* UNOS KOMENTARA */}
       <div className="comment-input-area" style={{ marginBottom: "2rem" }}>
         <textarea
           className="glass-textarea"
@@ -231,7 +213,6 @@ export default function SongComments({
         </button>
       </div>
 
-      {/* LISTA KOMENTARA */}
       {comments.map((c) => (
         <div key={c.id} className="comment-card">
           <img
@@ -252,19 +233,21 @@ export default function SongComments({
               <div className="comment-user">
                 <strong>{c.name || "Unknown User"}</strong>
               </div>
-              <div style={{marginRight: "10px"}}>
-                {/* Dugme za brisanje (prikazuje se samo vlasniku komentara) */}
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginRight: "10px" }}>
+                
+                {/* 👇 JEDNOSTAVAN CRVENI X ZA BRISANJE 👇 */}
                 {user && user.id === c.userid && (
                   <button
                     className="glass-button"
                     style={{
-                      padding: "2px 8px",
-                      fontSize: "0.8rem",
-                      background: "rgba(255,0,0,0.2)",
+                      color: "#ff4d4d",
+                      padding: "2px 6px",
+                      fontSize: "0.85rem",
+                      fontWeight: "bold",
                     }}
                     onClick={() => handleDelete(c.id)}
                   >
-                    Delete
+                    ✕
                   </button>
                 )}
                 {new Date(Number(c?.createdate)).toLocaleDateString("sr-RS")}
@@ -294,7 +277,6 @@ export default function SongComments({
         </div>
       ))}
 
-      {/* LOAD MORE DUGME */}
       {comments.length > 0 && (
         <div style={{ textAlign: "center", marginTop: "20px" }}>
           <button

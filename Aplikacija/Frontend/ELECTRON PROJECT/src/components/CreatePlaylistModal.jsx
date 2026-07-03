@@ -18,7 +18,7 @@ export default function CreatePlaylistModal({ onClose }) {
         }
 
         try {
-            console.log("Sending playlist data...");
+            ("Sending playlist data...");
 
             const response = await sendPlaylist(
                 playlistName,
@@ -26,7 +26,7 @@ export default function CreatePlaylistModal({ onClose }) {
                 image
             );
 
-            console.log("Server response:", response);
+            ("Server response:", response);
 
             // 1. Inkrementira playlistVersion u storu -> okida useEffect u Playlists.js
             refreshPlaylists();

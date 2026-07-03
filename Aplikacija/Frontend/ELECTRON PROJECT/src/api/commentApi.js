@@ -20,7 +20,7 @@ export const getInitialComments = async (songId, sortBy = "newest") => {
 };
 
 export const getMoreComments = async (songId, sortBy, lastComment, timeStamp) => {
-  console.log("🌐 getMoreComments called");
+  ("🌐 getMoreComments called");
 
   const url = `https://192.168.1.30:3000/comment/list/more/${songId}?timeStamp=${timeStamp}&sort=${sortBy}`;
 
@@ -38,7 +38,7 @@ export const getMoreComments = async (songId, sortBy, lastComment, timeStamp) =>
     body.lastLikeCountComment = parseInt(lastComment.likeCounter, 10) || 0; 
   }
 
-  console.log("📤 PERFEKTAN request body:", body);
+  ("📤 PERFEKTAN request body:", body);
 
   const res = await apiFetch(url, {
     method: "PUT",

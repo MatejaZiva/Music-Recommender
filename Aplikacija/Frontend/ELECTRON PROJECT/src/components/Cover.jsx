@@ -10,8 +10,8 @@ export default function Cover() {
   const currentSong = useStore((state) => state.currentSong);
 
   // Dodajemo log da vidiš u konzoli da li slika uopšte stiže do komponente
-  console.log("Trenutna slika:", currentSong?.cover);
-  console.log(currentSong);
+  ("Trenutna slika:", currentSong?.cover);
+  (currentSong);
   if (!currentSong?.cover) {
     return <div className="no-cover">No Cover</div>; // Vrati bilo šta umesto null radi provere
   }

@@ -1,15 +1,19 @@
 import { useNavigate } from "react-router-dom";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
+import { Play, Star } from "lucide-react";
+import { getColorSync, getPaletteSync } from "colorthief";
 
 import albumAlternative from "../../assets/albumAlternative.jpg";
 import playlistAlternative from "../../assets/playlistAlternative.jpg";
 import songAlternative from "../../assets/songAlternative.jpg";
 import { getCoverColors } from "../../utils/getCoverColors";
-import { getColorSync, getPaletteSync } from "colorthief";
-import { likeAlbum, unlikeAlbum } from "../../api/albumApi";
-import { useEffect } from "react";
 import getImageUrl from "../../utils/getImageUrl";
-import { Play, Star } from "lucide-react";
+
+// ISPRAVLJENI UVOZI:
+import { likeAlbum, unlikeAlbum } from "../../api/albumApi";
+import { deleteAlbum, deletePlaylist } from "../../api/adminApi"; 
+
+import useStore from "../../store/store";
 import {
   likeSong,
   postAlbumToPage,
@@ -19,15 +23,20 @@ import {
   unlikeSong,
 } from "../../api/userApi";
 
+import { DeleteItem } from "../AdminFunctions";
+
 export default function MediaHeader({
   item,
   type,
+  songs = [],
   editMode,
   setHeaderDraft,
   setCoverFile,
   isStandard,
   isLiked,
   isFavorited,
+  isAdmin,
+  isArtist,
 }) {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
@@ -35,6 +44,9 @@ export default function MediaHeader({
   const [liked, setLiked] = useState(isLiked);
   const imgRef = useRef(null);
   const [favorited, setFavorited] = useState(isFavorited);
+  
+  const user = useStore((s) => s.user);
+
   const isAlbum = type === "album";
   const isPlaylist = type === "playlist";
   const isSong = type === "song";
@@ -49,39 +61,31 @@ export default function MediaHeader({
 
   const handleToggleFavorite = async () => {
     const previous = favorited;
-    setFavorited(!previous); // Optimistički UI
+    setFavorited(!previous); 
 
     try {
       if (previous) {
-        // OVO MORAŠ DA IMPLEMENTIRAŠ u userApi:
         if (type === "album") await removeAlbumFromPage(item.id);
-        if (type === "song") removeSongFromPage(item.id);
-        console.log("Removing from favorites...");
+        if (type === "song") await removeSongFromPage(item.id);
+        ("Removing from favorites...");
       } else {
-        // Tvoji postojeći pozivi
         if (isAlbum) await postAlbumToPage?.(item.id);
         if (isSong) await postSongToPage?.(item.id);
-        console.log("Adding to favorites...");
+        ("Adding to favorites...");
       }
     } catch (err) {
       console.error(err);
-      setFavorited(previous); // Vraća na staro ako pukne API
+      setFavorited(previous); 
     }
   };
 
   async function handleLoad() {
-    console.log("usao u handleLoad");
     if (!imgRef.current) return;
-
-    // Čekamo da Vibrant završi posao
     const thiefColors = await getColorSync(imgRef.current);
     const thiefPalette = await getPaletteSync(imgRef.current, 6);
-    const colors = await getCoverColors(imgRef.current);
-    if (colors) {
-      console.log("Cela paleta:", colors.palette);
-      setColors(colors);
-
-      // Sada u colors.palette imaš colors.palette.darkVibrant, colors.palette.muted itd.
+    const generatedColors = await getCoverColors(imgRef.current);
+    if (generatedColors) {
+      setColors(generatedColors);
     }
   }
 
@@ -95,7 +99,6 @@ export default function MediaHeader({
 
   const imgSrc = getImageUrl(item.pictureLocation) || fallbackPictureMap[type];
 
-  // COVER CHANGE
   const handleImageClick = () => {
     if (!editMode) return;
     fileInputRef.current?.click();
@@ -104,12 +107,9 @@ export default function MediaHeader({
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
-    // push up to parent
     setCoverFile?.(file);
   };
 
-  // NAME CHANGE
   const handleNameChange = (e) => {
     setHeaderDraft?.((prev) => ({
       ...prev,
@@ -119,32 +119,33 @@ export default function MediaHeader({
 
   const handleToggleLike = async () => {
     const previous = liked;
-    setLiked(!previous); // Optimistički UI
+    setLiked(!previous); 
 
     try {
       if (previous) {
-        // Unlike logika
         if (isAlbum) await unlikeAlbum(item.id);
-        console.log("LOG ~ handleToggleLike ~ id:", item.id)
         if (isSong) await unlikeSong(item.id);
-        console.log("LOG ~ handleToggleLike ~ id:", item.id)
       } else {
-        // Like logika
         if (isAlbum) await likeAlbum(item.id);
-        console.log("LOG ~ handleToggleLike ~ id:", item.id)
         if (isSong) await likeSong(item.id);
-        console.log("LOG ~ handleToggleLike ~ id:", item.id)
       }
-      console.log("Like/Unlike action successful");
+      ("Like/Unlike action successful");
     } catch (err) {
       console.error("Greška pri lajkovanju:", err);
-      setLiked(previous); // Vraća na staro ako pukne API
+      setLiked(previous); 
     }
   };
 
-  const handlePlayListOfSongs = () => {};
+  const handlePlayListOfSongs = async () => {
+    const store = useStore.getState();
+    
+    if (isSong) {
+      await store.playSong(item);
+    } else if ((isAlbum || isPlaylist || type === "liked-songs") && songs.length > 0) {
+      await store.playFromList(songs, 0);
+    }
+  };
 
-  // VISIBILITY CHANGE (playlist only)
   const handleVisibilityChange = (e) => {
     setHeaderDraft?.((prev) => ({
       ...prev,
@@ -153,8 +154,7 @@ export default function MediaHeader({
   };
 
   return (
-    <div className="media-header flex-row">
-      {/* hidden input */}
+    <div className="media-header flex-row" style={{ alignItems: "flex-end", gap: "24px", position: "relative" }}>
       <input
         type="file"
         ref={fileInputRef}
@@ -162,121 +162,150 @@ export default function MediaHeader({
         onChange={handleFileChange}
       />
 
-      <img
-        ref={imgRef}
-        onLoad={handleLoad}
-        src={imgSrc}
-        alt={item.name}
-        className={`media-cover ${editMode ? "editable" : ""}`}
-        onClick={handleImageClick}
-        onError={(e) => (e.currentTarget.src = fallbackPictureMap[type])}
-      />
-      {colors?.palette && 1 === 2 && (
-        <div style={{ display: "flex", gap: "6px", marginTop: "10px" }}>
-          {Object.entries(colors.palette).map(([name, value]) => (
-            <div key={name} style={{ textAlign: "center" }}>
-              <div
-                style={{
-                  width: "40px",
-                  height: "40px",
-                  backgroundColor: value,
-                  borderRadius: "6px",
-                  border: "1px solid #333",
-                }}
-              />
-              <small style={{ fontSize: "10px" }}>{name}</small>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {isSong && (
-        <>
+      {/* 1. SLIKA I OVERLAY */}
+      <div style={{ position: "relative" }}>
+        <img
+          ref={imgRef}
+          onLoad={handleLoad}
+          src={imgSrc}
+          alt={item.name}
+          className={`media-cover ${editMode ? "editable" : ""}`}
+          onClick={handleImageClick}
+          onError={(e) => (e.currentTarget.src = fallbackPictureMap[type])}
+        />
+        {editMode && (
           <div
-            className="clickable"
-            style={{ color: colors?.palette?.darkVibrant }}
-            onClick={() => navigate(`/user/artist/${item?.artistId}`)} // ili kako već vodiš na artista
+            style={{ color: colors?.palette?.lightVibrant }}
+            className="cover-overlay"
           >
-            {item.artist}
+            Change photo
           </div>
+        )}
+      </div>
 
-          <div
-            className="clickable"
-            onClick={() => navigate(`/catalog/album/${item?.albumId}`)} // ili odgovarajuća ruta
-          >
-            {item.albumName}
-          </div>
-        </>
-      )}
-
-      {editMode && (
-        <div
-          style={{ color: colors?.palette?.darkVibrant }}
-          className="cover-overlay"
-        >
-          {" "}
-          Change photo
-        </div>
-      )}
-
-      <div className="media-header-info p-10">
-        {/* NAME */}
+      <div 
+        className="media-header-info p-10" 
+        style={{ display: "flex", flexDirection: "column", gap: "8px", flex: 1 }}
+      >
+        
         {editMode ? (
           <input
             className="media-title-input"
             value={item.name}
             onChange={handleNameChange}
+            style={{ fontSize: "3rem", fontWeight: "bold" }}
           />
         ) : (
-          <h1>{item.name}</h1>
+          <h1 style={{ margin: 0, fontSize: "3.5rem", fontWeight: "900", lineHeight: "1.1" }}>
+            {item.name}
+          </h1>
         )}
 
-        {/* OWNER */}
-        <div
-          style={{ color: colors?.palette?.darkVibrant }}
-          className="clickable"
-          onClick={() => navigate(-1)}
-        >
-          {item.ownerName}
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "1.1rem", fontWeight: "500" }}>
+          {isSong ? (
+            <>
+              <span
+                className="clickable"
+                style={{ color: colors?.palette?.lightVibrant || "#fff" }}
+                onClick={() => navigate(`/user/artist/${item?.artistId}`)}
+              >
+                {item.artist}
+              </span>
+              <span>•</span>
+              <span
+                className="clickable"
+                style={{ opacity: 0.8 }}
+                onClick={() => navigate(`/catalog/album/${item?.albumId}`)}
+              >
+                {item.albumName}
+              </span>
+            </>
+          ) : (
+            <span
+              style={{ color: colors?.palette?.lightVibrant || "#fff" }}
+              className="clickable"
+              onClick={() => navigate(-1)}
+            >
+              {item.ownerName}
+            </span>
+          )}
+
+          {/* PLAYLIST VISIBILITY */}
+          {type === "playlist" && (
+            <>
+              <span>•</span>
+              {editMode ? (
+                <select value={item.visibility} onChange={handleVisibilityChange} style={{ background: "transparent", color: "inherit", border: "1px solid #555", borderRadius: "4px" }}>
+                  <option value="public">Public</option>
+                  <option value="private">Private</option>
+                </select>
+              ) : (
+                <span style={{ opacity: 0.8, textTransform: "capitalize" }}>{item.visibility}</span>
+              )}
+            </>
+          )}
         </div>
-        {isStandard && (isAlbum || isSong) && (
-          <>
-            {/* Like dugme */}
-            <button className="glass-button" onClick={handleToggleLike}>
-              <Star fill={liked ? "currentColor" : "none"} strokeWidth={2} />
-            </button>
 
-            {/* Favorite dugme - dinamičko */}
-            <button className="glass-button" onClick={handleToggleFavorite}>
-              {favorited ? "Remove from Favourites" : "Add to Favourites"}
-            </button>
-          </>
-        )}
-        {isStandard && isPlaylist && (
-          <button className="glass-button" onClick={() => navigate(-1)}>
-            Add to library
+        {/* DUGMIĆI (Akcije) */}
+        <div style={{ display: "flex", alignItems: "center", gap: "16px", marginTop: "12px", flexWrap: "wrap", width: "100%" }}>
+          
+          <button 
+            className="glass-button" 
+            onClick={handlePlayListOfSongs}
+            style={{ borderRadius: "50%", padding: "14px", display: "flex", alignItems: "center", justifyContent: "center" }}
+            disabled={(isAlbum || isPlaylist) && songs.length === 0}
+          >
+            <Play fill="currentColor" size={24} />
           </button>
-        )}
 
-        {/* PLAYLIST VISIBILITY */}
-        {type === "playlist" && editMode ? (
-          <select value={item.visibility} onChange={handleVisibilityChange}>
-            <option value="public">public</option>
-            <option value="private">private</option>
-          </select>
-        ) : (
-          type === "playlist" && <div>{item.visibility}</div>
-        )}
+          {isStandard && (isAlbum || isSong) && (
+            <>
+              <button 
+                className="glass-button" 
+                onClick={handleToggleLike}
+                style={{ padding: "10px", display: "flex", alignItems: "center", justifyContent: "center" }}
+              >
+                <Star fill={liked ? "currentColor" : "none"} strokeWidth={2} size={20} />
+              </button>
 
-        <button className="glass-button" onClick={handlePlayListOfSongs}>
-          <Play />
-        </button>
+              <button className="glass-button" onClick={handleToggleFavorite} style={{ padding: "8px 16px" }}>
+                {favorited ? "Remove from Favourites" : "Add to Favourites"}
+              </button>
+            </>
+          )}
 
-        {type === "song" && (
-          <div className="clickable" onClick={() => navigate(-1)}>
-            {item.album}
-          </div>
-        )}
+          {isStandard && isPlaylist && (
+            <button className="glass-button" onClick={() => navigate(-1)} style={{ padding: "8px 16px" }}>
+              Add to library
+            </button>
+          )}
+
+          {/* UPEČATLJIV ADMIN PANEL */}
+          {isAdmin && (isAlbum || isPlaylist) && (
+            <div style={{
+              marginLeft: "auto", 
+              padding: "10px 20px",
+              backgroundColor: "rgba(255, 77, 77, 0.15)",
+              border: "2px solid #ff4d4d",
+              borderRadius: "12px",
+              display: "flex",
+              alignItems: "center",
+              gap: "15px",
+            }}>
+              <span style={{ color: "#ff4d4d", fontWeight: "900", fontSize: "1rem", letterSpacing: "1px" }}>
+                ADMIN PANEL:
+              </span>
+              <DeleteItem 
+                itemId={item.id}
+                deleteAction={isAlbum ? deleteAlbum : deletePlaylist}
+                onDeleted={() => navigate(-1)}
+                label={`DELETE ${type.toUpperCase()}`}
+                itemName={type}
+              />
+            </div>
+          )}
+
+        </div>
       </div>
     </div>
   );

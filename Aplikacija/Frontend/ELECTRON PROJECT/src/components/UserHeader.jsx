@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect, useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import useFriendStore from "../store/usefriendStore";
 import getImageUrl from "../utils/getImageUrl";
 import userAlternative from "../assets/userAlternative.jpg";
@@ -13,7 +13,11 @@ import {
 import useStore from "../store/store";
 import { sendUnfollow } from "../api/sendInfo/sendUnfollow";
 import { sendFollow } from "../api/sendInfo/sendFollow";
-import socket from "../socket/socket"; // Dodato za live update na stranici
+import socket from "../socket/socket"; 
+
+// PRILAGODI PUTANJE:
+import { banUser } from "../api/adminApi"; 
+import { BanUser } from "./AdminFunctions";
 
 export default function UserHeader({
   pfp,
@@ -30,24 +34,25 @@ export default function UserHeader({
   viewingUser,
   isFollowing,
 }) {
+  ("LOG ~ UserHeader ~ viewingUser:", viewingUser)
+  ("LOG ~ UserHeader ~ viewingUser:", viewingUser)
+  ("LOG ~ UserHeader ~ viewingUser:", viewingUser)
   const navigate = useNavigate();
 
   const fallbackPicture = userAlternative;
   const [picture, setPicture] = useState(pfp);
   const removeFriendRequest = useFriendStore((s) => s.removeFriendRequest);
 
-  // Lokalna stanja za live UI (Friendship)
   const [localFriendStatus, setLocalFriendStatus] = useState(friendStatus);
   const [localDidISendIt, setLocalDidISendIt] = useState(didISendIt);
-
-  // Lokalno stanje za follow da bi se UI menjao instantno
   const [localIsFollowing, setLocalIsFollowing] = useState(isFollowing);
+
+  const isAdmin = viewingUser === "administrator";
 
   useEffect(() => {
     setPicture(pfp);
   }, [pfp]);
 
-  // Sinkronizacija lokalnih stanja kada se props promene pri inicijalnom učitavanju
   useEffect(() => {
     setLocalIsFollowing(isFollowing);
   }, [isFollowing]);
@@ -57,43 +62,37 @@ export default function UserHeader({
     setLocalDidISendIt(didISendIt);
   }, [friendStatus, didISendIt]);
 
-  // LIVE SOCKET LISTENERS (Ažurira ekran ako DRUGI korisnik uradi nešto dok ga gledamo)
-// LIVE SOCKET LISTENERS
+  // LIVE SOCKET LISTENERS
   useEffect(() => {
-    console.log("🎧 UserHeader soketi aktivirani. Slušam dešavanja za usera:", userId);
+    ("🎧 UserHeader soketi aktivirani. Slušam dešavanja za usera:", userId);
 
-const handleNewRequest = (data) => {
-  // Ovo izvlači ID bez obzira da li je data.user broj ili {id: 12}
-  const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
-  
-  if (incomingId == userId) {
-    console.log("✅ [UserHeader] Menjam UI u pending");
-    setLocalFriendStatus("pending");
-    setLocalDidISendIt(false);
-  }
-};
+    const handleNewRequest = (data) => {
+      const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
+      if (incomingId == userId) {
+        ("✅ [UserHeader] Menjam UI u pending");
+        setLocalFriendStatus("pending");
+        setLocalDidISendIt(false);
+      }
+    };
 
-const handleAccepted = (data) => {
-  const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
-  
-  if (incomingId == userId) {
-    console.log("✅ [UserHeader] Menjam UI u accepted");
-    setLocalFriendStatus("accepted");
-  }
-};
+    const handleAccepted = (data) => {
+      const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
+      if (incomingId == userId) {
+        ("✅ [UserHeader] Menjam UI u accepted");
+        setLocalFriendStatus("accepted");
+      }
+    };
 
-const handleRemovedOrDeclined = (data) => {
-  console.log("📥 [UserHeader] Stigao socket: unfriend/removed/declined", data);
-  
-  // KLJUČNA PROMENA OVDE
-  const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
+    const handleRemovedOrDeclined = (data) => {
+      ("📥 [UserHeader] Stigao socket: unfriend/removed/declined", data);
+      const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
 
-  if (incomingId == userId) {
-    console.log("✅ [UserHeader] Vraćam UI na Add Friend");
-    setLocalFriendStatus(null);
-    setLocalDidISendIt(null);
-  }
-};
+      if (incomingId == userId) {
+        ("✅ [UserHeader] Vraćam UI na Add Friend");
+        setLocalFriendStatus(null);
+        setLocalDidISendIt(null);
+      }
+    };
 
     socket.on("new-friend-request", handleNewRequest);
     socket.on("friend-request-accepted", handleAccepted);
@@ -171,7 +170,6 @@ const handleRemovedOrDeclined = (data) => {
     }
   }
 
-  // Live indikator da li smo prijatelji (zeleni sjaj oko slike)
   const isFriend = localFriendStatus === "accepted";
 
   const handleFollowArtist = async (e) => {
@@ -191,7 +189,7 @@ const handleRemovedOrDeclined = (data) => {
         showedNumberOfFollowers--;
       }
     } catch (err) {
-      setLocalIsFollowing(previousFollowingState); // Rollback u slučaju greške
+      setLocalIsFollowing(previousFollowingState);
     }
   };
 
@@ -204,7 +202,6 @@ const handleRemovedOrDeclined = (data) => {
     try {
       const action = getAction(localFriendStatus, localDidISendIt);
 
-      // Optimističko UI osvežavanje čim TI klikneš (odmah menja dugme)
       if (action === "unfriend") {
         setLocalFriendStatus(null);
         removeFriendRequest(userId);
@@ -227,7 +224,6 @@ const handleRemovedOrDeclined = (data) => {
       }
     } catch (err) {
       console.error("Akcija nije uspela:", err);
-      // Vraćamo stanje na staro ako padne zahtev ka bazi
       setLocalFriendStatus(previousStatus);
       setLocalDidISendIt(previousDidISendIt);
     }
@@ -254,7 +250,7 @@ const handleRemovedOrDeclined = (data) => {
       if (!res.ok) {
         throw new Error(`Server error: ${res.status}`);
       }
-      console.log("Slika uspešno sačuvana na serveru!");
+      ("Slika uspešno sačuvana na serveru!");
     } catch (err) {
       console.error("Prava greška pri uploadu:", err);
       alert("Greška na serveru. Vraćam staru sliku.");
@@ -289,17 +285,16 @@ const handleRemovedOrDeclined = (data) => {
 
           {!isMine && (
             <>
-              {type === "standard" && (
+              {viewingUser === "standard" && type === "standard" && (
                 <button
                   className="glass-button follow-friend-button"
                   onClick={handleFriendAction}
                 >
-                  {/* Koristimo LOKALNA stanja za iscrtavanje dugmeta */}
                   {getFriendButtonText(localFriendStatus, localDidISendIt)}
                 </button>
               )}
 
-              {type === "artist" && viewingUser === "standard" && (
+              {viewingUser === "standard" && type === "artist" && (
                 <button
                   className="glass-button follow-friend-button"
                   onClick={handleFollowArtist}
@@ -315,6 +310,31 @@ const handleRemovedOrDeclined = (data) => {
           #{tag}
           {type === "artist" && <div>Followers: {showedNumberOfFollowers}</div>}
         </h3>
+
+        {/* UPEČATLJIV ADMIN PANEL */}
+        {!isMine && isAdmin && (
+          <div style={{ 
+            marginTop: "15px",
+            padding: "15px",
+            backgroundColor: "rgba(255, 77, 77, 0.15)",
+            border: "2px solid #ff4d4d",
+            borderRadius: "12px",
+            display: "inline-block", // Neće zauzeti ceo red
+            boxShadow: "0 0 15px rgba(255, 77, 77, 0.3)" // Crveni sjaj
+          }}>
+            <span style={{ 
+              color: "#ff4d4d", 
+              fontWeight: "900", 
+              fontSize: "1rem", 
+              display: "block", 
+              marginBottom: "10px", 
+              letterSpacing: "1px" 
+            }}>
+              🚨 ADMIN CONTROLS
+            </span>
+            <BanUser userId={userId} banAction={banUser} />
+          </div>
+        )}
 
         {isMine && !currentBio && !bioEditMod && (
           <button

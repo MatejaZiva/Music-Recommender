@@ -1,5 +1,4 @@
 import useStore from "../../store/store";
-import imageNull from "../../assets/prodigy-fat_of_the_land.jpg";
 import getImageUrl from "../../utils/getImageUrl";
 import testImage from "../../assets/depecheMode.png";
 import { useNavigate } from "react-router-dom";
@@ -14,9 +13,11 @@ export default function CoverContainer({ cover, className = "" }) {
   const imgSrc = getImageUrl(currentSong?.pictureLocation);
   const imgRef = useRef(null);
   const setSwatches = useStore((s) => s.setSwatches);
+const emptyImage =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Crect width='100%25' height='100%25' fill='%23d9d9d9'/%3E%3C/svg%3E";
 
   async function handleLoad() {
-    console.log("usao u handleLoad");
+    ("usao u handleLoad");
     if (!imgRef.current) return;
     
     // Čekamo da biblioteka završi posao
@@ -50,23 +51,21 @@ export default function CoverContainer({ cover, className = "" }) {
         }
       }
 
-      console.log("SADA je spremno za CSS:", cssPalette);
+      ("SADA je spremno za CSS:", cssPalette);
       setSwatches(cssPalette);
     }
   }
 
   return (
     <div className={`cover-container ${className}`}>
-      <img
-        ref={imgRef}
-        src={imgSrc || imageNull}
-        className="clickable"
-        onClick={() => {
-          navigate(`/catalog/album/${currentSong?.albumId}`);
-        }}
-        onLoad={handleLoad}
-        crossOrigin="anonymous"
-      />
-    </div>
+  {imgSrc && (
+    <img
+      ref={imgRef}
+      src={imgSrc}
+      onLoad={handleLoad}
+      crossOrigin="anonymous"
+    />
+  )}
+</div>
   );
 }

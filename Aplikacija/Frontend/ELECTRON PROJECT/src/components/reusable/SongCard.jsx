@@ -9,14 +9,31 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { postSongToPage } from "../../api/userApi";
 import { useNavigate } from "react-router-dom";
-export default function SongCard({ songList, song, index, editMode, onDelete }) {
+
+export default function SongCard({ 
+  songList, 
+  song, 
+  index, 
+  editMode, 
+  onDelete, 
+  // NOVI PROPSI:
+  voteStatus = null, 
+  disableNav = false, 
+  onCardClick 
+}) {
   const navigate = useNavigate();
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({ id: song?.id });
 
+  let borderColor = "transparent";
+  if (voteStatus === true) borderColor = "#4ade80"; // Svetlo zelena
+  if (voteStatus === false) borderColor = "#f87171"; // Svetlo crvena
+
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
+    border: `2px solid ${borderColor}`,
+    borderRadius: "8px"
   };
 
   const currentSong = useStore((s) => s.currentSong);
@@ -30,12 +47,9 @@ export default function SongCard({ songList, song, index, editMode, onDelete }) 
 
   const handlePlay = async (e) => {
     e.stopPropagation();
-    
-    // Proveravamo da li komponenta ima pristup celoj listi u kojoj se nalazi
     if (songList && songList.length > 0) {
       await useStore.getState().playFromList(songList, index);
     } else {
-      // Fallback ako je u pitanju pojedinačna pesma (npr. u Queue ili Search)
       await useStore.getState().playSong(song, index);
     }
   };
@@ -45,6 +59,13 @@ export default function SongCard({ songList, song, index, editMode, onDelete }) 
     onDelete?.(song?.id);
   };
 
+
+  const handleNav = (e, path) => {
+    e.stopPropagation(); 
+    if (disableNav) return;
+    navigate(path);
+  };
+
   return (
     <>
       <div 
@@ -52,22 +73,29 @@ export default function SongCard({ songList, song, index, editMode, onDelete }) 
         ref={setNodeRef} 
         style={style}
         onDoubleClick={handlePlay}
+        onClick={() => onCardClick?.(song)}
       >
-    
         <img
           src={imgSrc}
           alt={song?.name}
           onError={(e) => (e.currentTarget.src = songAlternative)}
           className="song-card-cover"
-          onClick={() => navigate(`/catalog/album/${song?.albumId}`)}
-          />
-      
+          onClick={(e) => handleNav(e, `/catalog/album/${song?.albumId}`)}
+        />
 
         <div className="song-info">
-          <div className={`song-name ${isActive ? "active" : ""}`} onClick={() => navigate(`/song/${song?.id}`)}>
+          <div 
+            className={`song-name ${isActive ? "active" : ""}`} 
+            onClick={(e) => handleNav(e, `/song/${song?.id}`)}
+          >
             {song?.name}
           </div>
-          <div className="song-artist" onClick={() => navigate(`/user/artist/${song?.artistId || song?.ownerId}`)}>{song?.artist || song?.ownerName || "Unknown Artist"} </div>
+          <div 
+            className="song-artist" 
+            onClick={(e) => handleNav(e, `/user/artist/${song?.artistId || song?.ownerId}`)}
+          >
+            {song?.artist || song?.ownerName || "Unknown Artist"} 
+          </div>
         </div>
 
         {/* MENU */}
@@ -82,7 +110,6 @@ export default function SongCard({ songList, song, index, editMode, onDelete }) 
           <Ellipsis />
         </div>
 
-        {/* DELETE + DRAG (EDIT MODE) */}
         {editMode && (
           <>
             <button className="glass-button danger" onClick={handleDelete}>
@@ -104,32 +131,16 @@ export default function SongCard({ songList, song, index, editMode, onDelete }) 
           open={open}
           onClose={() => setOpen(false)}
           items={[
-            {
-              label: "Add to playlist",
-              onClick: () => setShowPlaylistModal(true),
-            },
-            {
-              label: "Remove from playlist",
-              danger: true,
-              onClick: () => onDelete?.(song.id),
-            },
-            {
-              label: "Add to queue",
-              onClick: () => useStore.getState().addToQueue(song),
-            },
-            {
-              label: "Add to favourite songs",
-              onClick: () => postSongToPage?.(song.id),
-            },
+            { label: "Add to playlist", onClick: () => setShowPlaylistModal(true) },
+            { label: "Remove from playlist", danger: true, onClick: () => onDelete?.(song.id) },
+            { label: "Add to queue", onClick: () => useStore.getState().addToQueue(song) },
+            { label: "Add to favourite songs", onClick: () => postSongToPage?.(song.id) },
           ]}
         />
       </div>
 
       {showPlaylistModal && (
-        <AddSongToPlaylistModal
-          song={song}
-          onClose={() => setShowPlaylistModal(false)}
-        />
+        <AddSongToPlaylistModal song={song} onClose={() => setShowPlaylistModal(false)} />
       )}
     </>
   );

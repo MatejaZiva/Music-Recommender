@@ -1,4 +1,4 @@
-console.log("RENDER SEARCH RESULTS");
+("RENDER SEARCH RESULTS");
 import { useSearchParams } from "react-router-dom";
 import "../styles/index.css";
 import { useEffect, useState } from "react";
@@ -9,7 +9,6 @@ import CatalogCard from "./reusable/CatalogCard";
 import UserCard from "./reusable/UserCard";
 
 export default function SearchResults({ query, section }) {
-  // ISPRAVKA: Usklađeno sa standardUsers i artists koje mapiraš dole u JSX-u
   const [results, setResults] = useState({
     songs: [],
     albums: [],
@@ -22,7 +21,6 @@ export default function SearchResults({ query, section }) {
   const [errorFlags, setErrorFlags] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // ISPRAVKA: Dodati standardUsers i artists za loadMore logiku
   const [hasMore, setHasMore] = useState({
     songs: true,
     albums: true,
@@ -32,7 +30,7 @@ export default function SearchResults({ query, section }) {
   });
 
   const navigate = useNavigate();
-  const LOAD_LIMIT = 2; // Broj dodatnih rezultata kada se klikne "Show More"
+  const LOAD_LIMIT = 2; 
 
   const isTagSearch = query ? query.includes("#") : false;
 
@@ -48,17 +46,17 @@ export default function SearchResults({ query, section }) {
       lastItem.popularity,
     )}/${lastItem.id}?name=${encodeURIComponent(query)}`;
 
-    console.log("LOAD MORE URL:", url);
+    ("LOAD MORE URL:", url);
 
     const res = await apiFetch(url);
     const text = await res.text();
-    console.log("RAW RESPONSE:", text);
+    ("RAW RESPONSE:", text);
 
     let data = null;
     try {
       data = JSON.parse(text);
     } catch (e) {
-      console.log("JSON PARSE FAILED:", text);
+      ("JSON PARSE FAILED:", text);
       return;
     }
 

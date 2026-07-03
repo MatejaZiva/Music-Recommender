@@ -11,12 +11,12 @@ export const loginUser = async (data) =>
             credentials: "include"
         }
     );
-        console.log("RESPONSE RECEIVED");
+        ("RESPONSE RECEIVED");
         
         const json = await response.json();
-        console.log(json, "response");
+        (json, "response");
         
-        console.log("LOGIN DONE cookie:", document.cookie);
+        ("LOGIN DONE cookie:", document.cookie);
     return {
         status: response.status,
         data: json
