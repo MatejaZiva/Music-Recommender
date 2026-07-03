@@ -4,34 +4,21 @@ import { useEffect } from "react";
 import useStore from "../../store/store";
 import "../../styles/index.css";
 import { useNavigate } from "react-router-dom";
-import Login from "../../pages/LoginPage";
-import LiquidGlass from "@nkzw/liquid-glass";
-import IconButton from "../IconButton";
-// import home from '../../assets/icons/sidebar/home.svg'
-// import { ReactComponent as HomeIcon } from "../../assets/icons/sidebar/home.svg";
-import { Home, House } from "lucide-react";
-import { LogOut } from "lucide-react";
-import { DiscAlbum } from "lucide-react";
-import { ListMusic } from "lucide-react";
-import { Upload } from "lucide-react";
-import { UsersRound } from "lucide-react";
-import { UserRound } from "lucide-react";
-import LiquidGlassButton from "../LiquidGlassButton";
-import { div } from "three/src/nodes/math/OperatorNode.js";
-import { TestTube, Disc, Music } from "lucide-react";
+import { Home, LogOut, DiscAlbum, ListMusic, Upload, UsersRound, TestTube, Music } from "lucide-react";
 
 export default function Sidebar() {
   const navigate = useNavigate();
   const user = useStore((s) => s.user);
   const logout = useStore((state) => state.logout);
   const currentRoute = useStore((s) => s.currentRoute);
+
   return (
     <div className="glass-sidebar">
       <div className="sidebar-buttons">
         
         <button
           className="glass-button"
-          onClick={() => navigate(`/user/${user.typeOfUser}/${user.id}`)}
+          onClick={() => navigate(`/user/${user?.typeOfUser}/${user?.id}`)}
           title="My Profile"
         >
           <Home />
@@ -40,11 +27,11 @@ export default function Sidebar() {
         {user?.typeOfUser === "standard" && (
           <button
             className="glass-button"
-            onClick={() => navigate("/friends")}
+            onClick={() => navigate("/catalog/liked-songs")}
             title="Liked Songs"
           >
             <Music
-              className={`${currentRoute === "/friends" ? "active-icon" : ""}`}
+              className={currentRoute === "/catalog/liked-songs" ? "active-icon" : ""}
             />
           </button>
         )}
@@ -56,18 +43,18 @@ export default function Sidebar() {
             title="My Playlists"
           >
             <ListMusic
-              className={`${currentRoute === "/playlists" ? "active-icon" : ""}`}
+              className={currentRoute === "/playlists" ? "active-icon" : ""}
             />
           </button>
         )}
         {user?.typeOfUser === "standard" && (
           <button
             className="glass-button"
-            onClick={() => navigate("/albums")}
+            onClick={() => navigate("/liked-albums")}
             title="Liked Albums"
           >
             <DiscAlbum
-              className={`${currentRoute === "/albums" ? "active-icon" : ""}`}
+              className={currentRoute === "/albums" ? "active-icon" : ""}
             />
           </button>
         )}
@@ -79,7 +66,7 @@ export default function Sidebar() {
             title="Upload Album"
           >
             <Upload
-              className={`${currentRoute === "/upload" ? "active-icon" : ""}`}
+              className={currentRoute === "/upload" ? "active-icon" : ""}
             />
           </button>
         )}
@@ -91,7 +78,7 @@ export default function Sidebar() {
             title="Friends"
           >
             <UsersRound
-              className={`${currentRoute === "/friends" ? "active-icon" : ""}`}
+              className={currentRoute === "/friends" ? "active-icon" : ""}
             />
           </button>
         )}
@@ -102,16 +89,6 @@ export default function Sidebar() {
           <TestTube />
         </button>
 
-
-        {/* <button
-          className="glass-button"
-          onClick={() => navigate("/player")}
-          title="Home"
-        >
-          <Home
-            className={`${currentRoute === "/player" ? "active-icon" : ""}`}
-          />
-        </button> */}
         <button
           className="glass-button"
           onClick={async () => {
@@ -120,7 +97,7 @@ export default function Sidebar() {
           }}
           title="Log Out"
         >
-          <LogOut className={`${currentRoute === "/" ? "active-icon" : ""}`} />
+          <LogOut className={currentRoute === "/" ? "active-icon" : ""} />
         </button>
       </div>
     </div>

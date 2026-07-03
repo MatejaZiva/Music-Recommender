@@ -13,6 +13,17 @@ class AudioService {
         this.onEnded();
       }
     });
+    this.audio.addEventListener("error", () => {
+      console.log("Audio error!");
+      console.log(this.audio.error);
+    });
+    this.onExpiredUrl = null;
+
+this.audio.addEventListener("error", async () => {
+  if (this.onExpiredUrl) {
+    await this.onExpiredUrl();
+  }
+});
   }
 
   async load(song) {

@@ -15,7 +15,7 @@ export default function Queue() {
       <div className="songs-list">
         {queue.map((song, index) => (
           // DODATO: key je sada kombinacija ID-ja i pozicije (npr. "64-0", "64-1")
-          <div key={`${song?.id}-${index}`} onDoubleClick={() => playSong(song, index)}>
+          <div className="flex-row-center" key={`${song?.id}-${index}`} onDoubleClick={() => playSong(song, index)}>
             
             <SongCard
               song={song}
@@ -24,7 +24,7 @@ export default function Queue() {
             />
 
             <button
-              className="right glass-button"
+              className="glass-button" style={{ height: "80px", width: "30px", fontSize: "20px", padding: "0px" }}
               onClick={(e) => {
                 e.stopPropagation();
                 // DODATO: Sada prosleđujemo INDEX (poziciju), a ne ID

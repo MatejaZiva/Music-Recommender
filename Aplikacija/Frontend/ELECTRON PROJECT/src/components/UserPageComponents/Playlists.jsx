@@ -5,32 +5,36 @@ export default function Playlists({ playlists = [] }) {
   const publicPlaylists = playlists.filter((p) => p.visibility === "public");
 
   return (
-     <div style={{ display: "flex", flexDirection: "column", gap: "40px" }}>
-       {friendPlaylists.length === 0 && publicPlaylists.length === 0 && privatePlaylists.length === 0 && (
-         <p className="section-title" style={{ fontSize: 20 }}>
-           No playlists to display.
-         </p>
-       )}
-       <div>
-         <p className="green-text-glow section-title" style={{ fontSize: 20 }}>
-           Friend Playlists
-         </p>
-         <div className="playlist-list">
-           {friendPlaylists.map((playlist) => (
-             <CatalogCard key={playlist.id} item={playlist} type="playlist" />
-           ))}
-         </div>
-       </div>
-       <div>
-         <p className="blue-text-glow section-title" style={{ fontSize: 20 }}>
-           Public Playlists
-         </p>
-         <div className="playlist-list">
-           {publicPlaylists.map((playlist) => (
-             <CatalogCard key={playlist.id} item={playlist} type="playlist" />
-           ))}
-         </div>
-       </div>
-     </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: "40px" }}>
+      {friendPlaylists.length === 0 && publicPlaylists.length === 0 && (
+        <p className="section-title" style={{ fontSize: 20 }}>
+          No playlists to display.
+        </p>
+      )}
+      {friendPlaylists.length !== 0 && (
+        <div>
+          <p className="green-text-glow section-title" style={{ fontSize: 20 }}>
+            Friend Playlists
+          </p>
+          <div className="playlist-list">
+            {friendPlaylists.map((playlist) => (
+              <CatalogCard key={playlist.id} item={playlist} type="playlist" />
+            ))}
+          </div>
+        </div>
+      )}
+      {publicPlaylists.length !== 0 && (
+        <div>
+          <p className="blue-text-glow section-title" style={{ fontSize: 20 }}>
+            Public Playlists
+          </p>
+          <div className="playlist-list">
+            {publicPlaylists.map((playlist) => (
+              <CatalogCard key={playlist.id} item={playlist} type="playlist" />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

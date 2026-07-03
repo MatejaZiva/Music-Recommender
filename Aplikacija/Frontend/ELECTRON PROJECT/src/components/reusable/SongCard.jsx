@@ -64,10 +64,10 @@ export default function SongCard({ songList, song, index, editMode, onDelete }) 
       
 
         <div className="song-info">
-          <div className={`song-name ${isActive ? "active" : ""}`}>
+          <div className={`song-name ${isActive ? "active" : ""}`} onClick={() => navigate(`/song/${song?.id}`)}>
             {song?.name}
           </div>
-          <div className="song-artist">{song?.artist || song?.ownerName || "Unknown Artist"}</div>
+          <div className="song-artist" onClick={() => navigate(`/user/artist/${song?.artistId || song?.ownerId}`)}>{song?.artist || song?.ownerName || "Unknown Artist"} </div>
         </div>
 
         {/* MENU */}

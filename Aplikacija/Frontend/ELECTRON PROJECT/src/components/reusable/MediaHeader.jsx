@@ -10,7 +10,15 @@ import { likeAlbum, unlikeAlbum } from "../../api/albumApi";
 import { useEffect } from "react";
 import getImageUrl from "../../utils/getImageUrl";
 import { Play, Star } from "lucide-react";
-import { postAlbumToPage } from "../../api/userApi";
+import {
+  likeSong,
+  postAlbumToPage,
+  postSongToPage,
+  removeAlbumFromPage,
+  removeSongFromPage,
+  unlikeSong,
+} from "../../api/userApi";
+
 export default function MediaHeader({
   item,
   type,
@@ -19,20 +27,47 @@ export default function MediaHeader({
   setCoverFile,
   isStandard,
   isLiked,
+  isFavorited,
 }) {
-  console.log("🚀 ~ MediaHeader ~ isStandard:", isStandard);
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const [colors, setColors] = useState(null);
   const [liked, setLiked] = useState(isLiked);
   const imgRef = useRef(null);
-
+  const [favorited, setFavorited] = useState(isFavorited);
   const isAlbum = type === "album";
   const isPlaylist = type === "playlist";
+  const isSong = type === "song";
 
   useEffect(() => {
     setLiked(isLiked);
   }, [isLiked]);
+
+  useEffect(() => {
+    setFavorited(isFavorited);
+  }, [isFavorited]);
+
+  const handleToggleFavorite = async () => {
+    const previous = favorited;
+    setFavorited(!previous); // Optimistički UI
+
+    try {
+      if (previous) {
+        // OVO MORAŠ DA IMPLEMENTIRAŠ u userApi:
+        if (type === "album") await removeAlbumFromPage(item.id);
+        if (type === "song") removeSongFromPage(item.id);
+        console.log("Removing from favorites...");
+      } else {
+        // Tvoji postojeći pozivi
+        if (isAlbum) await postAlbumToPage?.(item.id);
+        if (isSong) await postSongToPage?.(item.id);
+        console.log("Adding to favorites...");
+      }
+    } catch (err) {
+      console.error(err);
+      setFavorited(previous); // Vraća na staro ako pukne API
+    }
+  };
 
   async function handleLoad() {
     console.log("usao u handleLoad");
@@ -41,8 +76,6 @@ export default function MediaHeader({
     // Čekamo da Vibrant završi posao
     const thiefColors = await getColorSync(imgRef.current);
     const thiefPalette = await getPaletteSync(imgRef.current, 6);
-    console.log("🚀 ~ MediaHeader ~ thiefColors:", thiefColors);
-    console.log("🚀 ~ MediaHeader ~ thiefPalette:", thiefPalette);
     const colors = await getCoverColors(imgRef.current);
     if (colors) {
       console.log("Cela paleta:", colors.palette);
@@ -51,7 +84,6 @@ export default function MediaHeader({
       // Sada u colors.palette imaš colors.palette.darkVibrant, colors.palette.muted itd.
     }
   }
-  console.log("🚀 ~ MediaHeader ~ colors:", colors);
 
   if (!item) return null;
 
@@ -85,27 +117,28 @@ export default function MediaHeader({
     }));
   };
 
-
-
-  const handleLikeAlbum = async () => {
-    if (!isAlbum) return;
-
+  const handleToggleLike = async () => {
     const previous = liked;
-    setLiked(!previous);
+    setLiked(!previous); // Optimistički UI
 
     try {
-      let res;
-
       if (previous) {
-        res = await unlikeAlbum(item.id);
+        // Unlike logika
+        if (isAlbum) await unlikeAlbum(item.id);
+        console.log("LOG ~ handleToggleLike ~ id:", item.id)
+        if (isSong) await unlikeSong(item.id);
+        console.log("LOG ~ handleToggleLike ~ id:", item.id)
       } else {
-        res = await likeAlbum(item.id);
+        // Like logika
+        if (isAlbum) await likeAlbum(item.id);
+        console.log("LOG ~ handleToggleLike ~ id:", item.id)
+        if (isSong) await likeSong(item.id);
+        console.log("LOG ~ handleToggleLike ~ id:", item.id)
       }
-
-      console.log("status:", res.status);
+      console.log("Like/Unlike action successful");
     } catch (err) {
-      console.error(err);
-      setLiked(previous);
+      console.error("Greška pri lajkovanju:", err);
+      setLiked(previous); // Vraća na staro ako pukne API
     }
   };
 
@@ -157,6 +190,25 @@ export default function MediaHeader({
         </div>
       )}
 
+      {isSong && (
+        <>
+          <div
+            className="clickable"
+            style={{ color: colors?.palette?.darkVibrant }}
+            onClick={() => navigate(`/user/artist/${item?.artistId}`)} // ili kako već vodiš na artista
+          >
+            {item.artist}
+          </div>
+
+          <div
+            className="clickable"
+            onClick={() => navigate(`/catalog/album/${item?.albumId}`)} // ili odgovarajuća ruta
+          >
+            {item.albumName}
+          </div>
+        </>
+      )}
+
       {editMode && (
         <div
           style={{ color: colors?.palette?.darkVibrant }}
@@ -176,9 +228,7 @@ export default function MediaHeader({
             onChange={handleNameChange}
           />
         ) : (
-          <h1 className="clickable" onClick={() => navigate(-1)}>
-            {item.name}
-          </h1>
+          <h1>{item.name}</h1>
         )}
 
         {/* OWNER */}
@@ -189,13 +239,16 @@ export default function MediaHeader({
         >
           {item.ownerName}
         </div>
-        {isAlbum && isStandard && (
+        {isStandard && (isAlbum || isSong) && (
           <>
-            <button className="glass-button" onClick={handleLikeAlbum}>
+            {/* Like dugme */}
+            <button className="glass-button" onClick={handleToggleLike}>
               <Star fill={liked ? "currentColor" : "none"} strokeWidth={2} />
             </button>
-            <button className="glass-button" onClick={() => postAlbumToPage?.(item.id)}>
-              Add to Favourites
+
+            {/* Favorite dugme - dinamičko */}
+            <button className="glass-button" onClick={handleToggleFavorite}>
+              {favorited ? "Remove from Favourites" : "Add to Favourites"}
             </button>
           </>
         )}

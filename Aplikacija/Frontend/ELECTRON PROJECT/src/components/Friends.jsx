@@ -20,16 +20,26 @@ export default function Friends({ user_id }) {
       .catch(console.error);
   }, [user_id, setFriends]);
 
+  const updatedFriends = friends.map((friend) => ({
+    ...friend,
+    typeOfUser: "standard",
+  }));
+
   return (
-    <div className="flex-row-center p-10">
-      {friends.map((user) => (
-        <div style={{ margin: "10px" }}>
-        <UserCard
-          key={user.id}
-          user={user}
-          />
-        </div>
-      ))}
+    <div className="flex-col">
+      <p
+        className="section-title green-text-glow"
+        style={{ fontSize: "34px", marginLeft: "10px" }}
+      >
+        MY FRIENDS
+      </p>
+      <div className="flex-row-center ">
+        {updatedFriends.map((user) => (
+          <div style={{ marginRight: "10px", marginLeft: "10px"}}>
+            <UserCard key={user.id} user={user} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,81 +1,46 @@
 import socket from "../socket/socket";
-import useStore from "../store/store";
-
+import useFriendStore from "../store/usefriendStore";
 
 //***FRIENDS***
 function handleNewFriendRequest(data) {
   const user = data?.user;
   if (!user) return;
-
-  const store = useStore.getState();
-
-  const current = store.friendRequests;
-
-  const exists = current.some(r => r.id === user.id);
-  if (exists) return;
-
-  store.setFriendRequests([user, ...current]);
+  useFriendStore.getState().onNewFriendRequest(user);
 }
 
 function handleFriendRequestAccepted(data) {
   console.log("friend-request-accepted:", data);
-
-  useStore.getState().setFriends([
-    ...useStore.getState().friends,
-    data.user,
-  ]);
-
-  useStore.getState().setFriendRequests(
-    useStore.getState().friendRequests.filter(
-      (r) => r.id !== data.user.id
-    )
-  );
+  const user = data?.user;
+  if (!user) return;
+  useFriendStore.getState().onFriendAccepted(user);
 }
 
 function handleUnfriend(data) {
   console.log("unfriend:", data);
-
-  useStore.getState().setFriends(
-    useStore.getState().friends.filter(
-      (f) => f.id !== data.user.id
-    )
-  );
-
-  useStore.getState().setSentRequests(
-    useStore.getState().sentRequests.filter(
-      (r) => r.id !== data.user.id
-    )
-  );
+  const user = data?.user;
+  if (!user) return;
+  useFriendStore.getState().onUnfriend(user);
 }
 
 function handleFriendRequestDeclined(data) {
   console.log("friend-request-declined:", data);
-
-  useStore.getState().setSentRequests(
-    useStore.getState().sentRequests.filter(
-      (r) => r.id !== data.user.id
-    )
-  );
+  const user = data?.user;
+  if (!user) return;
+  useFriendStore.getState().onRequestDeclined(user);
 }
 
 function handleFriendRequestRemoved(data) {
   console.log("friend-request-removed:", data);
-
-  useStore.getState().setFriendRequests(
-    useStore.getState().friendRequests.filter(
-      (r) => r.id !== data.user.id
-    )
-  );
+  const user = data?.user;
+  if (!user) return;
+  useFriendStore.getState().removeFriendRequest(user.id);
 }
 
 export function registerSocketListeners() {
-    //***FRIENDS***
-  socket.off("new-friend-request", handleNewFriendRequest);
-  socket.off("friend-request-accepted", handleFriendRequestAccepted);
-  socket.off("unfriend", handleUnfriend);
-  socket.off("friend-request-declined", handleFriendRequestDeclined);
-  socket.off("friend-request-removed", handleFriendRequestRemoved);
+  // Prvo obrišemo stare da izbegnemo dupliranje ako se funkcija pozove više puta
+  unregisterSocketListeners();
 
+  //***FRIENDS***
   socket.on("new-friend-request", handleNewFriendRequest);
   socket.on("friend-request-accepted", handleFriendRequestAccepted);
   socket.on("unfriend", handleUnfriend);

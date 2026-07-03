@@ -34,7 +34,7 @@ export default function Favourites({ listOfSongs = [], listOfAlbums = [] }) {
       <div className="section-title">Favourite Songs</div>
       <div className="grid songs-grid">
         {songs.map((song, i) => (
-          <div className="card" key={song?.id ?? i}>
+          <div className="card clickable" key={song?.id ?? i}   onClick={() => navigate(`/song/${song.id}`)}>
             {renderItem(song, "placeholder", "media")}
           </div>
         ))}

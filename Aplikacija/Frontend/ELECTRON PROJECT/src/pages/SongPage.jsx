@@ -1,58 +1,78 @@
-import { createRoot } from 'react-dom/client';
-import  SongLyrics  from "../components/song/SongLyrics"
-import   SongComments  from "../components/song/SongComments"
-import  SongHeader  from "../components/song/SongHeader"
-import { useNavigate } from "react-router-dom";
+import { createRoot } from "react-dom/client";
+import SongLyrics from "../components/song/SongLyrics";
+import SongComments from "../components/song/SongComments";
+import SongHeader from "../components/song/SongHeader";
+import { useNavigate, useParams } from "react-router-dom";
 import "../styles/index.css";
 import albumCover from "../a_mockery/In Utero - Cover.png";
 import icon1 from "../a_mockery/user/User1 - Icon.png";
 import icon2 from "../a_mockery/user/User2 - Icon.png";
+import MediaHeader from "../components/reusable/MediaHeader";
+import { getSongCard } from "../api/songApi";
+import { useEffect, useState } from "react";
+import useStore from "../store/store";
+import { Heart } from "lucide-react";
 
 const SongPage = () => {
-    const navigate = useNavigate();
-        const song = {
-            name: "All apologies",
-            id: 1,
-            artist: "Nirvana",
-            artistId: 1,
-            albumName: "In Utero",
-            albumId: 1,
-            albumCover: albumCover,
-            views: 0
-            
-        };
+  const { songId } = useParams();
+  const navigate = useNavigate();
+  const [data, setData] = useState(null);
+  const user = useStore((s) => s.user);
 
-        const lyrics = "What else should I be?\nAll apologies\nWhat else could I say?\nEveryone is gay\nWhat else could I write?\nI don't have the right\nWhat else should I be?\nAll apologies\n\nIn the sun, in the sun I feel as one\nIn the sun, in the sun\nMarried, buried\n\nI wish I was like you\nEasily amused\nFind my nest of salt\nEverything is my fault\nI'll take all the blame\nAqua seafoam shame\nSunburn, freezer burn\nChoking on the ashes of her enemy\nIn the sun, in the sun I feel as one\nIn the sun, in the sun\nMarried, buried\nYeah, yeah, yeah, yeah";
+  const isStandard = user?.typeOfUser === "standard";
 
-        const comments = [
-            {
-                id: 1,
-                icon: icon1,
-                text: "ok song",
-                user: {
-                    id: 1,
-                    name: "John"
-                }
-            },
-            {
-                id: 2,
-                icon: icon2,
-                text: "great song!",
-                user: {
-                    id: 2,
-                    name: "Jane Doe"
-                },
-                likes: 0,
-            }
-        ];
+  useEffect(() => {
+    const load = async () => {
+      let data = await getSongCard(songId); //pogledaj ovo idk
+      console.log("🚀 ~ load ~ data:", data);
+      console.log("timestamp", data?.comments?.timeStamp);
+      const res = data.songCard;
+      const song = {
+        //za pesmu header
+        //za pesmu
+        id: res.id,
+        name: res.songName,
+        albumId: res.albumId,
+        albumName: res.albumName,
+        artist: res.name,
+        artistId: res.ownerId,
+        pictureLocation: res.pictureLocation,
+        songFavorited: res.songFavorited,
+        songLiked: res.songLiked,
+      };
 
-    return (
-  <>
-  <SongHeader song={song}/>
-  <SongLyrics lyrics={lyrics}/>
-  <SongComments comments={comments}/>
-  </>
-  )
-}
+      setData({
+        song,
+        lyrics: res?.lyrics,
+        comments: data?.comments,
+        timeStamp: res?.timeStamp,
+      });
+    };
+    load();
+  }, [songId]);
+
+  console.log("🚀 ~ SongPage ~ data:", data);
+
+  return (
+    <>
+      <MediaHeader
+        item={data?.song}
+        type="song"
+        editMode={false}
+        isStandard={isStandard}
+        isLiked={data?.song?.songLiked}
+        isFavorited={data?.song?.songFavorited}
+      />
+      <SongLyrics lyrics={data?.lyrics} />
+      <SongComments
+        key={songId}
+        comments={data?.comments}
+        songId={data?.song?.id}
+        timeStamp={data?.timeStamp}
+      />
+      {/* <VotingSection/> */}
+    </>
+  );
+};
 
 export default SongPage;

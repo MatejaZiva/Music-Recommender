@@ -39,6 +39,9 @@ export default function UserCard({ user }) {
   const handleClick = async () => {
     try {
       navigate(`/user/${user.typeOfUser}/${user.id}`); 
+      console.log("🚀 ~ handleClick ~ id:", user.id)
+      console.log("🚀 ~ handleClick ~ typeOfUser:", user.typeOfUser)
+      console.log("🚀 ~ handleClick ~ user:", user)
     } catch (err) {
       console.error(err);
     }
@@ -54,10 +57,7 @@ export default function UserCard({ user }) {
         />
       </div>
       
-      <button className="glass-button" onClick={handleFriendAction}>
-        {/* Ispravljeni tekstovi */}
-        {isFriend ? "Unfriend" : hasSentRequest ? "Cancel Request" : "Add friend"}
-      </button>
+
 
       <div className="user-name-small">{user.name}</div>
     </div>

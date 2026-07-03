@@ -1,19 +1,16 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { DndContext, closestCorners } from "@dnd-kit/core";
-import {
-  restrictToVerticalAxis,
-  restrictToParentElement,
-} from "@dnd-kit/modifiers";
+import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
 import { arrayMove } from "@dnd-kit/sortable";
+import { Pencil } from "lucide-react";
 
 import MediaHeader from "../components/reusable/MediaHeader";
 import SongList from "../components/SongList";
 import useStore from "../store/store";
-import { Pencil } from "lucide-react";
-import temporararyAlbumCover from "../assets/prodigy-fat_of_the_land.jpg";
 import { fetchAlbumDetails } from "../api/fetchInfo/fetchAlbumDetails";
 import { fetchPlaylistDetails } from "../api/fetchInfo/fetchPlaylistDetails";
+import { getAllLikedSongs } from "../api/userApi";
 import { sendUpdatePlaylistCover } from "../api/sendInfo/playlist/sendUpdatePlaylistCover";
 import { sendUpdatePlaylistHeader } from "../api/sendInfo/playlist/sendUpdatePlaylistHeader";
 import { sendUpdatePlaylistOrder } from "../api/sendInfo/playlist/sendUpdatePlaylistOrder";
@@ -21,243 +18,124 @@ import { sendRemoveSongInPlaylist } from "../api/sendInfo/playlist/sendRemoveSon
 import { sendcopyPlaylist } from "../api/sendInfo/playlist/sendCopyPlaylist";
 import { sendDeletePlaylist } from "../api/sendInfo/playlist/sendDeletePlaylist";
 
-const CatalogPage = ({ owner_id }) => {
+const CatalogPage = () => {
   const { type, id, ownerId } = useParams();
   const user = useStore((s) => s.user);
 
-  // UI state (ONLY what user sees / manipulates)
+  // UI state
   const [uiSongs, setUiSongs] = useState([]);
-
-  // BASE STATE (true original backend order)
-  const [baseOrder, setBaseOrder] = useState([]);
-
   const [data, setData] = useState({ header: null, songs: [] });
-
   const [editMode, setEditMode] = useState(false);
-
   const [deletedSongs, setDeletedSongs] = useState([]);
   const [coverFile, setCoverFile] = useState(null);
   const [headerDraft, setHeaderDraft] = useState(null);
 
-  const isEditable = type === "playlist" && user?.id == ownerId;
+  const isPlaylist = type === "playlist";
+  const isAlbum = type === "album";
+  const isLikedSongs = type === "liked-songs";
+  const isEditable = isPlaylist && user?.id == ownerId;
+  const isStandard = user?.typeOfUser === "standard";
 
   // LOAD
   useEffect(() => {
     const load = async () => {
-      if (type === "playlist") {
-        let res = await fetchPlaylistDetails(id, ownerId); //pogledaj ovo idk
-
-        const data = {
-          header: res.header,
-          songs: res.songs.map((song) => ({
-            id: song.id,
-            name: song.songName,
-            artist: song.ownerName,
-            pictureLocation: song.pictureLocation,
-          })),
-        };
-
-        setData(data);
-
-        setUiSongs(data.songs);
-
-        // 🔥 baseOrder = original immutable order
-        setBaseOrder(data.songs.map((s) => s.id));
-      }
-      if (type === "album") {
-        let res = await fetchAlbumDetails(id);
-
-        const data = {
-          albumInfo: res.albumInfo,
-          songs: res.songs.map((song) => ({
-            id: song.id,
-            name: song.name,
-            artist: res.albumInfo.ownerName, //!! ovo obavezno promeni
-            pictureLocation: res.albumInfo.pictureLocation, //!! ovo obavezno
-          })),
-        };
-        
-        setData(data);
+      try {
+        if (isPlaylist) {
+          const res = await fetchPlaylistDetails(id, ownerId);
+          const mapped = {
+            header: res.header,
+            songs: res.songs.map((s) => ({ id: s.id, name: s.songName, artist: s.ownerName, pictureLocation: s.pictureLocation })),
+          };
+          setData(mapped);
+          setUiSongs(mapped.songs);
+        } 
+        else if (isAlbum) {
+          const res = await fetchAlbumDetails(id);
+          const mapped = {
+            albumInfo: res.albumInfo,
+            songs: res.songs.map((s) => ({ id: s.id, name: s.name, artist: res.albumInfo.ownerName, pictureLocation: res.albumInfo.pictureLocation })),
+          };
+          setData(mapped);
+          setUiSongs(mapped.songs);
+        }
+        else if (isLikedSongs) {
+          const songs = await getAllLikedSongs();
+          const songsArray = songs ? Object.values(songs) : []; // Osiguranje da ne pukne ako nema podataka
+          const mapped = {
+            header: { name: "Liked Songs", ownerName: user?.username || "You" },
+            songs: songsArray.map((s) => ({ id: s.id, name: s.name, artist: s.artist, pictureLocation: s.pictureLocation })),
+          };
+          setData(mapped);
+          setUiSongs(mapped.songs);
+        }
+      } catch (error) {
+        console.error("Greška pri učitavanju podataka (možda API nije vratio JSON):", error);
       }
     };
-    
     load();
-  }, [type, id]);
-  
-  const handleCopyPlaylist = async () => {
-    sendcopyPlaylist(id, user.id);
-  };
+  }, [type, id, ownerId, isLikedSongs, user]);
 
-  const handleDeletePlaylist = async () => {
-    sendDeletePlaylist(id);
-  };
-
-  const myPlaylist = type === "playlist" && user?.id === data.header?.ownerId;
-  console.log("yogurt", myPlaylist);
-  // ENTER EDIT MODE
-  const toggleEdit = () => {
-    setEditMode((prev) => {
-      const next = !prev;
-
-      if (!next) {
-        setDeletedSongs([]);
-        setCoverFile(null);
-      } else {
-        setHeaderDraft(structuredClone(data.header));
-      }
-
-      return next;
-    });
-  };
-
-  // DRAG (ONLY UI, NO DELETE AWARENESS)
+  // HANDLERS
   const handleDragEnd = ({ active, over }) => {
     if (!over || active.id === over.id) return;
-
-    setUiSongs((prev) => {
-      const oldIndex = prev.findIndex((s) => s.id === active.id);
-      const newIndex = prev.findIndex((s) => s.id === over.id);
-      return arrayMove(prev, oldIndex, newIndex);
-    });
+    setUiSongs((prev) => arrayMove(prev, prev.findIndex((s) => s.id === active.id), prev.findIndex((s) => s.id === over.id)));
   };
 
-  // DELETE (ONLY ID TRACKING + UI REMOVE)
   const handleDeleteSong = (songId) => {
     setDeletedSongs((prev) => [...prev, songId]);
-
     setUiSongs((prev) => prev.filter((s) => s.id !== songId));
   };
 
-  const isAlbum = type === "album";
-  const isPlaylist = type === "playlist";
-  const isArtist = user?.typeOfUser === "artist";
-  const isStandard = user?.typeOfUser === "standard";
-  console.log("🚀 ~ CatalogPage ~ isStandard:", isStandard);
-  console.log("🚀 ~ CatalogPage ~ isArtist:", isArtist);
-  // SAVE
+  const toggleEdit = () => {
+    setEditMode(!editMode);
+    if (!editMode) setHeaderDraft(structuredClone(data.header));
+  };
+
   const handleSave = async () => {
-    try {
-      console.log("🔥 SAVE START");
-
-      // HEADER
-      if (headerDraft) {
-        try {
-          await sendUpdatePlaylistHeader(
-            id,
-            headerDraft.name,
-            headerDraft.visibility,
-          );
-        } catch (e) {
-          console.error("HEADER FAILED BUT CONTINUING", e);
-        }
-      }
-      // COVER
-      if (coverFile) {
-        await sendUpdatePlaylistCover(id, coverFile);
-      }
-
-      // 🔴 DELETE (ID ONLY)
-      for (const songId of deletedSongs) {
-        await sendRemoveSongInPlaylist(id, songId);
-      }
-
-      // 🟢 ORDER (BASED ONLY ON UI STATE)
-      const finalOrder = uiSongs
-        .filter((s) => !deletedSongs.includes(s.id))
-        .map((s, index) => ({
-          songid: s.id,
-          ordersong: index,
-        }));
-
+    if (isPlaylist) {
+      if (headerDraft) await sendUpdatePlaylistHeader(id, headerDraft.name, headerDraft.visibility);
+      if (coverFile) await sendUpdatePlaylistCover(id, coverFile);
+      if (deletedSongs.length > 0) await sendRemoveSongInPlaylist(id, deletedSongs);
+      
+      const finalOrder = uiSongs.filter((s) => !deletedSongs.includes(s.id)).map((s, index) => ({ songid: s.id, ordersong: index }));
       await sendUpdatePlaylistOrder(id, finalOrder);
-
-      console.log("✔ SAVE DONE");
-
       setEditMode(false);
-      setDeletedSongs([]);
-      setCoverFile(null);
-    } catch (err) {
-      console.error("❌ SAVE ERROR:", err);
     }
   };
 
-    let songData;
-    songData = data.songs.map((s) => ({
-      ...s,
-      albumId: id,
-    }));
-
-
-  if (!isEditable) {
-    return (
-      <div>
-        {isAlbum && (
-          <MediaHeader 
-          item={data.albumInfo} 
-          type={type} 
-          editMode={false}
-          isStandard={isStandard}
-          isLiked={data.albumInfo?.albumLiked}
-           />
-        )}
-        {isPlaylist && (
-          <MediaHeader 
-          item={data.header} 
-          type={type} 
-          editMode={false}
-          isStandard={isStandard}
-           />
-        )}
-        <SongList songs={songData} editMode={false} />
-      </div>
-    );
-  }
-
   return (
-    <>
-        
-
-
-      <div>
+    <div>
+      {/* HEADER */}
+      {!isLikedSongs && (
         <MediaHeader
-          item={headerDraft || data.header}
+          item={editMode ? headerDraft : (data.header || data.albumInfo)}
           type={type}
           editMode={editMode}
           setHeaderDraft={setHeaderDraft}
           setCoverFile={setCoverFile}
           isStandard={isStandard}
-          isArtist={isArtist}
-          />
-
-          <button className="glass-button" onClick={toggleEdit}>
-            <Pencil />
-          </button>
-          <button className="glass-button" onClick={handleDeletePlaylist}>
-            Delete
-          </button>
-        
-
-      <button className="glass-button" onClick={handleCopyPlaylist}>
-        Copy
-      </button>
-      {editMode && (
-        <button className="glass-button" onClick={handleSave}>
-          Save your changes
-        </button>
+        />
       )}
-        <DndContext
-          onDragEnd={handleDragEnd}
-          modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-          collisionDetection={closestCorners}
-        >
-          <SongList
-            songs={uiSongs}
-            editMode={editMode}
-            onDelete={handleDeleteSong}
-          />
-        </DndContext>
-      </div>
-    </>
+
+      {/* AKCIONI DUGMIĆI */}
+      {isEditable && (
+        <>
+          <button className="glass-button" onClick={toggleEdit}><Pencil /></button>
+          <button className="glass-button" onClick={() => sendDeletePlaylist(id)}>Delete</button>
+          <button className="glass-button" onClick={() => sendcopyPlaylist(id, user.id)}>Copy</button>
+          {editMode && <button className="glass-button" onClick={handleSave}>Save changes</button>}
+        </>
+      )}
+
+      {/* SONG LIST */}
+      <DndContext onDragEnd={handleDragEnd} modifiers={[restrictToVerticalAxis, restrictToParentElement]} collisionDetection={closestCorners}>
+        <SongList
+          songs={uiSongs}
+          editMode={editMode}
+          onDelete={isEditable ? handleDeleteSong : null} 
+        />
+      </DndContext>
+    </div>
   );
 };
 
