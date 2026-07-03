@@ -112,11 +112,11 @@ export async function updatePicture(req,res)
 {
     try
     {
+
         await putPictureLocation(req.pictureId, req.uniqueFileName)
     }
     catch(err)
     {
-        await fileDelete(req.file.path)   
         return res.sendStatus(500)
     }
     
@@ -177,6 +177,7 @@ export async function removeLikedSong(req, res)
 {
     try
     {
+        console.log("Delte liked song")
         await userServices.deleteLikedSong(req.userId, req.params.songId)
         res.sendStatus(200)
     }
@@ -377,7 +378,6 @@ export async function getAllLikedAlbum(req, res)
     try
     {
         const likedAlbums = await userServices.allLikedAlbums(req.userId)
-        
         res.status(200).json(likedAlbums)
     }
     catch(err)

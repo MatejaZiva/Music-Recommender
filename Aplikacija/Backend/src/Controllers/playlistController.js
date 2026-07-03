@@ -7,7 +7,7 @@ import path from 'path'
 export async function createEmptyPlaylist(req,res)
 {   
 
-    if(req.typeOfUser === 'admin')
+    if(req.typeOfUser === 'administrator')
         return
 
     if(req.typeOfUser === 'artist')
@@ -26,10 +26,10 @@ export async function createEmptyPlaylist(req,res)
     }
 }
 
-
+    
 export async function updatePlaylist(req,res)
 {
-    if(req.typeOfUser ==='admin')
+    if(req.typeOfUser ==='administrator')
         return
 
     try
@@ -158,7 +158,6 @@ export async function updatePictureOnPlaylist(req, res)
 {
     try
     {
-        //mozda moze u jedno se kombinuje ali fuck it
         await putPictureLocation(req.pictureId, req.uniqueFileName)
         await playlistServices.changePictureDatabase(req.params.playlistId, req.pictureId)
         res.sendStatus(205)

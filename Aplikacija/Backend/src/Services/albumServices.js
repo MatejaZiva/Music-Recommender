@@ -65,12 +65,17 @@ export async function deleteAlbum(userId, albumId)
             {
                 const removeDate = Date.now() + 1000 * 60* 60* 24 * 7
             
-                await sql`update albums
+            const [oldPictureId] = await sql`update albums
                         set removed = ${true}, removedate = ${removeDate}
-                        where id = ${albumId} and artistid = ${userId} and published = ${true} and removed = ${false}`
+                        where id = ${albumId} and artistid = ${userId} and published = ${true} and removed = ${false}
+                        returning pictureid`
             
                 await sql`update songs
                         set removed = ${true}, removedate = ${removeDate}
                         where albumid = ${albumId}`
+
+                await sql `update pictures
+                        set confirm = ${false}
+                        where id = ${oldPictureId.pictureid}`
             })    
 }

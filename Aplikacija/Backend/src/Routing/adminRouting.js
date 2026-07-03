@@ -18,9 +18,6 @@ router.delete('/comment/:commentId', adminController.deleteComment)
 //delete album
 router.delete('/album/:albumId', adminController.deleteAlbum)
 
-//delete song
-// router.delete
-
 //delete playlist
 router.delete('/playlist/:playlistId', adminController.deletePlaylist)
 

@@ -20,7 +20,7 @@ export async function createAdmin(req, res)
 export async function banUser(req, res) 
 {
 
-    if(req.typeOfUser === 'admin')
+    if(req.typeOfUser === 'administrator')
         return res.sendStatus(400)
 
     if(!req.query || !req.query.duration)

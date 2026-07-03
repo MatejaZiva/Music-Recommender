@@ -5,7 +5,7 @@ import hashFunction from '../Config/hashFunction.js'
 
 export async function createAdminDatabase(username, password) 
 {
-    await sql`insert into users values(${crypto.randomBytes(10).toString('hex')}, 'admin', ${username}, ${hashFunction(password)},${1}, ${'000000'} )`   
+    await sql`insert into users values(${crypto.randomBytes(10).toString('hex')}, 'administrator', ${username}, ${hashFunction(password)},${1}, ${'000000'} )`   
 }
 
 

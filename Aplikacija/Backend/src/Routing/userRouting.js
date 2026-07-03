@@ -26,10 +26,8 @@ router.post('/change/description', authorization, userControllers.updateDescript
 //obrisi rutu za delete i uradi naizmenicno da radi lepo
 router.post('/liked/song/:songId', authorization, checkIfStandardUser, userControllers.userLikedSong)
 
-//promenio
 router.delete('/liked/song/delete/:songId', authorization, checkIfStandardUser, userControllers.removeLikedSong)
 
-//promenio
 router.get('/liked/song/all', authorization, checkIfStandardUser, userControllers.getAllLikedSongs)
 
 router.post('/page/songs/:songId', authorization, checkIfStandardUser, userControllers.postSongToPage)

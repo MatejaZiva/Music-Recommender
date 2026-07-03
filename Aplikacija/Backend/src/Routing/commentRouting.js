@@ -16,7 +16,7 @@ router.patch('/like/:commentId/song/:songId', checkIfStandardUser, commentContro
 //query parametar al ces sortiras prema likes ili newest i dobijas prvih 10
 router.get('/list/:songId', commentController.initialListOfComments)
 
-router.get('/list/more/:songId', commentController.showMoreComments)
+router.put('/list/more/:songId', commentController.showMoreComments)
 
 router.delete('/delete/:commentId/song/:songId', checkIfStandardUser,  commentController.deleteComment)
 

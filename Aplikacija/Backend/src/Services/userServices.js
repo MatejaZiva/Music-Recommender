@@ -55,9 +55,19 @@ export async function changeName(userId,newName)
 
 export async function changePicture(userId,newPictureId)
 {
-    await sql`update users
-        set pictureid=${newPictureId}
-        where id=${userId}`
+
+    await sql.begin(async (sql) =>
+        {
+            const [oldPictureId] = await sql`select pictureid from users where id = ${userId}`
+
+            await sql`update users
+                set pictureid=${newPictureId}
+                where id=${userId}`
+
+            await sql` update pictures 
+                        set confirm = ${false}
+                        where id = ${oldPictureId.pictureid}`
+    })
 }
 
 
@@ -174,7 +184,9 @@ export async function getStandardUserPage(sourceUserId, destUserId)
                                             from user_page_albums 
                                             inner join albums on user_page_albums.albumid = albums.id
                                             inner join pictures on albums.pictureid = pictures.id
-                                            where user_page_albums.userid = ${sourceUserId} and albums.removed = ${false}
+                                            where user_page_albums.userid = ${sourceUserId} and 
+                                            albums.removed = ${false} and
+                                            user_page_albums.removed = ${false}
                                             order by user_page_albums.orderalbum asc
                                             `
 
@@ -184,7 +196,9 @@ export async function getStandardUserPage(sourceUserId, destUserId)
                                         inner join songs on user_page_songs.songid = songs.id
                                         inner join albums on songs.albumid = albums.id
                                         inner join pictures on albums.pictureid = pictures.id
-                                        where user_page_songs.userid = ${sourceUserId} and albums.removed = ${false}
+                                        where user_page_songs.userid = ${sourceUserId} and
+                                        albums.removed = ${false} and
+                                        user_page_songs.removed = ${false}
                                         order by user_page_songs.ordersong asc`
 
             
@@ -347,9 +361,9 @@ export async function removeLikedAlbum(userId, albumId)
 export async function allLikedAlbums(userId) 
 {
        return await sql `select albums.id, albums.name, pictures.location as "pictureLocation"
-                    from users_liked_albums 
-                    inner join albums on users_liked_albums.albumid = albums.id 
+                    from user_liked_albums 
+                    inner join albums on user_liked_albums.albumid = albums.id 
                     inner join pictures on pictures.id = albums.pictureid
-                    where users_liked_songs.userid = ${userId}
-                    order by users_liked_albums.added desc`   
+                    where user_liked_albums.userid = ${userId}
+                    order by user_liked_albums.added desc`   
 }

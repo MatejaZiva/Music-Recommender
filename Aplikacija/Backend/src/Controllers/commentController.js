@@ -91,6 +91,7 @@ export async function initialListOfComments(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
     
@@ -100,29 +101,32 @@ export async function initialListOfComments(req, res)
 
 export async function showMoreComments(req, res) 
 {
-    if(!req.body.timeStamp || !req.body.lastCommentId || !req.query.sort)
+    console.log("SHOW MORE SAM USO")
+    if(!req.query.timeStamp || !req.body.lastCommentId || !req.query.sort)
     {
         console.log("Nema timestamp  ili lastCommentId ili nema sort ")
         return res.sendStatus(400)
     }
+    console.log("OVO JE PROVERA ZA SHOW MORE COMMENTS",req.query.timeStamp ,req.body.lastCommentId, req.query.sort)
     try
     {
         let comments
         if(req.query.sort === 'mostLiked' &&  req.body.lastLikeCountComment)
-            comments = await commentServices.showMoreCommentsMostLiked(req.params.songId, req.body.timeStamp, req.body.lastLikeCountComment, req.body.lastCommentId)
+            comments = await commentServices.showMoreCommentsMostLiked(req.userId, req.params.songId, req.query.timeStamp, req.body.lastLikeCountComment, req.body.lastCommentId)
         else if(req.query.sort === 'newest' && req.body.lastCreateDate)
-            comments = await commentServices.showMoreCommentsNewest(req.params.songId, req.body.timeStamp, req.body.lastCreateDate, req.body.lastCommentId)
+            comments = await commentServices.showMoreCommentsNewest(req.userId, req.params.songId, req.query.timeStamp, req.body.lastCreateDate, req.body.lastCommentId)
         else
             return res.sendStatus(400)
 
         res.status(200).json(
             {
                 comments: comments,
-                timeStamp: req.body.timeStamp,
+                timeStamp: req.query.timeStamp,
             })
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
     

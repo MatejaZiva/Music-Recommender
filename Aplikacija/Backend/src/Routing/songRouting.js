@@ -23,7 +23,9 @@ router.get('/card/:songId', authorization, songController.getSongCard)
 //vote for song
 router.post('/similar/:sourceSongId/insert/:recommendSongId', authorization, checkIfStandardUser, songController.insertSimilarSong)
 
-router.put('/similar/:sourceSongId/vote/:reccommendSongId/:voteType', authorization, checkIfStandardUser, songController.voteForSimilarity)
+router.put('/similar/:sourceSongId/vote/:recommendSongId/:voteType', authorization, checkIfStandardUser, songController.voteForSimilarity)
+
+router.get('/similar/search', authorization, checkIfStandardUser, songController.searchForSimilarSongs)
 
 router.get('/similar/:songId', authorization, checkIfStandardUser, songController.getSimilarSongsList)
 

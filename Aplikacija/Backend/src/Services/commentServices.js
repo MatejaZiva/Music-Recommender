@@ -2,7 +2,7 @@ import sql from '../Config/databaseConnection.js'
 
 
 
-async function addLikedCommentCheck(comments)
+async function addLikedCommentCheck(userId, comments)
 {
       if(comments.length === 0)
         {
@@ -69,7 +69,7 @@ export async function insertLikeComment(userId, commentId, songId)
                 albums.published = ${true}
                 on conflict (commentid, userid) 
                 do update 
-                set removed = not removed,
+                set removed = not (select removed from liked_comments where commentid = ${commentId} and userid = ${userId}),
                 createdate = ${Date.now()}
                 returning liked_comments.commentid, liked_comments.removed
                 `
@@ -125,14 +125,14 @@ export async function getIntialListOfCommentsMostLiked(userId, songId, timeStamp
                             ORDER BY 
                                 COUNT(liked_comments.commentid) DESC, 
                                 comments.id ASC
-                            LIMIT 10;
+                            LIMIT 2;
                 `
         console.log(comments)
-        return addLikedCommentCheck(comments)
+        return addLikedCommentCheck(userId, comments)
 }
 
 
-export async function showMoreCommentsMostLiked(songId, timeStamp, lastLikeCountComment, lastCommentId)
+export async function showMoreCommentsMostLiked(userId, songId, timeStamp, lastLikeCountComment, lastCommentId)
 {
 
         const comments = await sql` select comments.id, comments.userid, comments.comment, comments.createdate, users.name, 
@@ -150,7 +150,7 @@ export async function showMoreCommentsMostLiked(songId, timeStamp, lastLikeCount
                         where albums.published = ${true} and
                         comments.songid = ${songId} and
                         comments.removed = ${false} and
-                        comments.createdat < ${timeStamp}
+                        comments.createdate < ${timeStamp}
 
                         group by users.name, comments.id, comments.userid, comments.comment, comments.createdate, pictures.location 
 
@@ -158,15 +158,15 @@ export async function showMoreCommentsMostLiked(songId, timeStamp, lastLikeCount
                         count(liked_comments.commentid) = ${lastLikeCountComment} and comments.id > ${lastCommentId}
 
                         order by count(liked_comments.commentid) desc, comments.id asc
-                        limit 10
+                        limit 2
                         `
 
-        return addLikedCommentCheck(comments)
+        return addLikedCommentCheck(userId, comments)
 
 }
 
 
-export async function getIntialListOfCommentsNewest(songId, timeStamp)
+export async function getIntialListOfCommentsNewest(userId, songId, timeStamp)
 {
     const comments = await sql` select comments.id, comments.userid, comments.comment, comments.createdate, 
                         count(liked_comments.commentid) as "likeCounter", pictures.location as "pictureLocation", users.name
@@ -189,13 +189,13 @@ export async function getIntialListOfCommentsNewest(songId, timeStamp)
 
                         group by users.name, comments.id, comments.userid, comments.comment, comments.createdate, pictures.location
                         order by comments.createdate desc, comments.id asc
-                        limit 10`
+                        limit 2`
 
-     return addLikedCommentCheck(comments)
+     return addLikedCommentCheck(userId, comments)
 }
 
 
-export async function showMoreCommentsNewest(songId, timeStamp, lastCreateDate, lastCommentId) 
+export async function showMoreCommentsNewest(userId, songId, timeStamp, lastCreateDate, lastCommentId) 
 {
     const comments = await sql `select comments.id, comments.userid, comments.comment, comments.createdate, 
                         count(liked_comments.commentid) as "likeCounter", pictures.location as "pictureLocation", users.name
@@ -218,9 +218,9 @@ export async function showMoreCommentsNewest(songId, timeStamp, lastCreateDate, 
                         
                         group by users.name, comments.id, comments.userid, comments.comment, comments.createdate, pictures.location
                         order by comments.createdate desc, comments.id asc
-                        limit 10`
+                        limit 2`
 
-    return addLikedCommentCheck(comments)
+    return addLikedCommentCheck(userId, comments)
 }
 
 

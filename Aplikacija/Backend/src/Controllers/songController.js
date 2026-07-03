@@ -124,7 +124,7 @@ export async function getSongCard(req, res)
         if(req.typeOfUser === 'standard')
         {
             const [result] = await songServices.checkIfSongLikedOrFavorited(req.userId, req.params.songId)
-
+            
             if(result.songLiked)
                 songCard.songLiked = true
             else
@@ -141,9 +141,9 @@ export async function getSongCard(req, res)
         songCard.comments = comments || null
         if(comments)
         {
-            songCard.comments.timeStamp = timeStamp
+            songCard.timeStamp = timeStamp
         }
-        console.log("ovo je songCard sad!!!!", songCard)
+        
         res.status(200).json({songCard: songCard, comments: comments})
     }   
     catch(err)
@@ -182,6 +182,9 @@ export async function voteForSimilarity(req, res)
     if(req.params.voteType !== 'like' || req.params.voteType !== 'dislike')
         return res.sendStatus(400)
     
+    if(req.params.sourceSongId === req.params.recommendSongId)
+        return res.sendStatus(400)
+
     try
     {
         const [vote] = await songServices.insertVoteForSimilarity(req.userId, req.params.sourceSongId, req.params.recommendSongId, req.params.voteType)
@@ -204,17 +207,52 @@ export async function voteForSimilarity(req, res)
     }
 }
 
+/*
+Uslovi da opstane: 
+1.Mora do nekog predefinisanog vremena da predje prag inace se automatski brise (ne zauvek nego samo iz liste)
+2.Ako dislikes predju 50% trenutnih lajkova onda se brise (zauvek se brise, ne moze se doda iliti glasa nazad)
+Prag se odlucuje i zavisi od broj pesama i broj lajkova (sad mozda od poslednjeg dodatog ili generalno nmp)
+
+score = (C * m + R * v) / (m + v)
+C- global average rating  (total likes)/(total votes)
+m- random ass broj tipa 10
+V - (likes + dislikes)
+R - like ratio (likes/likes+dislikes)
+*/
 
 
 export async function getSimilarSongsList(req, res) 
 {
+    console.log(req)
+    console.log("SIMILAR SONG LIST AAAAAAAAAAAAAAAAAAAA")
     try
     {
-
+        const result = await songServices.getInfoAboutSongs(req.userId, req.params.songId)   
+        console.log(result)
+        res.status(200).json(result)
     }   
     catch(err)
     {
         console.log(err)
         res.sendStatus(500)
     } 
+}
+
+
+export async function searchForSimilarSongs(req, res) 
+{
+    if(!req.query || !req.query.name)
+        return res.sendStatus(400)
+
+    console.log("SIMILAR SONG SEARCHHHHHHHHHHHHh")
+    try
+    {
+        const result = await songServices.searchSimilarSongs(req.userId, req.query.name)
+        res.status(200).json(result)
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
 }

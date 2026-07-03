@@ -4,7 +4,7 @@ import sql from '../Config/databaseConnection.js'
 export default async function playlistExists(req,res,next)
 {
 
-    if(req.typeOfUser === 'admin')
+    if(req.typeOfUser === 'administrator')
     {
         res.sendStatus(403)
         return

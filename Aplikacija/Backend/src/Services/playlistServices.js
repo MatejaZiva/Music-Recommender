@@ -42,11 +42,20 @@ export async function changeVisibilityInDatabase(playlistId,visibility)
 }
 
 
-export async function changePictureDatabase(playlistId,pictureId)
+export async function changePictureDatabase(playlistId, newPictureId)
 {
-    await sql`update playlists
-            set pictureId = ${pictureId}
-            where id = ${playlistId}`
+     await sql.begin(async (sql) =>
+        {
+            const [oldPictureId] = await sql`select pictureid from playlists where id = ${playlistId}`
+
+            await sql`update playlists
+                set pictureid=${newPictureId}
+                where id=${playlistId}`
+
+            await sql` update pictures 
+                        set confirm = ${false}
+                        where id = ${oldPictureId.pictureid}`
+    })
 }
 
 
@@ -231,9 +240,21 @@ export async function deleteSongFromPlaylist(playlistId, songs)
 
 export async function deletePlaylistDatabase(userId, playlistId)
 {
-    await sql `update playlists
+    const [oldPictureId]= await sql `update playlists
+                                set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
+                                where id = ${playlistId} and userid = ${userId}
+                                returning pictureid`
+
+    await sql`update songs_in_playlists
                 set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
-                where id = ${playlistId} and userid = ${userId}`
+                where playlistid = ${playlistId}`
+                
+    if(!oldPictureId)
+        return 
+
+    await sql `update pictures 
+                set confirm = ${false}
+                where id = ${oldPictureId.pictureid}`
 }
 
 
