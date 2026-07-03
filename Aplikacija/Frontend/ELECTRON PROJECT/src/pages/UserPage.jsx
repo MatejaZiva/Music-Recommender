@@ -34,22 +34,25 @@ const UserPage = () => {
     return <div>Loading...</div>;
   }
 
+  let isFollowing;
   let numberOfFollowers;
   let header;
   if (type === "artist") {
     header = userData.userPage.artistInfo;
     numberOfFollowers = userData.userPage.numberOfFollowers;
+    isFollowing = userData.userPage.isFollowing;
   } else header = userData.userPage.userInfo;
 
   const isMine = header?.id === user?.id;
 
   let playlists;
   if (type === "standard") {
-    playlists = userData.userPage.playlists.map((p) => ({
+    playlists = userData?.userPage?.playlists?.map((p) => ({
       ...p,
       ownerId: id,
     }));
   }
+    console.log("data korisnika!!!!!! je", userData);
 
   return (
     <>
@@ -61,7 +64,11 @@ const UserPage = () => {
         type={type}
         isMine={isMine}
         numberOfFollowers={numberOfFollowers}
-        userId={id} 
+        userId={id}
+        friendStatus={header?.friendStatus}
+        didISendIt={header?.didISendIt}
+        viewingUser={user?.typeOfUser}
+        isFollowing={isFollowing}
       />
       {type === "artist" && (
         <>

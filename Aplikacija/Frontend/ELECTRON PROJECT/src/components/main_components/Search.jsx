@@ -8,6 +8,7 @@ import { BellDot } from "lucide-react";
 import { Users } from "lucide-react";
 import {useLocation} from "react-router-dom"
 import FriendRequestList from "../friendRequestList";
+import useFriendStore from "../../store/usefriendStore";
 
 
 const MAX_LEN = 50; // Maximum length of the input string
@@ -20,12 +21,12 @@ export default function Search() {
 
   const [input, setInput] = useState(params.get("name") || "");
   const user = useStore((s) => s.user)
-  const currentRoute = useStore((s) => s.currentRoute)
-  const setLastSeenFriendRequestCount = useStore(
+  const currentRoute = useFriendStore((s) => s.currentRoute)
+  const setLastSeenFriendRequestCount = useFriendStore(
     (s) => s.setLastSeenFriendRequestCount
   );
-  const friendRequests = useStore((s) => s.friendRequests);
-  const lastSeen = useStore(s => s.lastSeenFriendRequestCount) ?? 0;
+  const friendRequests = useFriendStore((s) => s.friendRequests);
+  const lastSeen = useFriendStore(s => s.lastSeenFriendRequestCount) ?? 0;
   const [openFriendRequests, setOpenFriendRequests] = useState(false);
   const hasNew = friendRequests.length > lastSeen;
   //HANDLE CLICK OUTSIDE
@@ -89,7 +90,7 @@ export default function Search() {
           <Users className={hasNew ? "active-icon" : ""} /></button>
       )}
       {openFriendRequests && (
-  <FriendRequestList />
+  <FriendRequestList closeMenu={() => setOpenFriendRequests(false)} />
 )}
     </div>
   );

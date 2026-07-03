@@ -2,12 +2,10 @@ import { create } from "zustand";
 import audioService from "../services/audioService";
 import { apiFetch } from "../api/apiClient";
 import { logoutUser } from "../api/logout";
-import { shuffle } from "../utils/shuffleAlgo";
+import { shuffle as shuffleArray } from "../utils/shuffleAlgo";
 
 const loadSongWithUrl = async (song) => {
-  const res = await apiFetch(
-    `https://192.168.1.30:3000/song/temp/${song.id}`
-  );
+  const res = await apiFetch(`https://192.168.1.30:3000/song/temp/${song.id}`);
 
   if (!res.ok) throw new Error("No permission");
   const data = await res.json();
@@ -23,11 +21,27 @@ const loadSongWithUrl = async (song) => {
 };
 
 const useStore = create((set, get) => {
-  
   // OVO JE KLJUČNO: Odmah vezujemo event za promenu pesme
   audioService.onEnded = () => {
     get().playNextSong();
   };
+  audioService.onExpiredUrl = async () => {
+  const { currentSong } = get();
+  if (!currentSong) return;
+
+  const currentTime = audioService.getCurrentTime();
+
+  try {
+    await loadSongWithUrl(currentSong);
+
+    audioService.setTime(currentTime);
+
+    await audioService.play();
+  } catch (err) {
+    console.error("Failed to refresh expired URL:", err);
+  }
+  
+};
 
   return {
     queue: [],
@@ -38,15 +52,19 @@ const useStore = create((set, get) => {
     time: 0,
     duration: 0,
     currentIndex: -1,
-    shuffledMode: false,
+    shuffle: false,
     timeSyncStarted: false,
+
+    //boje
+    swatches: null,
+    setSwatches: (swatches) => set({swatches: swatches}),
 
     //route
     currentRoute: null,
     setCurrentRoute: (route) => set({ currentRoute: route }),
     previousRoute: null,
     setPreviousRooute: (route) => set({ previousRoute: route }),
-    
+
     //friends
     friends: [],
     friendRequests: [],
@@ -55,7 +73,8 @@ const useStore = create((set, get) => {
     setFriends: (friends) => set({ friends }),
     setFriendRequests: (friendRequests) => set({ friendRequests }),
     setSentRequests: (sentRequests) => set({ sentRequests }),
-    setLastSeenFriendRequestCount: (c) => set({ lastSeenFriendRequestCount: c }),
+    setLastSeenFriendRequestCount: (c) =>
+      set({ lastSeenFriendRequestCount: c }),
     removeFriendRequest: (id) =>
       set((state) => ({
         friendRequests: state.friendRequests.filter((r) => r.id !== id),
@@ -66,8 +85,8 @@ const useStore = create((set, get) => {
     typeOfUser: null,
     accessToken: null,
     isAuthenticated: false,
-    likedSongs: [], 
-    playlists: [], 
+    likedSongs: [],
+    playlists: [],
     topSongs: [],
     topAlbum: null,
 
@@ -106,7 +125,7 @@ const useStore = create((set, get) => {
       try {
         await loadSongWithUrl(song);
         audioService.play();
-        
+
         if (!get().timeSyncStarted) {
           audioService.startTimeSync((t) => set({ time: t }));
           set({ timeSyncStarted: true });
@@ -121,7 +140,7 @@ const useStore = create((set, get) => {
       try {
         await loadSongWithUrl(song);
         audioService.play();
-        
+
         if (!get().timeSyncStarted) {
           audioService.startTimeSync((t) => set({ time: t }));
           set({ timeSyncStarted: true });
@@ -137,7 +156,8 @@ const useStore = create((set, get) => {
       }
     },
 
-    setUser: (user, accessToken) => set({ user, accessToken, isAuthenticated: true }),
+    setUser: (user, accessToken) =>
+      set({ user, accessToken, isAuthenticated: true }),
 
     logout: async () => {
       console.log("LOGOUT CALLED");
@@ -212,7 +232,7 @@ const useStore = create((set, get) => {
 
     playNextSong: async () => {
       const { queue } = get();
-      
+
       // Ako nema više pesama u queue-u, resetuj playback state (zaustavi sviranje)
       if (queue.length === 0) {
         set({ isPlaying: false });
@@ -238,19 +258,13 @@ const useStore = create((set, get) => {
       }
     },
 
-    toggleShuffleMode: () => {
-      const { shuffledMode, queue, originalQueue } = get();
-      if (!shuffledMode) {
-        set({
-          queue: shuffle([...queue]),
-          shuffledMode: true,
-        });
-      } else {
-        set({
-          queue: [...originalQueue],
-          shuffledMode: false,
-        });
-      }
+    setShuffle: () => {
+      const { queue } = get();
+
+      set({
+        queue: shuffleArray([...queue]),
+        shuffle: true,
+      });
     },
 
     togglePlay: () => {
@@ -268,28 +282,30 @@ const useStore = create((set, get) => {
     },
 
     // Brisemo pesmu po njenoj poziciji (index) iz Queue-a, a ne po ID-ju
-  deleteFromQueue: (index) =>
-    set((state) => {
-      const itemToDelete = state.queue[index];
+    deleteFromQueue: (index) =>
+      set((state) => {
+        const itemToDelete = state.queue[index];
 
-      // Pravimo novu kopiju queue-a i izbacujemo samo taj JEDAN element na tom indexu
-      const newQueue = [...state.queue];
-      newQueue.splice(index, 1);
+        // Pravimo novu kopiju queue-a i izbacujemo samo taj JEDAN element na tom indexu
+        const newQueue = [...state.queue];
+        newQueue.splice(index, 1);
 
-      // Da bi ostalo sinhronizovano u originalQueue (za shuffle)
-      const newOriginalQueue = [...state.originalQueue];
-      
-      // Nalazimo samo PRVO pojavljivanje te pesme u originalQueue i brisemo je
-      const origIndex = newOriginalQueue.findIndex((s) => s.id === itemToDelete.id);
-      if (origIndex !== -1) {
-        newOriginalQueue.splice(origIndex, 1);
-      }
+        // Da bi ostalo sinhronizovano u originalQueue (za shuffle)
+        const newOriginalQueue = [...state.originalQueue];
 
-      return {
-        queue: newQueue,
-        originalQueue: newOriginalQueue,
-      };
-    }),
+        // Nalazimo samo PRVO pojavljivanje te pesme u originalQueue i brisemo je
+        const origIndex = newOriginalQueue.findIndex(
+          (s) => s.id === itemToDelete.id,
+        );
+        if (origIndex !== -1) {
+          newOriginalQueue.splice(origIndex, 1);
+        }
+
+        return {
+          queue: newQueue,
+          originalQueue: newOriginalQueue,
+        };
+      }),
   };
 });
 

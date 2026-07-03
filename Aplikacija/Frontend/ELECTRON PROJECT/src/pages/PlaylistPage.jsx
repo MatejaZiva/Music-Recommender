@@ -19,6 +19,7 @@ const PlaylistPage = () => {
         
         {showModal && (
           <CreatePlaylistModal
+          
             onClose={() => setShowModal(false)}
           />
         )}

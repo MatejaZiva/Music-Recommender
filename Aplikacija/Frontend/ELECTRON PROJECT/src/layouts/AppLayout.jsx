@@ -6,6 +6,7 @@ import { Outlet } from "react-router-dom";
 import {useNavigate} from "react-router-dom";
 import { useEffect } from "react";
 import useStore from "../store/store";
+import useFriendStore from "../store/usefriendStore"; // <-- DODATO
 import "../styles/index.css";
 import CoverContainer from "../components/main_components/CoverConteiner";
 import BackButton from "../components/main_components/BackButton";
@@ -14,57 +15,43 @@ import socket from "../socket/socket";
 import { registerSocketListeners, unregisterSocketListeners } from "../services/socketService";
 import { connectSocket, disconnectSocket } from "../services/socketConnectionService";
 import { getFriendRequests } from "../api/friendApi";
+
 export default function AppLayout() {
 
-const isAuthenticated = useStore(
-  (s) => s.isAuthenticated
-);
-    const location = useLocation();
-    const setCurrentRoute = useStore(s => s.setCurrentRoute);
-const navigate = useNavigate();
+  const isAuthenticated = useStore((s) => s.isAuthenticated);
+  const location = useLocation();
+  const setCurrentRoute = useStore(s => s.setCurrentRoute);
+  const navigate = useNavigate();
 
-useEffect(() => {
-  if (!isAuthenticated) return;
+  useEffect(() => {
+    if (!isAuthenticated) return;
 
-  async function init() {
-    console.log("INIT START");
+    async function init() {
+      console.log("⚙️ INIT START (AppLayout)");
 
-    try {
-      console.log("PRE FETCH");
+      try {
+        console.log("⏳ PRE FETCH (Friend requests)");
+        const res = await getFriendRequests();
+        const requests = await res.json();
+        console.log("✅ FETCH FINISHED. REQUESTS:", requests);
 
-      const res = await getFriendRequests();
+        // ISPRAVLJENO: Koristimo useFriendStore umesto useStore
+        useFriendStore.getState().setFriendRequests(requests);
 
-      console.log("FETCH FINISHED", res);
-
-      const requests = await res.json();
-
-      console.log("REQUESTS", requests);
-
-      useStore.getState().setFriendRequests(requests);
-
-      console.log("CONNECT SOCKET");
-
-      connectSocket();
-      registerSocketListeners();
-    } catch (err) {
-      console.error(err);
+        console.log("🔌 CONNECT SOCKET POZIV");
+        connectSocket();
+        registerSocketListeners();
+      } catch (err) {
+        console.error("❌ Greška u init AppLayout-a:", err);
+      }
     }
-  }
 
-  init(); 
-}, [isAuthenticated]);
+    init(); 
+  }, [isAuthenticated]);
 
-//!!!!! ALOOOOOOOO VRATI OVO OBAVEZNO NAKON TESTIRANJA !!!!!!!!!
-// useEffect(() => {
-//   if (!isAuthenticated) {
-//     navigate("/");
-//   }
-// }, [isAuthenticated, navigate]);
-
-    useEffect(() => {
-        setCurrentRoute(location.pathname);
-        console.log(location.pathname)
-    }, [location.pathname]);
+  useEffect(() => {
+      setCurrentRoute(location.pathname);
+  }, [location.pathname]);
 
   return (
     <div className="app-layout">

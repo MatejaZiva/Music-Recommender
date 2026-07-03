@@ -1,11 +1,19 @@
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
-
+import { useState, useEffect, useRef } from "react";
+import useFriendStore from "../store/usefriendStore";
 import getImageUrl from "../utils/getImageUrl";
 import userAlternative from "../assets/userAlternative.jpg";
-import { changeUserBio } from "../api/userApi";
-import { sendFriendRequest, declineFriendRequest, unfriend } from "../api/friendApi";
+import { changeUserBio, updatePicture } from "../api/userApi";
+import {
+  sendFriendRequest,
+  declineFriendRequest,
+  unfriend,
+  acceptFriendRequest,
+} from "../api/friendApi";
 import useStore from "../store/store";
+import { sendUnfollow } from "../api/sendInfo/sendUnfollow";
+import { sendFollow } from "../api/sendInfo/sendFollow";
+import socket from "../socket/socket"; // Dodato za live update na stranici
 
 export default function UserHeader({
   pfp,
@@ -17,20 +25,100 @@ export default function UserHeader({
   type,
   numberOfFollowers,
   userId,
+  friendStatus,
+  didISendIt,
+  viewingUser,
+  isFollowing,
 }) {
   const navigate = useNavigate();
 
-  const friends = useStore((state) => state.friends);
-  const sentRequests = useStore((state) => state.sentRequests);
-  const setSentRequests = useStore((state) => state.setSentRequests);
-  const setFriends = useStore((state) => state.setFriends);
-
   const fallbackPicture = userAlternative;
-  const imgSrc = getImageUrl(pfp) || fallbackPicture;
+  const [picture, setPicture] = useState(pfp);
+  const removeFriendRequest = useFriendStore((s) => s.removeFriendRequest);
+
+  // Lokalna stanja za live UI (Friendship)
+  const [localFriendStatus, setLocalFriendStatus] = useState(friendStatus);
+  const [localDidISendIt, setLocalDidISendIt] = useState(didISendIt);
+
+  // Lokalno stanje za follow da bi se UI menjao instantno
+  const [localIsFollowing, setLocalIsFollowing] = useState(isFollowing);
+
+  useEffect(() => {
+    setPicture(pfp);
+  }, [pfp]);
+
+  // Sinkronizacija lokalnih stanja kada se props promene pri inicijalnom učitavanju
+  useEffect(() => {
+    setLocalIsFollowing(isFollowing);
+  }, [isFollowing]);
+
+  useEffect(() => {
+    setLocalFriendStatus(friendStatus);
+    setLocalDidISendIt(didISendIt);
+  }, [friendStatus, didISendIt]);
+
+  // LIVE SOCKET LISTENERS (Ažurira ekran ako DRUGI korisnik uradi nešto dok ga gledamo)
+// LIVE SOCKET LISTENERS
+  useEffect(() => {
+    console.log("🎧 UserHeader soketi aktivirani. Slušam dešavanja za usera:", userId);
+
+const handleNewRequest = (data) => {
+  // Ovo izvlači ID bez obzira da li je data.user broj ili {id: 12}
+  const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
+  
+  if (incomingId == userId) {
+    console.log("✅ [UserHeader] Menjam UI u pending");
+    setLocalFriendStatus("pending");
+    setLocalDidISendIt(false);
+  }
+};
+
+const handleAccepted = (data) => {
+  const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
+  
+  if (incomingId == userId) {
+    console.log("✅ [UserHeader] Menjam UI u accepted");
+    setLocalFriendStatus("accepted");
+  }
+};
+
+const handleRemovedOrDeclined = (data) => {
+  console.log("📥 [UserHeader] Stigao socket: unfriend/removed/declined", data);
+  
+  // KLJUČNA PROMENA OVDE
+  const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
+
+  if (incomingId == userId) {
+    console.log("✅ [UserHeader] Vraćam UI na Add Friend");
+    setLocalFriendStatus(null);
+    setLocalDidISendIt(null);
+  }
+};
+
+    socket.on("new-friend-request", handleNewRequest);
+    socket.on("friend-request-accepted", handleAccepted);
+    socket.on("unfriend", handleRemovedOrDeclined);
+    socket.on("friend-request-declined", handleRemovedOrDeclined);
+    socket.on("friend-request-removed", handleRemovedOrDeclined);
+
+    return () => {
+      socket.off("new-friend-request", handleNewRequest);
+      socket.off("friend-request-accepted", handleAccepted);
+      socket.off("unfriend", handleRemovedOrDeclined);
+      socket.off("friend-request-declined", handleRemovedOrDeclined);
+      socket.off("friend-request-removed", handleRemovedOrDeclined);
+    };
+  }, [userId]);
+
+  const isBlob = typeof picture === "string" && picture.startsWith("blob:");
+  const imgSrc = isBlob ? picture : getImageUrl(picture) || fallbackPicture;
 
   const [bioEditMod, setBioEditMod] = useState(false);
   const [currentBio, setCurrentBio] = useState(bio || "");
   const [bioValue, setBioValue] = useState(bio || "");
+
+  const fileInputRef = useRef(null);
+  let showedNumberOfFollowers = numberOfFollowers;
 
   useEffect(() => {
     setCurrentBio(bio || "");
@@ -40,7 +128,6 @@ export default function UserHeader({
   const handleCreateNewBio = async () => {
     try {
       const res = await changeUserBio(bioValue);
-
       if (res.ok) {
         setCurrentBio(bioValue);
         setBioEditMod(false);
@@ -58,30 +145,120 @@ export default function UserHeader({
     setBioEditMod(false);
   };
 
-  // Logika za prijatelje - koristimo == jer userId može biti string iz URL-a
-  const isFriend = friends.some((f) => f.id == userId);
-  const hasSentRequest = sentRequests.some((r) => r.id == userId);
+  function getAction(status, sentIt) {
+    if (!status) return "send";
+    if (status === "accepted") return "unfriend";
+    if (status === "pending" && sentIt) return "cancel";
+    if (status === "pending" && !sentIt) return "accept";
+  }
+
+  function getActionFollow(isFollowingStatus) {
+    if (!isFollowingStatus) return "follow";
+    return "unfollow";
+  }
+
+  function getActionFollowText(isFollowingStatus) {
+    if (!isFollowingStatus) return "Follow";
+    return "Unfollow";
+  }
+
+  function getFriendButtonText(status, sentIt) {
+    if (status === null || status === undefined) return "Add Friend";
+    if (status === "accepted") return "Unfriend";
+    if (status === "pending") {
+      if (sentIt) return "Cancel Request";
+      else return "Accept Request";
+    }
+  }
+
+  // Live indikator da li smo prijatelji (zeleni sjaj oko slike)
+  const isFriend = localFriendStatus === "accepted";
+
+  const handleFollowArtist = async (e) => {
+    e.stopPropagation();
+
+    const previousFollowingState = localIsFollowing;
+    setLocalIsFollowing(!previousFollowingState);
+
+    try {
+      const action = getActionFollow(previousFollowingState);
+      if (action === "follow") {
+        await sendFollow(userId);
+        showedNumberOfFollowers++;
+      }
+      if (action === "unfollow") {
+        await sendUnfollow(userId);
+        showedNumberOfFollowers--;
+      }
+    } catch (err) {
+      setLocalIsFollowing(previousFollowingState); // Rollback u slučaju greške
+    }
+  };
 
   const handleFriendAction = async (e) => {
     e.stopPropagation();
 
+    const previousStatus = localFriendStatus;
+    const previousDidISendIt = localDidISendIt;
+
     try {
-      if (isFriend) {
+      const action = getAction(localFriendStatus, localDidISendIt);
+
+      // Optimističko UI osvežavanje čim TI klikneš (odmah menja dugme)
+      if (action === "unfriend") {
+        setLocalFriendStatus(null);
+        removeFriendRequest(userId);
         await unfriend(userId);
-        setFriends(friends.filter((f) => f.id != userId));
-      } else if (hasSentRequest) {
+      }
+      if (action === "cancel") {
+        setLocalFriendStatus(null);
+        setLocalDidISendIt(null);
+        removeFriendRequest(userId);
         await declineFriendRequest(userId, false);
-        setSentRequests(sentRequests.filter((r) => r.id != userId));
-      } else {
+      }
+      if (action === "send") {
+        setLocalFriendStatus("pending");
+        setLocalDidISendIt(true);
         await sendFriendRequest(userId);
-        // Pošto ovde nemamo ceo objekat korisnika, prosleđujemo poznate podatke
-        setSentRequests([
-          ...sentRequests,
-          { id: userId, name, pictureLocation: pfp, uniquetag: tag, typeOfUser: type },
-        ]);
+      }
+      if (action === "accept") {
+        setLocalFriendStatus("accepted");
+        await acceptFriendRequest(userId);
       }
     } catch (err) {
       console.error("Akcija nije uspela:", err);
+      // Vraćamo stanje na staro ako padne zahtev ka bazi
+      setLocalFriendStatus(previousStatus);
+      setLocalDidISendIt(previousDidISendIt);
+    }
+  };
+
+  const handleImageClick = () => {
+    if (isMine && fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const localImageUrl = URL.createObjectURL(file);
+    setPicture(localImageUrl);
+
+    const formData = new FormData();
+    formData.append("picture", file);
+
+    try {
+      const res = await updatePicture(formData);
+      if (!res.ok) {
+        throw new Error(`Server error: ${res.status}`);
+      }
+      console.log("Slika uspešno sačuvana na serveru!");
+    } catch (err) {
+      console.error("Prava greška pri uploadu:", err);
+      alert("Greška na serveru. Vraćam staru sliku.");
+      setPicture(pfp);
     }
   };
 
@@ -90,10 +267,20 @@ export default function UserHeader({
       <img
         src={imgSrc}
         alt="Icon"
-        className="user-icon"
+        className={`user-icon ${isFriend ? "green-text-glow" : ""}`}
+        style={{ aspectRatio: "1/1", cursor: isMine ? "pointer" : "default" }}
+        onClick={handleImageClick}
         onError={(e) => {
           e.target.src = userAlternative;
         }}
+      />
+
+      <input
+        type="file"
+        accept="image/*"
+        ref={fileInputRef}
+        style={{ display: "none" }}
+        onChange={handleFileChange}
       />
 
       <div className="user-info">
@@ -107,13 +294,17 @@ export default function UserHeader({
                   className="glass-button follow-friend-button"
                   onClick={handleFriendAction}
                 >
-                  {isFriend ? "Unfriend" : hasSentRequest ? "Cancel Request" : "Add friend"}
+                  {/* Koristimo LOKALNA stanja za iscrtavanje dugmeta */}
+                  {getFriendButtonText(localFriendStatus, localDidISendIt)}
                 </button>
               )}
 
-              {type === "artist" && (
-                <button className="glass-button follow-friend-button">
-                  Follow
+              {type === "artist" && viewingUser === "standard" && (
+                <button
+                  className="glass-button follow-friend-button"
+                  onClick={handleFollowArtist}
+                >
+                  {getActionFollowText(localIsFollowing)}
                 </button>
               )}
             </>
@@ -122,7 +313,7 @@ export default function UserHeader({
 
         <h3 className="user-tag user-info">
           #{tag}
-          {type === "artist" && <div>Followers: {numberOfFollowers}</div>}
+          {type === "artist" && <div>Followers: {showedNumberOfFollowers}</div>}
         </h3>
 
         {isMine && !currentBio && !bioEditMod && (

@@ -21,6 +21,7 @@ const playlistVersion = useStore(s => s.playlistVersion);
           No playlists to display.
         </p>
       )}
+      {friendPlaylists.length !== 0 && (
       <div>
         <p className="green-text-glow section-title" style={{ fontSize: 20 }}>
           Friend Playlists
@@ -31,6 +32,8 @@ const playlistVersion = useStore(s => s.playlistVersion);
           ))}
         </div>
       </div>
+      )}
+      {publicPlaylists.length !== 0 && (
       <div>
         <p className="blue-text-glow section-title" style={{ fontSize: 20 }}>
           Public Playlists
@@ -41,7 +44,9 @@ const playlistVersion = useStore(s => s.playlistVersion);
           ))}
         </div>
       </div>
-       <div>
+      )}
+      {privatePlaylists.length !== 0 && (
+      <div>
         <p className="orange-text-glow section-title" style={{ fontSize: 20 }}>
           Private Playlists
         </p>
@@ -49,9 +54,10 @@ const playlistVersion = useStore(s => s.playlistVersion);
           {privatePlaylists.map((playlist) => (
             <CatalogCard key={playlist.id} item={playlist} type="playlist" />
           ))}
-        </div>
+       
       </div>
+    </div>
+    )}
     </div>
   );
 }
-

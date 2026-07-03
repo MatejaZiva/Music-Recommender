@@ -14,5 +14,6 @@ export const unlikeAlbum = (albumId) =>
 
 export const getLikedAlbums = () =>
   apiFetch(`https://192.168.1.30:3000/user/liked/album/all`, {
+    method:  `GET`,
     credentials: "include",
-  }).then((res) => res.json());
+  });
