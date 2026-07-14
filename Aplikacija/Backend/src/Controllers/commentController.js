@@ -1,7 +1,8 @@
 import * as commentServices from '../Services/commentServices.js'
 import {getIo} from '../webSocket/webSocketInit.js'
-import {getUserForFriendWebSocket} from '../Services/userServices.js'
+import {getUserInfoForNotifications} from '../Services/userServices.js'
 
+import { insertSystemBasedNotification } from '../Services/notificationServices.js'
 
 
 export async function postComment(req, res)
@@ -29,18 +30,20 @@ export async function likeComment(req, res)
         const [result] = await commentServices.insertLikeComment(req.userId, req.params.commentId, req.params.songId)
         const commentId = result.commentid
         const status = !result.removed
-        // if(success.removed === 'false')
-        // {
-
-        //     // const userInfo = await getUserForFriendWebSocket(req.userId)
-        //     // const [commentOwner] = await commentServices.getCommentOwner(commentId.commentid)
-
-        //     // //id ko je lajkovao, njegova slika, poruka , koji commentid
-        //     // const io = getIo()
-        //     // io.to(`user_${commentId.userid}`).emit('comment-liked',)
+        if(status)
+        {
+            const [userInfo] = await getUserInfoForNotifications(req.userId)
+            const [commentInfo] = await commentServices.getCommentInfo(commentId)
+            console.log("Info Usera",userInfo)
+            console.log("Info komentara",commentInfo)
+            if(req.userId !== commentInfo.userid)
+            {
+                await insertSystemBasedNotification(req.userId, commentInfo.userid, null, Date.now(), commentInfo.songid, 'comment_like')
+                const io = getIo()
+                io.to(`user_${commentInfo.userid}`).emit('comment-liked', {type:'comment_like', user: userInfo, commentInfo: commentInfo})
+            }
             
-        // }
-        console.log("Ovo je status lajka", status)
+        }
         res.status(200).json({removed: status.removed})
     }
     catch(err)
@@ -69,7 +72,6 @@ export async function initialListOfComments(req, res)
 {
     if(!req.query.sort || !req.query.timeStamp)
     {
-        console.log("NEMA QUERY PARAMETAR ILI NEMA TIME STAMP")
         return res.sendStatus(400)
     }
 
@@ -101,13 +103,11 @@ export async function initialListOfComments(req, res)
 
 export async function showMoreComments(req, res) 
 {
-    console.log("SHOW MORE SAM USO")
     if(!req.query.timeStamp || !req.body.lastCommentId || !req.query.sort)
     {
-        console.log("Nema timestamp  ili lastCommentId ili nema sort ")
         return res.sendStatus(400)
     }
-    console.log("OVO JE PROVERA ZA SHOW MORE COMMENTS",req.query.timeStamp ,req.body.lastCommentId, req.query.sort)
+    
     try
     {
         let comments

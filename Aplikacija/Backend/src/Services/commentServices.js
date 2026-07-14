@@ -6,13 +6,11 @@ async function addLikedCommentCheck(userId, comments)
 {
       if(comments.length === 0)
         {
-            console.log("ZASTO SI PRAZAN")
             return
         }
 
         
         const commentIds = comments.map(comment => comment.id)
-        console.log(commentIds)
         const userLikes = await sql `select commentid 
                                     from liked_comments 
                                     where userid = ${userId} and
@@ -25,7 +23,6 @@ async function addLikedCommentCheck(userId, comments)
             commentIdSet.add(parseInt(userLike.commentid));
             })
 
-        console.log("Ovo su userLikes set", commentIdSet)
         const allCommentData = comments.map( comment=>({
                 id: comment.id,
                 userid: comment.userid,
@@ -37,14 +34,12 @@ async function addLikedCommentCheck(userId, comments)
                 isLiked: commentIdSet.has(comment.id) 
         }))
 
-        console.log(allCommentData)
         return allCommentData
 }
 
 
 export async function insertComment(userId, songId, comment) 
 {
-    console.log("JA SAM INSERT I DESAVAM SE VISE PUTA")
     await sql`insert into comments (songid, userid, comment, createdate)
                         select songs.id, ${userId}, ${comment}, ${Date.now()}
                         from songs
@@ -57,7 +52,6 @@ export async function insertComment(userId, songId, comment)
 
 export async function insertLikeComment(userId, commentId, songId)
 {
-    console.log("JA SAM INSERT I DESAVAM SE VISE PUTA")
 
    return await sql`insert into liked_comments (commentid, userid, createdate)
                 select comments.id, ${userId}, ${Date.now()}
@@ -76,9 +70,9 @@ export async function insertLikeComment(userId, commentId, songId)
 }
 
 
-export async function getCommentOwner(commentId)
+export async function getCommentInfo(commentId)
 {
-    return await sql `select userid from comments where id = ${commentId}`
+    return await sql `select userid, songid, comment from comments where id = ${commentId}`
 }
 
 
@@ -121,7 +115,7 @@ export async function getIntialListOfCommentsMostLiked(userId, songId, timeStamp
                                 comments.comment, 
                                 comments.createdate, 
                                 users.name, 
-                                pictures.location -- Sve ove kolone moraju biti ovde jer su gore u SELECT-u!
+                                pictures.location 
                             ORDER BY 
                                 COUNT(liked_comments.commentid) DESC, 
                                 comments.id ASC

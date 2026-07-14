@@ -1,8 +1,9 @@
 import dotenv from "dotenv/config"
 import cookieParser from "cookie-parser"
 import express from 'express'
-import pictureStatic from './src/Config/expressStatic.js'
+import logger from '../Backend/src/Middleware/logger.js'
 
+import pictureStatic from './src/Config/expressStatic.js'
 import albumRouter from './src/Routing/albumRouting.js'
 import songRouter from './src/Routing/songRouting.js'
 import refreshRouter from './src/Routing/refreshRouting.js'
@@ -13,20 +14,32 @@ import followRouter from './src/Routing/followRouting.js'
 import searchRouter from './src/Routing/searchRouting.js'
 import commentRouter from './src/Routing/commentRouting.js'
 import adminRouter from './src/Routing/adminRouting.js'
+import notificationRouter from './src/Routing/notificationRouting.js'
 
 import cors from 'cors'
 import https from 'https'
 import fs from 'fs'
 import { webSocketInit} from "./src/webSocket/webSocketInit.js"
-
+import { log } from "console"
 
 const app = express()
 app.use(cookieParser())
 app.use(express.json())
 app.use(cors({origin: "http://localhost:5173", credentials: true}))
+app.use(logger)
+
+//TO DO LIST: 
+//algoritam za recommend
+//cache
+//cron pogledaj
+
+
+
+//shared playlists
+//friend status (dal je online? mozda ovo mada sta ce nam)
+//neki nacin da friends ti salju pesme?
 
 app.use('/media', pictureStatic)
-
 
 app.use('/search', searchRouter)
 
@@ -41,7 +54,8 @@ app.use('/song', songRouter)
 app.use('/album', albumRouter)
 
 app.use('/friend', friendshipRouter)
-// app.use('/notification', notificationRouting)
+
+app.use('/notification', notificationRouter)
 
 app.use('/follow', followRouter)
 

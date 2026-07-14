@@ -8,14 +8,15 @@ import fileDelete from '../Services/fileDelete.js'
 import path from 'path'
 import crypto from 'crypto'
 import putPictureLocation from '../Services/putPictureLocation.js'
-
+import { sendMail } from '../Services/sendMail.js'
+import { validate } from 'email-validator'
 
 export async function getUser (req,res)   
 {
     let returnedUser
     try
     {
-        returnedUser = await userServices.getUserFromDatabase(req.body.username,hashFunction(req.body.password))
+        returnedUser = await userServices.getUserFromDatabase(req.body.username, hashFunction(req.body.password))
     }
     catch(err)
     {
@@ -25,8 +26,7 @@ export async function getUser (req,res)
     }
     if(returnedUser.length === 0)
         {  
-            res.status(404).json
-            (
+            res.status(404).json(
                 {
                     "success": false,
                     "message": "The username/password was not correct"
@@ -72,21 +72,88 @@ export async function getUser (req,res)
 
 export async function createUser(req, res)
 {
+    if(!req.body || req.body.username || !req.body.typeOfUser || !req.body.password)
+        return res.sendStatus(400)
+
     try
     {
-         await userServices.putUserIntoDatabase(req.name ,req.body.typeOfUser, req.body.username, hashFunction(req.body.password))
+        if(!validate(req.body.username))
+            return res.sendStatus(400)
+
+        const [user] = await userServices.putUserIntoDatabase(req.name, req.body.typeOfUser, req.body.username, hashFunction(req.body.password))
+        
+        await sendMail(user.id, user.username, 'registration')
     }
     catch(err)
     {
         if(err.code === '23505')
             return res.sendStatus(409)
 
+        console.log(err)
         return res.sendStatus(500)
     }
 
     res.sendStatus(201)
 }
 
+
+export async function confirmCode(req, res)
+{
+    if(!req.body || req.body.username || !req.body.verificationType)
+        return res.sendStatus(400)
+    
+    try
+    {
+        const success = await userServices.confirmCodeDB(hashFunction(req.params.code), req.body.username, req.body.verificationType)
+
+        if(!success)
+            return res.sendStatus(400)
+
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+}
+
+
+export async function sendMailForgotPassword(req, res)
+{
+    if(!req.body || !req.body.username)
+        return res.sendStatus(400)
+
+    try
+    {
+        const [userId] = await userServices.getIdFromUsername(req.body.username)
+        await sendMail(userId.id, req.body.username, 'reset')
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+
+}
+
+export async function resendCode(req, res) 
+{
+    if(!req.body || !req.body.username || !req.body.verificationType)
+        return res.sendStatus(400)
+
+    try
+    {
+        const [userId] = await userServices.getIdFromUsername(req.body.username)
+        await sendMail(userId.id, req.body.username, req.body.verificationType)
+        res.status(200)
+    }   
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+}
 
 export async function deleteUser(req,res)
 {
@@ -101,6 +168,7 @@ export async function updateName(req,res)
     }
     catch(err)
     {
+        console.log(err)
         return res.sendStatus(500)
     }
 
@@ -117,6 +185,7 @@ export async function updatePicture(req,res)
     }
     catch(err)
     {
+        console.log(err)
         return res.sendStatus(500)
     }
     
@@ -127,6 +196,7 @@ export async function updatePicture(req,res)
     catch(err)
     {
         // await fileDelete(req.file.path)   
+        console.log(err)
         return res.sendStatus(500)
     }
 
@@ -134,14 +204,43 @@ export async function updatePicture(req,res)
 }
 
 
+export async function forgotPassword(req, res)
+{
+    if(!req.body || req.body.username || !req.body.password)
+        return res.sendStatus(400)
+
+    try
+    {
+        const success = await userServices.forgotPasswordChange(req.body.username, hashFunction(req.body.password), hashFunction(req.params.code))
+
+        if(!success)
+            return res.sendStatus(400)
+
+        res.statu(200)
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+}
+
+
 export async function updatePassword(req,res)
 {
     try
     {
-      await userServices.changePassword(req.userId, hashFunction(req.body.password))
+      const success = await userServices.changePassword(req.userId, hashFunction(req.body.password))
+
+      if(!success)
+        return res.sendStatus(404)
+
+      
+      res.sendStatus(200)
     }
     catch(err)
     {
+        console.log(err)
         return res.sendStatus(500)
     }
 
@@ -177,12 +276,12 @@ export async function removeLikedSong(req, res)
 {
     try
     {
-        console.log("Delte liked song")
         await userServices.deleteLikedSong(req.userId, req.params.songId)
         res.sendStatus(200)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -200,6 +299,7 @@ export async function checkIfLikedSong(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -215,6 +315,7 @@ export async function getAllLikedSongs(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -234,8 +335,13 @@ export async function getUserPage(req, res)
         }
         else if (typeOfUser.type === 'artist')
         {
-            console.log("JA SAM ARTIST")
             userPage = await userServices.getArtistPage(req.userId, req.params.userId)
+        }
+
+        userPage.isBanned = null
+        if(req.typeOfUser === 'administrator')
+        {
+            userPage.isBanned = await userServices.getInfoIfBanned(req.params.userId)
         }
 
         if(userPage === null)
@@ -256,7 +362,7 @@ export async function postSongToPage(req, res)
     try
     {
         const success = await userServices.postSongToUserPage(req.userId, req.params.songId)
-        console.log(success)
+        
         if(success.length === 0)
             return res.sendStatus(400)
 
@@ -283,6 +389,7 @@ export async function postAlbumToPage(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -297,6 +404,7 @@ export async function removeSongFromPage(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -311,6 +419,7 @@ export async function removeAlbumfromPage(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -328,6 +437,7 @@ export async function updateDescription(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
     
@@ -368,7 +478,7 @@ export async function checkIfLikedAlbum(req, res)
     }
     catch(err)
     {
-
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -383,7 +493,6 @@ export async function getAllLikedAlbum(req, res)
     catch(err)
     {
         console.log(err)
-
         res.sendStatus(500)
     }
 }

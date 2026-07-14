@@ -55,7 +55,6 @@ export async function sendSongToClient(req, res)
 {
     try
     {
-        console.log("Send to client audio")
         if(Number(req.query.expDate) < Date.now())
             return res.sendStatus(403)
 
@@ -70,8 +69,6 @@ export async function sendSongToClient(req, res)
             if(songLocation.length === 0)
                 return res.sendStatus(404)
             
-            // console.log(songLocation,staticDirPath)
-            console.log(path.join(staticDirPath.toString(),songLocation[0].location.toString()))
             res.sendFile(path.join(staticDirPath.toString(),songLocation[0].location.toString()))
         }
         else
@@ -137,7 +134,7 @@ export async function getSongCard(req, res)
         }
         const timeStamp = Date.now()
         const comments = await  getIntialListOfCommentsMostLiked(req.userId, req.params.songId, timeStamp)
-        console.log(comments)
+
         songCard.comments = comments || null
         if(comments)
         {
@@ -223,12 +220,9 @@ R - like ratio (likes/likes+dislikes)
 
 export async function getSimilarSongsList(req, res) 
 {
-    console.log(req)
-    console.log("SIMILAR SONG LIST AAAAAAAAAAAAAAAAAAAA")
     try
     {
         const result = await songServices.getInfoAboutSongs(req.userId, req.params.songId)   
-        console.log(result)
         res.status(200).json(result)
     }   
     catch(err)
@@ -244,7 +238,6 @@ export async function searchForSimilarSongs(req, res)
     if(!req.query || !req.query.name)
         return res.sendStatus(400)
 
-    console.log("SIMILAR SONG SEARCHHHHHHHHHHHHh")
     try
     {
         const result = await songServices.searchSimilarSongs(req.userId, req.query.name)

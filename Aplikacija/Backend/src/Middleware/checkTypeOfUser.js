@@ -3,7 +3,7 @@
 
 export default function checkUserType(req, res, next)
 {
-    if(req.body.typeOfUser === 'artist' || req.body.typeOfUser === 'standard')
+    if(req.typeOfUser === 'artist' || req.typeOfUser === 'standard')
     {
         return next()
     }

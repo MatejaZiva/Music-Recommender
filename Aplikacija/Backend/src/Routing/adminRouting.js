@@ -6,6 +6,7 @@ import authorization from '../Middleware/authorization.js'
 
 router.use(authorization)
 router.use(checkIfAdmin)
+
 //napravi admina
 router.post('/create', adminController.createAdmin)
 
@@ -20,6 +21,9 @@ router.delete('/album/:albumId', adminController.deleteAlbum)
 
 //delete playlist
 router.delete('/playlist/:playlistId', adminController.deletePlaylist)
+
+//delete user
+router.delete('/user/:userId', adminController.deleteUser)
 
 
 export default router

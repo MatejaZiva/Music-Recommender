@@ -4,7 +4,6 @@ import sql from '../Config/databaseConnection.js'
 
 export async function insertAlbumIntoDatabase(name,artistId,pictureId)
 {
-    console.log("OStALO:",name,pictureId,artistId)
    const [result] = await sql`insert into albums (name, pictureid, artistid, createdat)
         values(${name}, ${pictureId}, ${artistId}, ${Date.now()})
         returning id`
@@ -52,7 +51,7 @@ export async function getSongsFromAlbum(albumId)
 
 export async function getAlbumAndArtistInfo(userId, albumId)
 {
-    return await sql`select users.id as "ownerId", users.name as "ownerName", pictures.location as "pictureLocation", albums.name, albums.id
+    return await sql`select users.id as "artistId", users.name as "artistName", pictures.location as "pictureLocation", albums.name as "albumName", albums.id as "albumId"
                 from albums inner join users on albums.artistid = users.id
                 inner join pictures on pictures.id = albums.pictureid
                 where users.id = ${userId} and albums.id = ${albumId}`
@@ -70,12 +69,17 @@ export async function deleteAlbum(userId, albumId)
                         where id = ${albumId} and artistid = ${userId} and published = ${true} and removed = ${false}
                         returning pictureid`
             
-                await sql`update songs
+                const songS =await sql`update songs
                         set removed = ${true}, removedate = ${removeDate}
-                        where albumid = ${albumId}`
+                        where albumid = ${albumId}
+                        returning id`
 
-                await sql `update pictures
+                const sl = await sql `update pictures
                         set confirm = ${false}
-                        where id = ${oldPictureId.pictureid}`
+                        where id = ${oldPictureId.pictureid}
+                        returning id`
+            console.log("Pesme", songS)
+            console.log("slike",sl)
             })    
+
 }

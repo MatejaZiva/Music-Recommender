@@ -3,12 +3,9 @@ export default function checkIfNameAllowed(req, res, next)
 {
     if( !req.body || !req.body.name)
     {
-        console.log("nema body")
         return res.sendStatus(400)
     }
 
-    console.log("OVO JE CHECK INF NAME ALLOWED")
-    console.log(req.body)
     //^ - pocetak, $ - kraj, [] - bilo koji od ovih, + - jedan ili vise karaktera
     const regex = /^[0-9a-zA-Z_'"-,.&() ]+$/
 

@@ -7,16 +7,21 @@ import uploadPictureFunction from '../Middleware/uploadPicture.js'
 import checkIfAlbumExists from '../Middleware/checkIfAlbumExists.js'
 import createEmptyPictureRow from '../Middleware/insertPictureInDatabase.js'
 import checkForName from '../Middleware/checkForName.js'
+import checkIfBannedOrRemoved from '../Middleware/checkIfBannedOrRemoved.js'
 
-router.post('/create', authorization, checkIfArtist, createEmptyPictureRow, uploadPictureFunction, checkForName, albumController.createAlbum)
+router.use(authorization)
+router.use(checkIfBannedOrRemoved)
 
-router.get('/artist/:artistId', authorization, albumController.getAlbumsFromArtist)
 
-router.put('/publish/:albumId', authorization, checkIfArtist, albumController.publish)
+router.post('/create', checkIfArtist, createEmptyPictureRow, uploadPictureFunction, checkForName, albumController.createAlbum)
 
-router.get('/retrieve/:albumId', authorization, checkIfAlbumExists, albumController.getAlbumContents)
+router.get('/artist/:artistId', albumController.getAlbumsFromArtist)
 
-router.delete('/:albumId', authorization, checkIfArtist, albumController.deleteAlbum)
+router.put('/publish/:albumId', checkIfArtist, albumController.publish)
+
+router.get('/retrieve/:albumId', checkIfAlbumExists, albumController.getAlbumContents)
+
+router.delete('/:albumId', checkIfArtist, albumController.deleteAlbum)
 
 
 

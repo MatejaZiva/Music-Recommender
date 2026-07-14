@@ -101,7 +101,6 @@ export async function insertSongIntoPlaylist(playlistId, songId)
 
                             
 
-            console.log("Al se desio insert ili ne pesme u palylist: ", didAnInsertHappen)
 
             if(didAnInsertHappen.length > 0)
             {
@@ -115,15 +114,12 @@ export async function insertSongIntoPlaylist(playlistId, songId)
 
 export function getNameForCopiedPicture(sourcePictureLocation)
 {
-    console.log(sourcePictureLocation)   
     const extension = path.extname(sourcePictureLocation)
-    console.log("Ovo je extenstion", extension)
     const cleanName = path.basename(sourcePictureLocation, extension)
 
     const nameWithoutNumbers = cleanName.replace(/-[0-9]+$/,'').slice(0,40)
     const uniquePictureName = `${nameWithoutNumbers}-${Math.floor(Date.now()/1000)}${extension}`
 
-    console.log("Nov unique full name za picture",uniquePictureName)
     return uniquePictureName
 }
 
@@ -136,7 +132,6 @@ export async function insertCopiedPlaylistIntoUser(userDestId, userSourceId, pla
                                 where playlists.id = ${playlistId}`
 
 
-    console.log("source file bez promene:",sourcePlaylist.location)
     if(!sourcePlaylist.location)
         throw new Error("The picture doesnt exist")
 
@@ -147,7 +142,6 @@ export async function insertCopiedPlaylistIntoUser(userDestId, userSourceId, pla
     
     const destFile = path.join(staticDirPath.toString(), 'pictures', newPictureName.toString())
     
-    console.log("OVO JE source file:",sourceFile," OVO JE dest file:",destFile)
     await fs.copyFile(sourceFile, destFile)
     
     
@@ -216,7 +210,6 @@ export async function getContentOfPlaylist(playlistId)
 
 export async function deleteSongFromPlaylist(playlistId, songs)
 {
-    console.log("PESME", songs)
     await sql.begin(async (sql)=>
         {
             for(const songId of songs)
@@ -263,7 +256,6 @@ export async function changeOrderInDatabase(playlistId, newOrder)
     //pravi se cist niz sa vrednstima (x,y)
     const cleanArray = newOrder.map(item => [item.songid, item.ordersong]);
 
-    console.log("OVO MI AKI SALJE",newOrder)
 
     await sql`update songs_in_playlists
             set ordersong = tmp.ordersong::int

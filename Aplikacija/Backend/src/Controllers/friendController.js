@@ -1,8 +1,8 @@
 import * as friendServices from '../Services/friendServices.js'
 import { getIo } from '../webSocket/webSocketInit.js'
-import {getUserForFriendWebSocket} from '../Services/userServices.js'
+import {getUserInfoForNotifications} from '../Services/userServices.js'
 import { json } from 'express'
-
+import {insertSystemBasedNotification} from '../Services/notificationServices.js'
 
 
 export async function sendFriendRequest(req, res)
@@ -18,7 +18,7 @@ export async function sendFriendRequest(req, res)
             return res.sendStatus(409)
 
         const io = getIo()
-        const [sourceUser] = await getUserForFriendWebSocket(req.userId)        
+        const [sourceUser] = await getUserInfoForNotifications(req.userId)        
         io.to(`user_${req.params.destUserId}`).emit('new-friend-request',{user: sourceUser})
         res.sendStatus(200)
     }
@@ -36,7 +36,6 @@ export async function acceptFriendRequest(req, res)
     if(req.userId === parseInt(req.params.sourceUserId))
             return res.sendStatus(400)
 
-    console.log("Accept friend request")
     try
     {
         const success = await friendServices.acceptFriendRequest(req.params.sourceUserId, req.userId)
@@ -45,13 +44,17 @@ export async function acceptFriendRequest(req, res)
             return res.sendStatus(404)
 
         const io = getIo()
-        const [destUser] = await getUserForFriendWebSocket(req.userId)
+        const [sourceNotificationUser] = await getUserInfoForNotifications(req.userId)
+        const destNotificationUser = req.params.sourceUserId
+        // const message = `User ${sourceNotificationUser.name} has accepted your friend request`
 
-        io.to(`user_${req.params.sourceUserId}`).emit('friend-request-accepted',{user: destUser} )
+        await insertSystemBasedNotification(sourceNotificationUser.id, destNotificationUser, null, Date.now(), null, 'friend_request_accepted')
+        io.to(`user_${req.params.sourceUserId}`).emit('friend-request-accepted',{type:'friend_request_accepted',user: sourceNotificationUser} )
         res.sendStatus(200)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
     
@@ -76,6 +79,7 @@ export async function unfriendFriend(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -87,7 +91,6 @@ export async function requestAnswer(req, res)
         return res.sendStatus(400)
 
 
-    console.log("Odgovor accept/decline friend request")
     try
     {
         const condition = JSON.parse(req.params.decline.toString().toLowerCase())
@@ -115,6 +118,7 @@ export async function requestAnswer(req, res)
         if(err.name === 'SyntaxError')
             return res.sendStatus(400) //puko je jer decline nije true/false vec nesto random
 
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -129,6 +133,7 @@ export async function getListAllFriends(req, res)
     }
     catch(err)
     {
+         console.log(err)
         res.sendStatus(500)
     }
 }
@@ -136,15 +141,14 @@ export async function getListAllFriends(req, res)
 
 export async function getListAllFriendRequests(req, res)
 {
-    console.log("ASFASGASGSAGASGSAGAS")
     try
     {
         const friendRequests = await friendServices.getAllFriendRequests(req.userId)
-        console.log("OVO SU FRIEND REQUESTS", friendRequests)
         res.status(200).json(friendRequests)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }

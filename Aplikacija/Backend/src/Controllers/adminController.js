@@ -88,3 +88,20 @@ export async function deletePlaylist(req, res)
         res.sendStatus(500)
     }
 }
+
+
+export async function deleteUser(req, res)
+{
+    try
+    {
+        await adminServices.removeUser(req.params.userId)
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+}
+
+

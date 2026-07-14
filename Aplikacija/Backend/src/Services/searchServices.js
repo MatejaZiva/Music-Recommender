@@ -126,7 +126,6 @@ export async function searchQuery(userId, name)
          playlists: gotPlaylists
      }
      
-     console.log(result)
      return result    
 }
 

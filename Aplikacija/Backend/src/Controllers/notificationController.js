@@ -1,40 +1,64 @@
-import * as notificationServices from '../Services/notificationServices'
+import * as notificationServices from '../Services/notificationServices.js'
 import {getIo} from '../webSocket/webSocketInit.js'
-import { getAllFollowersId } from '../Services/artistFollowersService.js'
+import { getAllFollowersId } from '../Services/artistFollowersServices.js'
+import { getUserInfoForNotifications } from '../Services/userServices.js'
 
 
-export async function getAllNotifications(req, res)
+export async function getInitialNotifications(req, res)
 {
     try
     {
-        const allNotifications = await notificationServices.getNotifications(req.userId)
+        const notifications = await notificationServices.getNotifications(req.userId, req.params.timeStamp)
         
-        res.status(200).json(allNotifications)
+        res.status(200).json(notifications)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
 
 
-export async function insertNewNotification(req, res)
+
+export async function getMoreNotifications(req, res)
 {
     try
     {
-        const followers = await getAllFollowersId(req.userId)
-        if(followers.length === 0)
-            return res.sendStatus(200)
+        const notifications = await notificationServices.getMoreNotificationsDB(req.userId, req.params.timeStamp, req.params.lastIsRead, req.params.lastCreatedAt, req.params.lastId)
+        
+        res.status(200).json(notifications)
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+}
+
+export async function insertCustomNotification(req, res)
+{
+    try
+    {
 
         const io = getIo()
-        await notificationServices.insertNotifications(followers ,req.userId, req.body.data)
+        let followers = await getAllFollowersId(req.userId)
+        if(followers.length === 0)
+            res.sendStatus(200)
 
-        io.to(`artist_room_${req.userId}`).emit('new-notification',{message:req.body.data})
+        if (!Array.isArray(followers)) 
+                followers = [followers]
+            
+        await notificationServices.insertNotifications(followers, req.userId, req.body.data)
+
+        const [artistInfo] = await getUserInfoForNotifications(req.userId)
+        io.to(`artist_room_${req.userId}`).emit('new-notification',{type:'custom', artistInfo: artistInfo, message:req.body.data})
 
         res.sendStatus(201)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -49,6 +73,7 @@ export async function notificationHasBeenRead(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -63,6 +88,7 @@ export async function removeSingleNotifcation(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
@@ -70,7 +96,7 @@ export async function removeSingleNotifcation(req, res)
 
 export async function removeAllNotifcation(req, res)
 {
-    if(!req.body.notifications || req.body.notifications.length === 0)
+    if(!req.body ||!req.body.notifications || req.body.notifications.length === 0)
         return res.sendStatus(400)
     
     try
@@ -80,10 +106,10 @@ export async function removeAllNotifcation(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }
-
 
 
 export async function getNotificationsCount(req, res)
@@ -95,6 +121,7 @@ export async function getNotificationsCount(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }

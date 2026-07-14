@@ -3,10 +3,11 @@ const router = express.Router()
 import * as friendController from '../Controllers/friendController.js'
 import authorization from '../Middleware/authorization.js'
 import checkIfStandardUser from '../Middleware/checkIfStandardUser.js'
+import checkIfBannedOrRemoved from '../Middleware/checkIfBannedOrRemoved.js'
 
 router.use(authorization)
+router.use(checkIfBannedOrRemoved)
 router.use(checkIfStandardUser)
-
 
 //send request
 router.post('/request/:destUserId', friendController.sendFriendRequest)

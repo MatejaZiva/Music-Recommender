@@ -5,15 +5,12 @@ import path from 'path'
 import putPictureLocation from '../Services/putPictureLocation.js';
 import {getIo} from '../webSocket/webSocketInit.js'
 import { getUserForFriendWebSocket } from '../Services/userServices.js';
+import {insertSystemBasedNotification} from '../Services/notificationServices.js'
+import { getAllFollowersId } from '../Services/artistFollowersServices.js';
+
 
 export async function createAlbum(req,res)
 {
-    console.log("FILE:", req.file);
-    console.log("BODY:", req.body);
-    console.log("USER:", req.userId);
-    console.log("Filename:", req.file.filename);
-    console.log("Path: ",path)
-    
     let pictureId
     try
     {
@@ -32,7 +29,6 @@ export async function createAlbum(req,res)
     }
     catch(err)
     {
-        console.log("Ja sam u album create deo")
         console.log(err)
         res.status(500).json({message: message})
     }
@@ -47,22 +43,28 @@ export async function publish(req,res)
     {
         const [numberOfSongs] = await albumServices.changePublishStatusDatabase(req.userId, req.params.albumId)
 
+        console.log("BROJ PESAMA", numberOfSongs)
         if(numberOfSongs.songCount === 0)
             return res.sendStatus(400)
         
         const [artistInfo] = await albumServices.getAlbumAndArtistInfo(req.userId, req.params.albumId)
+        let followers = await getAllFollowersId(req.userId)
         
+        if (!Array.isArray(followers)) 
+                followers = [followers]
+            
+        await insertSystemBasedNotification(req.userId, followers, artistInfo.albumName, Date.now(), req.params.albumId, 'album_release')
+
         const io = getIo()
-        if(numberOfSongs.songCount > 1)
-            io.to(`artist_room_${req.userId}`).emit('single-published', {artist: artistInfo})
+        if(parseInt(numberOfSongs.songCount) === 1)
+            io.to(`artist_room_${req.userId}`).emit('single-published', {albumArtistInfo: artistInfo})
         else
-            io.to(`artist_room_${req.userId}`).emit('album-published', {artist: artistInfo})
+            io.to(`artist_room_${req.userId}`).emit('album-published', {albumArtistInfo: artistInfo})
 
         res.sendStatus(200)
     }
     catch(err)
     {
-        console.log("Ja sam u publish deo")
         console.log(err)
         return res.sendStatus(500)
     }
@@ -82,6 +84,7 @@ export async function getAlbumsFromArtist(req,res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 
@@ -118,6 +121,7 @@ export async function deleteAlbum(req, res)
     }
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     }
 }

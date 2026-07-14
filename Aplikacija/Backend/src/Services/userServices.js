@@ -17,9 +17,62 @@ export async function getUserFromDatabase(username,password)
                         users.banned, users.banduration as "banDuration"
                         from users 
                         inner join pictures on users.pictureid = pictures.id
-                        where username = ${username} and password = ${password}`                    
+                        where username = ${username} and 
+                        password = ${password} and
+                        verified = ${true} and
+                        removed = ${false}`                    
 }
     
+
+export async function confirmCodeDB(username, code, verificationType)
+{
+   return await sql.begin(async (sql)=>
+        {
+
+            let userId
+            if(verificationType === 'registration')
+            {
+                [userId] = await sql `update users
+                    set verified = ${true}
+                    from verification_codes
+                    where users.id = verification_codes.userid and
+                    users.username = ${username} and 
+                    users.verified = ${false} and
+                    users.removed = ${false} and
+                    users.banned = ${false} and
+                    verification_codes.code = ${code} and
+                    verification_codes.codetype = ${verificationType} and
+                    verification_codes.ttl > ${Date.now()} 
+                    returning users.id`
+            }
+            else if( verificationType === 'reset')
+            {
+                [userId] = await sql `update users
+                    set verified = ${true}
+                    from verification_codes
+                    where users.id = verification_codes.userid and
+                    users.username = ${username} and 
+                    users.verified = ${true} and
+                    users.removed = ${false} and
+                    users.banned = ${false} and
+                    verification_codes.code = ${code} and
+                    verification_codes.codetype = ${verificationType} and
+                    verification_codes.ttl > ${Date.now()} 
+                    returning users.id`
+            }
+            else
+                return
+
+            if(!userId)
+                return 0
+
+            await sql `delete from verification_codes
+                    where userid = ${userId.id}`
+
+            return 1
+        })
+}
+
 
 function generateUniqueTag()
 {
@@ -33,15 +86,15 @@ function generateUniqueTag()
     return tag
 }
 
+
 export async function putUserIntoDatabase(name,typeOfUser,username,password)
 {
     const defaultStartingPhoto = 1
 
     const uniqueTag = generateUniqueTag()
-    console.log(name,uniqueTag,typeOfUser,username,password)
-    await sql`insert into users (name,typeofuser,username,password,pictureid,uniquetag) 
+    return await sql`insert into users (name,typeofuser,username,password,pictureid,uniquetag) 
             values (${name}, ${typeOfUser}, ${username}, ${password},${defaultStartingPhoto},${uniqueTag})
-            returning id`
+             returning id, username`
 }
 
 
@@ -71,11 +124,46 @@ export async function changePicture(userId,newPictureId)
 }
 
 
-export async function changePassword(userId,newPassword)
+export async function changePassword(userId, newPassword)
 {
     await sql`update users
         set password=${newPassword}
         where id=${userId}`
+}
+
+
+export async function forgotPasswordChange(username, newPassword, code) 
+{
+    return await sql.begin(async (sql)=>
+        {
+
+            const [userId] = await sql`select verification_codes.userid
+                            from verification_codes
+                            inner join users on verification_codes.userid = users.id
+                            where users.username = ${username} and
+                            verification_codes.code = ${code} and
+                            verification_codes.codetype = ${'reset'} and
+                            verification_codes.ttl > ${Date.now()} and
+                            users.banned = ${false} and
+                            users.removed = ${false}`
+            if(!userId)
+                return 0
+
+            await sql`update users
+                set password=${newPassword}
+                where id=${userId}`
+
+            return 1
+        })
+
+}
+
+
+
+
+export async function getIdFromUsername(username) 
+{
+    return await sql `select id from users where username = ${username}`     
 }
 
 
@@ -89,6 +177,15 @@ export async function getUserForFriendWebSocket(userId)
 {
     return await sql`select users.id, users.name, pictures.location as "pictureLocation"
        from users inner join pictures on users.pictureid = pictures.id
+                    where users.id = ${userId}`                    
+}   
+
+
+export async function getUserInfoForNotifications(userId)
+{
+    return await sql`select users.id, users.name, pictures.location as "pictureLocation" 
+                    from users 
+                    inner join pictures on users.pictureid = pictures.id
                     where users.id = ${userId}`                    
 }   
 
@@ -119,12 +216,14 @@ export async function checkLikedSong(userId, songId)
 
 export async function allLikedSongs(userId)
 {
+    //dodao da sad ako se obrisu pesme da se ne pokazuju ovde
     return await sql `select songs.id, songs.name, pictures.location as "pictureLocation"
                     from users_liked_songs 
                     inner join songs on users_liked_songs.songid = songs.id 
                     inner join albums on albums.id = songs.albumid
                     inner join pictures on pictures.id = albums.pictureid
-                    where users_liked_songs.userid = ${userId}
+                    where users_liked_songs.userid = ${userId} and
+                    songs.removed = ${false}
                     order by users_liked_songs.added desc`
 }
 
@@ -134,6 +233,17 @@ export async function getTypeOfUser(userId)
     return await sql `select typeofuser as "type" from users where id = ${userId}`
 }
 
+
+export async function getInfoIfBanned(userId)
+{
+    const [user] = await sql `select id from users 
+                            where banned = ${false}`
+    if(user)
+        return false
+    else
+        return true
+    
+}
 
 export async function getStandardUserPage(sourceUserId, destUserId)
 {
@@ -256,14 +366,17 @@ export async function getArtistPage(userId, artistId)
                                 from albums
                                 inner join users on albums.artistid = users.id
                                 inner join pictures on pictures.id = albums.pictureid
-                                where users.id = ${artistId}
+                                where users.id = ${artistId} and
+                                albums.removed = ${false}
                                 order by (albums.clicks + albums.saved) desc, albums.id asc`
             
             const songs = await sql `select songs.id, songs.name, pictures.location as "pictureLocation", (songs.clicks + songs.saved) as "popularity"
                                 from songs 
                                 inner join albums on albums.id = songs.albumid
                                 inner join pictures on pictures.id = albums.pictureid
-                                where albums.artistid = ${artistId} 
+                                where albums.artistid = ${artistId}  and
+                                songs.removed = ${false} and
+                                albums.removed = ${false}
                                 order by (songs.clicks + songs.saved) desc, songs.id asc
                                 limit 10`
 

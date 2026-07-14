@@ -3,9 +3,6 @@
 
     export default async function checkIfVisible(req, res, next) 
     {
-        
-        console.log("provera dal vidim ovu plejlistu")
-        console.log(`Trazim plejlistu ${req.params.playlistId} od usera ${req.params.userId}, a ja sam ${req.userId}`)
 
         try
         {
@@ -38,7 +35,6 @@
                                                                                     friendstatus = 'accepted') ))`
             }
 
-            console.log(`Ovo je dobijena plejlista ${playlist}`)
             if(!playlist)
                 return res.sendStatus(403)
 

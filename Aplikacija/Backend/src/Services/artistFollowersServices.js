@@ -17,7 +17,6 @@ export async function getAllFollowers(artistId)
 }
 
 
-
 export async function  insertFollowerIntoDatabase(artistId, userId)
 {
     await sql`insert into artist_followers (artistid, userid)
@@ -36,8 +35,7 @@ export async function deleteFollower(artistsId, userId)
 export async function getAllFollowersId(artistId)
 {
     return await sql `select userid from artist_followers
-                     where artistid = ${artistId}
-                     returning artistid`
+                     where artistid = ${artistId}`
 }
 
 

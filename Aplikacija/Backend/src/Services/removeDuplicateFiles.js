@@ -17,8 +17,6 @@ export default function removeDuplicates(files)
             
             return true
         })
-        console.log("Nema duplikata: ")
-        console.log(final)
 
         return final
 }

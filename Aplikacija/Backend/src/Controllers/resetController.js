@@ -28,7 +28,6 @@ export async function getNewSessionToken(req,res)
         
     if(success.length === 0)
         {
-            console.log("sucess.length====0")
             //treba logout jer je istekao refreshToken ali i da se obrise refreshToken
             try
             {//CON vec sta god mozda ovo nece ni treba
@@ -48,7 +47,6 @@ export async function getNewSessionToken(req,res)
         
    const accessToken = accessTokenCreation({id:success[0].userid,typeofuser:success[0].typeofuser,random: crypto.randomUUID()})
 
-   console.log("New session TOKEN: ",accessToken)
    res.status(201).json({"message":"New access token has been assigned",
                         "success":true, "token":accessToken })
 }

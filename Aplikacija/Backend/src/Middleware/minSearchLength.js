@@ -19,7 +19,6 @@ export default function queryCheck(req, res, next)
         return res.status(400).json({"lengthLong":false,"invalidCharacters":true})
     }
     
-    console.log("QUERY CHECK")
     req.name = name
     next()
 }

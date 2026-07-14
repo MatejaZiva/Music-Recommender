@@ -186,91 +186,91 @@ export async function getDataForSimilarSongs(userId, sourceSongId)
     
 }
 
-export async function getInfoAboutSongs(userId, songsId, sourceSongId) 
-{
-    //treba niz songsId samo a ne ova druga sranja
-    return await sql `select songs.id as "songId", songs.name as "songName", songs.location as "songLocation",
-                                      albums.id as "albumId", albums.name as "albumName", pictures.location as "pictureLocation",
-                                      users.id as "artistId", users.name as "artistName"
+// export async function getInfoAboutSongs(userId, songsId, sourceSongId) 
+// {
+//     //treba niz songsId samo a ne ova druga sranja
+//     return await sql `select songs.id as "songId", songs.name as "songName", songs.location as "songLocation",
+//                                       albums.id as "albumId", albums.name as "albumName", pictures.location as "pictureLocation",
+//                                       users.id as "artistId", users.name as "artistName"
                                     
-                                      from albums inner join songs on albums.id = songs.albumid
-                                      inner join pictures on albums.pictureid = pictures.id
-                                      inner join users on albums.artistid = users.id
-                                      left join song_votes on song_votes.recommended_song_id = songs.id and
-                                                                song_votes.source_song_id = ${sourceSongId} and
-                                                                song_votes.userid = ${userId}
+//                                       from albums inner join songs on albums.id = songs.albumid
+//                                       inner join pictures on albums.pictureid = pictures.id
+//                                       inner join users on albums.artistid = users.id
+//                                       left join song_votes on song_votes.recommended_song_id = songs.id and
+//                                                                 song_votes.source_song_id = ${sourceSongId} and
+//                                                                 song_votes.userid = ${userId}
 
-                                      where songs.id in ${sql(songsId)} and 
-                                      albums.published = ${true} and
-                                      albums.removed = ${false} and 
-                                      users.banned = ${false} 
-                                      order by array_position(${songsId}, songs.id)
-                                      `    
-}
+//                                       where songs.id in ${sql(songsId)} and 
+//                                       albums.published = ${true} and
+//                                       albums.removed = ${false} and 
+//                                       users.banned = ${false} 
+//                                       order by array_position(${songsId}, songs.id)
+//                                       `    
+// }
 
-export async function banSongsFromSimillar(songs)
-{
-    await sql `update similar_songs
-                set status = 'banned'
-                where recommended_song_id in ${sql(banned)}`
-}
-
-
+// export async function banSongsFromSimillar(songs)
+// {
+//     await sql `update similar_songs
+//                 set status = 'banned'
+//                 where recommended_song_id in ${sql(banned)}`
+// }
 
 
 
-export async function searchSimilarSongs(userId, name)
-{
-         const gotSongs =  await sql`with ranked as (select songs.id, songs.name, songs.location as "songLocation", albums.id as "albumId",
-                                albums.name as "albumName", users.id as "ownerId", users.name as "ownerName",
-                                pictures.location as "pictureLocation", (songs.clicks + songs.saved) as "popularity",
-                                case
-                                    when songs.name = ${name} then 0
-                                    else 1
-                                end as "nameRank"
-
-                                from songs 
-                                inner join albums on songs.albumid = albums.id 
-                                inner join pictures on albums.pictureid = pictures.id 
-                                inner join users on albums.artistid = users.id
 
 
-                                where songs.name ilike ${name + '%'} and 
-                                albums.published = ${true} and 
-                                albums.removed = ${false} and
-                                albums.artistid <> ${userId} and
-                                users.banned = ${false}
-                                )
-                                select * 
-                                from ranked
-                                order by
-                                "nameRank" asc, popularity desc ,id asc
-                                limit 10`
+// export async function searchSimilarSongs(userId, name)
+// {
+//          const gotSongs =  await sql`with ranked as (select songs.id, songs.name, songs.location as "songLocation", albums.id as "albumId",
+//                                 albums.name as "albumName", users.id as "ownerId", users.name as "ownerName",
+//                                 pictures.location as "pictureLocation", (songs.clicks + songs.saved) as "popularity",
+//                                 case
+//                                     when songs.name = ${name} then 0
+//                                     else 1
+//                                 end as "nameRank"
 
-        if(gotSongs.length === 0)
-            return null
+//                                 from songs 
+//                                 inner join albums on songs.albumid = albums.id 
+//                                 inner join pictures on albums.pictureid = pictures.id 
+//                                 inner join users on albums.artistid = users.id
 
-        const songIds = gotSongs.map(song=> song.id)
-        const voteState = await sql` select recommended_song_id, vote
-                                     from song_votes
-                                     where user_id = ${userId} and
-                                     recommended_song_id in ${sql(songIds)}`
 
-        const voteMap = new Map()
+//                                 where songs.name ilike ${name + '%'} and 
+//                                 albums.published = ${true} and 
+//                                 albums.removed = ${false} and
+//                                 albums.artistid <> ${userId} and
+//                                 users.banned = ${false}
+//                                 )
+//                                 select * 
+//                                 from ranked
+//                                 order by
+//                                 "nameRank" asc, popularity desc ,id asc
+//                                 limit 10`
 
-        for (const v of voteState) 
-        {
-            voteMap.set(v.recommended_song_id, v.vote)
-        }                          
+//         if(gotSongs.length === 0)
+//             return null
+
+//         const songIds = gotSongs.map(song=> song.id)
+//         const voteState = await sql` select recommended_song_id, vote
+//                                      from song_votes
+//                                      where user_id = ${userId} and
+//                                      recommended_song_id in ${sql(songIds)}`
+
+//         const voteMap = new Map()
+
+//         for (const v of voteState) 
+//         {
+//             voteMap.set(v.recommended_song_id, v.vote)
+//         }                          
         
         
-        for (const song of gotSongs) 
-        {
-            const vote = voteMap.get(song.id)
-            song.liked = vote === 'like'
-            song.disliked = vote === 'dislike'
-        }
+//         for (const song of gotSongs) 
+//         {
+//             const vote = voteMap.get(song.id)
+//             song.liked = vote === 'like'
+//             song.disliked = vote === 'dislike'
+//         }
 
 
-    return gotSongs       
-}
+//     return gotSongs       
+// }

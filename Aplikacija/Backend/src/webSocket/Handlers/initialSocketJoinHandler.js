@@ -3,12 +3,11 @@ import { getAllArtistFollowingId } from '../../Services/artistFollowersServices.
 
 export default async function initialJoinHandler(userId, socket)
 {
-
     try
     {
-        const followingArtists = getAllArtistFollowingId(userId)
+        const followingArtists = await getAllArtistFollowingId(userId)
 
-        followingArtists.foreach(artist =>
+        followingArtists.forEach(artist =>
             {
                 socket.join(`artist_room_${artist.artistid}`)
             })

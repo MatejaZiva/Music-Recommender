@@ -4,47 +4,55 @@ import authorization from '../Middleware/authorization.js'
 import * as userControllers from '../Controllers/userController.js'
 import uploadPicture from '../Middleware/uploadPicture.js'
 import checkIfSamePassword from '../Services/checkIfSamePassword.js'
-import checkUserType from '../Middleware/checkTypeOfUser.js'
+import checkUserTypeForUserCreation from '../Middleware/checkUserTypeForUserCreation.js'
 import checkIfStandardUser from '../Middleware/checkIfStandardUser.js'
 import createEmptyPictureRow from '../Middleware/insertPictureInDatabase.js'
 import checkForName from '../Middleware/checkForName.js'
+import checkIfBannedOrRemoved from '../Middleware/checkIfBannedOrRemoved.js'
 
 
+router.post('/create', checkUserTypeForUserCreation, checkForName, userControllers.createUser)
 
-router.post('/create', checkUserType, checkForName, userControllers.createUser)
+router.patch('/confirm/:code', userControllers.confirmCode)
 
-router.put('/login',userControllers.getUser)
+router.put('/login', userControllers.getUser)
 
-router.put('/change/name',authorization, checkForName, userControllers.updateName)
+router.patch('/resend/code', userControllers.resendCode)
 
-router.put('/change/picture',authorization, createEmptyPictureRow, uploadPicture, userControllers.updatePicture)
+router.post('/forgot/password', userControllers.sendMailForgotPassword)
 
-router.put('/change/password',authorization, checkIfSamePassword, userControllers.updatePassword)
+router.patch('/forgot/password/:code', userControllers.forgotPassword)
 
-router.post('/change/description', authorization, userControllers.updateDescription)
+router.put('/change/name',authorization, checkIfBannedOrRemoved, checkForName, userControllers.updateName)
+
+router.put('/change/picture',authorization, checkIfBannedOrRemoved, createEmptyPictureRow, uploadPicture, userControllers.updatePicture)
+
+router.put('/change/password',authorization, checkIfBannedOrRemoved, checkIfSamePassword, userControllers.updatePassword)
+
+router.post('/change/description', authorization, checkIfBannedOrRemoved, userControllers.updateDescription)
 
 //obrisi rutu za delete i uradi naizmenicno da radi lepo
-router.post('/liked/song/:songId', authorization, checkIfStandardUser, userControllers.userLikedSong)
+router.post('/liked/song/:songId', authorization, checkIfBannedOrRemoved, checkIfStandardUser, userControllers.userLikedSong)
 
-router.delete('/liked/song/delete/:songId', authorization, checkIfStandardUser, userControllers.removeLikedSong)
+router.delete('/liked/song/delete/:songId', authorization, checkIfBannedOrRemoved, checkIfStandardUser, userControllers.removeLikedSong)
 
-router.get('/liked/song/all', authorization, checkIfStandardUser, userControllers.getAllLikedSongs)
+router.get('/liked/song/all', authorization, checkIfBannedOrRemoved, checkIfStandardUser, userControllers.getAllLikedSongs)
 
-router.post('/page/songs/:songId', authorization, checkIfStandardUser, userControllers.postSongToPage)
+router.post('/page/songs/:songId', authorization, checkIfBannedOrRemoved, checkIfStandardUser, userControllers.postSongToPage)
 
-router.post('/page/albums/:albumId', authorization, checkIfStandardUser, userControllers.postAlbumToPage)
+router.post('/page/albums/:albumId', authorization, checkIfBannedOrRemoved, checkIfStandardUser, userControllers.postAlbumToPage)
 
-router.delete('/page/songs/:songId', authorization, checkIfStandardUser, userControllers.removeSongFromPage)
+router.delete('/page/songs/:songId', authorization, checkIfBannedOrRemoved, checkIfStandardUser, userControllers.removeSongFromPage)
 
-router.delete('/page/albums/:albumId', authorization, checkIfStandardUser, userControllers.removeAlbumfromPage)
+router.delete('/page/albums/:albumId', authorization, checkIfBannedOrRemoved, checkIfStandardUser, userControllers.removeAlbumfromPage)
 
 
 //nzm dal treba pazim kog tipa je user tipa kad gledas userPage a ti si artist ili admin,
-router.get('/page/:userId', authorization, userControllers.getUserPage)
+router.get('/page/:userId', authorization, checkIfBannedOrRemoved, userControllers.getUserPage)
 
-router.post('/liked/album/:albumId', authorization, checkIfStandardUser, userControllers.userLikedAlbum)
+router.post('/liked/album/:albumId', authorization, checkIfBannedOrRemoved, checkIfStandardUser, userControllers.userLikedAlbum)
 
-router.get('/liked/album/all', authorization, checkIfStandardUser, userControllers.getAllLikedAlbum)
+router.get('/liked/album/all', authorization, checkIfBannedOrRemoved, checkIfStandardUser, userControllers.getAllLikedAlbum)
 
 
 

@@ -6,7 +6,6 @@ export async function globalSearch(req, res)
     try
     {
         const result = await searchServices.searchQuery(req.userId, req.name)
-        console.log(result)
         res.status(200).json(result)
 
     }
@@ -23,7 +22,6 @@ export async function showMoreStandardUsers(req,res)
     try
     {
         const moreUsers = await searchServices.getMoreStandardUsers(req.userId, req.name, req.params.prevName, req.params.prevId)
-        console.log(moreUsers)
         res.status(200).json(moreUsers)
     }
     catch(err)
@@ -39,7 +37,6 @@ export async function showMoreArtists(req,res)
     try
     {
         const moreArtist = await searchServices.getMoreArtists(req.userId, req.name, req.params.prevName, req.params.prevFollowersCount, req.params.prevId)
-        console.log(moreArtist)
         res.status(200).json(moreArtist)
     }
     catch(err)
@@ -70,9 +67,7 @@ export async function showMoreSongs(req,res)
 {
     try
     {
-        console.log("SHO MORE SONGS")
         const songs = await searchServices.getMoreSongs(req.userId, req.name, req.params.prevRank, req.params.prevPopularity, req.params.prevId) 
-        console.log(songs)
         res.status(200).json(songs)
     }
     catch(err)
@@ -123,7 +118,6 @@ export async function getTaggedUser(req, res)
             return res.sendStatus(400)
 
         const user = await searchServices.getTaggedUser(name,tag)
-        console.log(user)
         res.status(200).json(user)
 
     }   

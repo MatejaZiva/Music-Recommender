@@ -1,43 +1,84 @@
-import { use } from 'react'
 import sql from '../Config/databaseConnection.js'
 
 
-export async function insertNotifications(users, artistId, data)
+
+export async function insertNotifications(followers, artistId, data)
 {
 
-    //soureUserId, destUserId, entityId (kada klikne na notifikaciju gde ide), pictureid od sourceUser-a, 
-    // tip notifikacije, kad je napravljen
-   const createdAt = Date.now()
-   const values =  users.map( user =>
-        [
-            user.userid,
-            user.artistId,
-            data,
-            createdAt
-        ])
+    const createdAt = Date.now()
+    const values = followers.map(user => ([
+        artistId,
+        user.userid,
+        data,
+        createdAt,
+        null,
+        'custom'
+    ]))
     
-    console.log("Insert notifactions")
-    console.log(values)
     //jedan DB poziv ali vise inserts
-    await sql`insert into notifications (userid, artistid, data, createdat)
-                values(${sql(values)})`
+    await sql`insert into notifications(source_user_id, dest_user_id, message, createdat, entity_id, type_notification)
+                values ${sql(values)}`
 }
 
 
-export async function getNotifications(userId)
+export async function getNotifications(userId, timeStamp)
+{
+    const TTL = 1000*60*60*24
+        const notifications = await sql`select notifications.id as "notificationsId", notifications.source_user_id as "sourceUserId",
+        users.name as "sourceUserName", pictures.location as "pictureLocation",notifications.message, 
+        notifications.entity_id as "entityId", notifications.type_notification as "notificationType", notifications.createdat as "createdAt"
+                from notifications
+                inner join users on notifications.source_user_id = users.id
+                inner join pictures on users.pictureid = pictures.id
+                where notifications.dest_user_id = ${userId} and 
+                (notifications.isread = false or (${timeStamp} < notifications.createdat + ${TTL}))
+                order by notifications.isread asc, notifications.createdat desc, notifications.id asc
+                limit 10`
+
+    if(notifications.length === 0)
+        return
+
+
+    const ids = notifications.map(x => x.notificationsId)
+
+    await sql`update notifications
+        set isread = ${true}, timeofread = ${Date.now()}
+        where id in ${sql(ids)} and isread = ${false}`
+
+
+    return {notifications:notifications, timeStamp:timeStamp}
+}
+
+
+export async function getMoreNotificationsDB(userId, timeStamp, lastIsRead, lastCreatedAt, lastId) 
 {
     const TTL = 1000*60*60*24
 
+    const notifications = await sql` select notifications.id as "notificationsId", notifications.source_user_id as "sourceUserId",
+        users.name as "sourceUserName", pictures.location as "pictureLocation", notifications.message, 
+        notifications.entity_id as "entityId", notifications.type_notification as "notificationType", notifications.createdat as "createdAt",
+        notifications.isread as "isRead"
+        from notifications
+        inner join users on notifications.source_user_id = users.id
+        inner join pictures on users.pictureid = pictures.id
+        where notifications.dest_user_id = ${userId} and 
+        (notifications.isread = false or (${timeStamp} < notifications.createdat + ${TTL})) and 
+        (notifications.isread > ${lastIsRead} or (notifications.isread = ${lastIsRead} and 
+        (notifications.createdat < ${lastCreatedAt} or (notifications.createdat = ${lastCreatedAt} and 
+        notifications.id > ${lastId}) ) ) )
+        order by notifications.isread asc, notifications.createdat desc, notifications.id asc
+        limit 10`
 
-        return await sql `with _ as (update notifications
-                        set isread = ${true}, timeofread = ${Date.now()} 
-                        where userid = ${userId} and isread = ${false})
-                        select notifications.id, notifications.data, notifications.createdat, users.name, pictures.location as "pictureLocation" 
-                        from notifications inner join users on notifications.artistid = users.id
-                        inner join pictures on users.pictureid = pictures.id
-                        where notifications.userid = ${userId} and (notifications.timeofread + ${TTL}) > ${Date.now()}
-                        order by notifications.createdat desc, notifications.id asc`
+    if(notifications.length === 0)
+        return
 
+    const ids = notifications.map(x => x.notificationsId)
+
+    await sql`update notifications
+        set isread = ${true}, timeofread = ${Date.now()}
+        where id in ${sql(ids)} and isread = ${false}`
+
+    return {notifications: notifications, timeStamp: timeStamp}
 }
 
 
@@ -53,21 +94,49 @@ export async function setNotificationsToRead(notificationId, userId)
 export async function deleteSingeShownNotification(userId, notificationId)
 {
     await sql`delete from notifications
-            where userid = ${userId} and notificationid = ${notificationId} and isread = ${true}`
+            where dest_user_id = ${userId} and id = ${notificationId} and isread = ${true}`
 }
 
 
 export async function deleteAllShownNotifications(userId, notifications)
 {
+    if(!Array.isArray(notifications))
+        notifications = [notifications]
+    
     await sql `delete from notifications
-            where userid = ${userId} and notificationid = any(${notifications}) and isread = ${true}`
+            where dest_user_id = ${userId} and notificationid = any(${notifications}) and isread = ${true}`
 }
     
-
 
 export async function getNotificationCount(userId)
 {
     return await sql`select count(*)::int as "notificationCount"
                     from notifications
-                    where userid = ${userId} and isread = false`    
+                    where dest_user_id = ${userId} and isread = ${false}`    
+}
+
+
+export async function insertSystemBasedNotification(sourceUserId, destUserId, message, createdAt, entityId, typeOfNotification)
+{
+    if(Array.isArray(destUserId))
+    {
+          const values = destUserId.map(user => ([
+        sourceUserId,
+        user.userid,
+        message,
+        createdAt,
+        null,
+        typeOfNotification
+        ]))
+    
+
+        await sql`insert into notifications(source_user_id, dest_user_id, message, createdat, entity_id, type_notification)
+                values ${sql(values)}`
+
+    }
+    else
+    {
+        await sql `insert into notifications (source_user_id, dest_user_id, message, createdat, entity_id, type_notification)
+                    values(${sourceUserId}, ${destUserId}, ${message}, ${createdAt}, ${entityId}, ${typeOfNotification})`
+    }
 }

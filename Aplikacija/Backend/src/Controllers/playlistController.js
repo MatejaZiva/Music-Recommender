@@ -15,7 +15,6 @@ export async function createEmptyPlaylist(req,res)
 
     try
     {
-        console.log(req.uniqueFileName)
         await putPictureLocation(req.pictureId, req.uniqueFileName)
         await playlistServices.makeInDatabase(req.name, req.pictureId, req.body.visibility, req.userId)
         res.sendStatus(201)
@@ -101,7 +100,6 @@ export async function getAllPlaylists(req, res)
         else
             playlists = await playlistServices.getPlaylistFromUser(req.userId, req.params.userId)
 
-        console.log(playlists)
         res.status(200).json(playlists)
     }
     catch(err)
@@ -115,7 +113,6 @@ export async function addSongToPlaylist(req, res)
 {
     try
     {
-        console.log("DODAJ PESMU", req.params.songId, "u playlist", req.params.playlistId)
         await playlistServices.insertSongIntoPlaylist(req.params.playlistId, req.params.songId)
         res.sendStatus(200)
     }
@@ -198,7 +195,6 @@ export async function RemoveSongsFromPlaylist(req, res)
 
     try
     {
-        console.log("Brisem pesmu iz playlist")
         const deleteSuccess = await playlistServices.deleteSongFromPlaylist(req.params.playlistId, req.body.songs)
         res.sendStatus(200)            
     }
