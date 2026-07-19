@@ -5,9 +5,7 @@ import sql from '../Config/databaseConnection.js'
 async function addLikedCommentCheck(userId, comments)
 {
       if(comments.length === 0)
-        {
-            return
-        }
+            return null
 
         
         const commentIds = comments.map(comment => comment.id)
@@ -44,8 +42,7 @@ export async function insertComment(userId, songId, comment)
                         select songs.id, ${userId}, ${comment}, ${Date.now()}
                         from songs
                         inner join albums on songs.albumid = albums.id
-                        where albums.published = ${true} and songs.id= ${songId}
-                        `
+                        where albums.published = ${true} and songs.id= ${songId}`
 
 }
 
@@ -88,38 +85,27 @@ export async function getIntialListOfCommentsMostLiked(userId, songId, timeStamp
 {
 
     console.log(userId, songId, timeStamp)
-      const comments = await sql` SELECT 
-                                comments.id, 
-                                comments.userid, 
-                                comments.comment, 
-                                comments.createdate, 
-                                users.name,
-                                COUNT(liked_comments.commentid) AS "likeCounter", 
-                                pictures.location AS "pictureLocation"
-                            FROM comments 
-                            LEFT JOIN liked_comments ON comments.id = liked_comments.commentid
-                                AND liked_comments.removed = false
-                                AND liked_comments.createdate < ${timeStamp}
-                            INNER JOIN users ON comments.userid = users.id
-                            INNER JOIN pictures ON users.pictureid = pictures.id
-                            INNER JOIN songs ON songs.id = comments.songid
-                            INNER JOIN albums ON albums.id = songs.albumid
-                            WHERE 
-                                albums.published = ${true}  
-                                AND comments.songid = ${songId} 
-                                AND comments.removed = ${false} 
-                                AND comments.createdate < ${timeStamp}
-                            GROUP BY 
-                                comments.id, 
-                                comments.userid, 
-                                comments.comment, 
-                                comments.createdate, 
-                                users.name, 
-                                pictures.location 
-                            ORDER BY 
-                                COUNT(liked_comments.commentid) DESC, 
-                                comments.id ASC
-                            LIMIT 2;
+      const comments = await sql` select comments.id, comments.userid, comments.comment, comments.createdate, users.name,
+                                count(liked_comments.commentid) as "likeCounter", pictures.location as "pictureLocation"
+                            from comments 
+                            left join liked_comments on comments.id = liked_comments.commentid and
+                                                                      liked_comments.removed = false and
+                                                                      liked_comments.createdate < ${timeStamp}
+
+                            inner join users on comments.userid = users.id
+                            inner join pictures on users.pictureid = pictures.id
+                            inner join songs on songs.id = comments.songid
+                            inner join albums on albums.id = songs.albumid
+
+                            where albums.published = ${true} and
+                                 comments.songid = ${songId} and
+                                 comments.removed = ${false} and
+                                 comments.createdate < ${timeStamp}
+                            group by comments.id, comments.userid, comments.comment, comments.createdate, users.name, pictures.location 
+
+                            order by
+                                count(liked_comments.commentid) desc, comments.id asc
+                            limit 2
                 `
         console.log(comments)
         return addLikedCommentCheck(userId, comments)
@@ -154,6 +140,8 @@ export async function showMoreCommentsMostLiked(userId, songId, timeStamp, lastL
                         order by count(liked_comments.commentid) desc, comments.id asc
                         limit 2
                         `
+        console.log(comments)
+        
 
         return addLikedCommentCheck(userId, comments)
 
@@ -175,16 +163,17 @@ export async function getIntialListOfCommentsNewest(userId, songId, timeStamp)
                         inner join songs on songs.id = comments.songid
                         inner join albums on albums.id = songs.albumid
 
-                        where 
-                        albums.published = ${true} and
+                        where albums.published = ${true} and
                         albums.removed = ${false} and
                         comments.songid = ${songId} and 
-                        comments.createdate < ${timeStamp}
+                        comments.createdate < ${timeStamp} and
+                        comments.removed = ${false}
 
                         group by users.name, comments.id, comments.userid, comments.comment, comments.createdate, pictures.location
                         order by comments.createdate desc, comments.id asc
                         limit 2`
-
+        console.log(comments)
+    
      return addLikedCommentCheck(userId, comments)
 }
 
@@ -208,19 +197,40 @@ export async function showMoreCommentsNewest(userId, songId, timeStamp, lastCrea
                         comments.songid = ${songId} and 
                         comments.removed = ${false} and
                         comments.createdate < ${timeStamp} and
-                        (comments.createdate < ${lastCreateDate} or (comments.createdate = ${lastCreateDate} and comments.id > ${lastCommentId}))
+                        (comments.createdate < ${lastCreateDate} or (comments.createdate = ${lastCreateDate} and 
+                        comments.id > ${lastCommentId}))
                         
                         group by users.name, comments.id, comments.userid, comments.comment, comments.createdate, pictures.location
                         order by comments.createdate desc, comments.id asc
                         limit 2`
+        console.log(comments)
 
     return addLikedCommentCheck(userId, comments)
 }
 
 
-export async function removeComment(userId, songId, commentId)
+export async function removeComment(userId, typeOfUser, songId, commentId)
 {
-    await sql`update comments 
+
+    if(typeOfUser === 'standard')
+    {
+        return await sql`update comments 
             set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
-            where id = ${commentId} and songid = ${songId} and userid = ${userId}`
+            where id = ${commentId} and songid = ${songId} and userid = ${userId}
+            returning id`
+    }
+
+    if(typeOfUser === 'artist')
+    {
+        return await sql`update comments 
+            set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
+            from songs
+            inner join albums on albums.id = songs.albumid
+            where comments.id = ${commentId} and 
+            comments.songid = ${songId} and 
+            (comments.userid = ${userId} or albums.artistid = ${userId})
+            returning id`
+    }
+
 }
+

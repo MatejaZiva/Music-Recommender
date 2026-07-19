@@ -39,13 +39,14 @@ const _100MB = 100*1024*1024
 const limits = {fileSize: _100MB, files: 10}
 
 
-const filter = (req,file,checkIfFileAllowed)=>
+const filter = (req, file, checkIfFileAllowed)=>
     {
         const allowedMimeType = ['audio/mpeg','audio/wav']
         const allowedExtenstions = ['.mp3','.wav']
+        //ovde bi mogao da radis regex proveru za imena pesama
         
         const extension = path.extname(file.originalname).toLowerCase()
-
+        
         if(!allowedMimeType.includes(file.mimetype))
         {
             return checkIfFileAllowed(null,false)

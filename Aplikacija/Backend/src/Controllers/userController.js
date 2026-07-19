@@ -72,13 +72,16 @@ export async function getUser (req,res)
 
 export async function createUser(req, res)
 {
-    if(!req.body || req.body.username || !req.body.typeOfUser || !req.body.password)
+    if(!req.body || !req.body.username || !req.body.typeOfUser || !req.body.password)
         return res.sendStatus(400)
 
     try
     {
         if(!validate(req.body.username))
+        {
+            console.log("Validate bool",validate(req.body.username))
             return res.sendStatus(400)
+        }
 
         const [user] = await userServices.putUserIntoDatabase(req.name, req.body.typeOfUser, req.body.username, hashFunction(req.body.password))
         
@@ -99,7 +102,7 @@ export async function createUser(req, res)
 
 export async function confirmCode(req, res)
 {
-    if(!req.body || req.body.username || !req.body.verificationType)
+    if(!req.body || !req.body.username || !req.body.verificationType)
         return res.sendStatus(400)
     
     try
@@ -128,6 +131,7 @@ export async function sendMailForgotPassword(req, res)
     {
         const [userId] = await userServices.getIdFromUsername(req.body.username)
         await sendMail(userId.id, req.body.username, 'reset')
+        res.sendStatus(200)
     }
     catch(err)
     {
@@ -206,7 +210,7 @@ export async function updatePicture(req,res)
 
 export async function forgotPassword(req, res)
 {
-    if(!req.body || req.body.username || !req.body.password)
+    if(!req.body || !req.body.username || !req.body.password)
         return res.sendStatus(400)
 
     try
@@ -216,7 +220,7 @@ export async function forgotPassword(req, res)
         if(!success)
             return res.sendStatus(400)
 
-        res.statu(200)
+        res.sendStatus(200)
     }
     catch(err)
     {
@@ -228,9 +232,12 @@ export async function forgotPassword(req, res)
 
 export async function updatePassword(req,res)
 {
+    if(!req.body || !req.body.oldPassword)
+        return res.sendStatus(400)
+
     try
     {
-      const success = await userServices.changePassword(req.userId, hashFunction(req.body.password))
+      const [success] = await userServices.changePassword(req.userId, hashFunction(req.params.oldPassword), hashFunction(req.body.password))
 
       if(!success)
         return res.sendStatus(404)

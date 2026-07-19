@@ -39,7 +39,7 @@ router.get('/copy/:playlistId/user/:userId', checkIfStandardUser, checkIfVisible
 router.get('/contents/:playlistId/user/:userId', checkIfVisible, playlistController.getContentsOfPlaylist)
 
 //change order of songs in playlist
-router.post('/order/:playlistId', checkIfStandardUser, playlistExists, playlistController.changeOrderOfSongs)
+router.patch('/order/:playlistId', checkIfStandardUser, playlistExists, playlistController.changeOrderOfSongs)
 
 //remove a song from playlist
 router.delete('/:playlistId/songs', checkIfStandardUser, playlistExists, playlistController.RemoveSongsFromPlaylist)

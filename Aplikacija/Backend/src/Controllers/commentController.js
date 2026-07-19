@@ -138,7 +138,7 @@ export async function deleteComment(req, res)
 
     try
     {
-        const [result] = commentServices.removeComment(req.userId, req.params.songId, req.params.commentId)
+        const result = commentServices.removeComment(req.userId, req.typeOfUser, req.params.songId, req.params.commentId)
         
         if(!result)
             return res.sendStatus(403)
@@ -147,6 +147,7 @@ export async function deleteComment(req, res)
     }   
     catch(err)
     {
+        console.log(err)
         res.sendStatus(500)
     } 
 }

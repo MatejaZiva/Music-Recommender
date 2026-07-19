@@ -15,18 +15,17 @@ router.post('/insert', notificationController.insertCustomNotification)
 
 //za get da dobije sve notifikacije
 router.get('/load/:timeStamp', notificationController.getInitialNotifications)
-router.get('/load/more/:timeStamp/:lastIsRead/:lastCreatedAt/:lastId', notificationController.getMoreNotifications)
 
+router.get('/load/more/:timeStamp/:lastIsRead/:lastCreatedAt/:lastId', notificationController.getMoreNotifications)
 
 //za websocket kada stigne notifikacija a on gleda notifikacije
 router.patch('/read/:notificationId', notificationController.notificationHasBeenRead)
-
 
 router.delete('/remove/all', notificationController.removeAllNotifcation)
 
 router.delete('/remove/:notificationId', notificationController.removeSingleNotifcation)
 
-
+router.patch('/read', notificationController.markNotificationsAsRead)
 
 //mora get metoda za broj notifiakcija
 router.get('/count', notificationController.getNotificationsCount)

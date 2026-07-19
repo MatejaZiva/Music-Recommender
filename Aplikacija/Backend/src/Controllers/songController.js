@@ -135,11 +135,8 @@ export async function getSongCard(req, res)
         const timeStamp = Date.now()
         const comments = await  getIntialListOfCommentsMostLiked(req.userId, req.params.songId, timeStamp)
 
-        songCard.comments = comments || null
-        if(comments)
-        {
-            songCard.timeStamp = timeStamp
-        }
+        songCard.comments = comments 
+        songCard.timeStamp = timeStamp
         
         res.status(200).json({songCard: songCard, comments: comments})
     }   
@@ -154,12 +151,13 @@ export async function getSongCard(req, res)
 
 export async function insertSimilarSong(req, res) 
 {
-
+    if(req.params.sourceSongId === req.params.recommendSongId)
+        return res.sendStatus(404)
     try
     {
-        const [songVoteHappend] = await songServices.insertSimilarSong(req.userId, req.params.sourceSongId, req.params.recommendSongId)
+        const songVote = await songServices.insertSimilarSong(req.userId, req.params.sourceSongId, req.params.recommendSongId)
 
-        if(songVoteHappend)
+        if(songVote.vote === 'like')
             res.status(200).json({likeInserted: true})
         else
             res.status(200).json({likeInserted: false})
@@ -222,7 +220,7 @@ export async function getSimilarSongsList(req, res)
 {
     try
     {
-        const result = await songServices.getInfoAboutSongs(req.userId, req.params.songId)   
+        const result = await songServices.betterFunction(req.userId, req.params.songId)   
         res.status(200).json(result)
     }   
     catch(err)
@@ -240,7 +238,25 @@ export async function searchForSimilarSongs(req, res)
 
     try
     {
-        const result = await songServices.searchSimilarSongs(req.userId, req.query.name)
+    const result = await songServices.searchSimilarSongs(req.userId, req.query.name)
+        res.status(200).json(result)
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+}
+
+
+export async function searchForMoreSimilarSongs(req, res) 
+{
+    if(!req.query || !req.query.name)
+        return res.sendStatus(400)
+
+    try
+    {
+    const result = await songServices.searchMoreSimilarSongs(req.userId, req.query.name)
         res.status(200).json(result)
     }
     catch(err)

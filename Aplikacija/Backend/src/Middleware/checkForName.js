@@ -12,6 +12,7 @@ export default function checkIfNameAllowed(req, res, next)
     req.name = req.body.name.trim()
     if(!regex.test(req.name) || req.name.length < 3)
     {
+        console.log("This name is not allowed",req.name)
         return res.sendStatus(400)
     }
 

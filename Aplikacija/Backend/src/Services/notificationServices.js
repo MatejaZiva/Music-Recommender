@@ -25,7 +25,7 @@ export async function getNotifications(userId, timeStamp)
 {
     const TTL = 1000*60*60*24
         const notifications = await sql`select notifications.id as "notificationsId", notifications.source_user_id as "sourceUserId",
-        users.name as "sourceUserName", pictures.location as "pictureLocation",notifications.message, 
+        users.name as "sourceUserName", pictures.location as "pictureLocation", notifications.message,  notifications.isread,
         notifications.entity_id as "entityId", notifications.type_notification as "notificationType", notifications.createdat as "createdAt"
                 from notifications
                 inner join users on notifications.source_user_id = users.id
@@ -39,16 +39,30 @@ export async function getNotifications(userId, timeStamp)
         return
 
 
-    const ids = notifications.map(x => x.notificationsId)
+    let hasReadNotificaton = false
+    const ids = notifications.map((x) =>
+    {
+        if(!x.isread)
+            hasReadNotificaton = true
 
+        return x.notificationsId
+    })
+    
+    notifications.lastRead = hasReadNotificaton
     await sql`update notifications
         set isread = ${true}, timeofread = ${Date.now()}
         where id in ${sql(ids)} and isread = ${false}`
 
+    console.log("ovo su notfikacije",notifications)
 
     return {notifications:notifications, timeStamp:timeStamp}
 }
 
+
+export async function markNotificationsAsReadDB()
+{
+
+}
 
 export async function getMoreNotificationsDB(userId, timeStamp, lastIsRead, lastCreatedAt, lastId) 
 {
@@ -72,12 +86,22 @@ export async function getMoreNotificationsDB(userId, timeStamp, lastIsRead, last
     if(notifications.length === 0)
         return
 
-    const ids = notifications.map(x => x.notificationsId)
+    let hasReadNotificaton = false
+    const ids = notifications.map((x) =>
+    {
+        if(!x.isread)
+            hasReadNotificaton = true
+
+        return x.notificationsId
+    })
+    
+    notifications.lastRead = hasReadNotificaton
 
     await sql`update notifications
         set isread = ${true}, timeofread = ${Date.now()}
         where id in ${sql(ids)} and isread = ${false}`
 
+    console.log("ovo su notfikacije",notifications)
     return {notifications: notifications, timeStamp: timeStamp}
 }
 
@@ -104,7 +128,7 @@ export async function deleteAllShownNotifications(userId, notifications)
         notifications = [notifications]
     
     await sql `delete from notifications
-            where dest_user_id = ${userId} and notificationid = any(${notifications}) and isread = ${true}`
+            where dest_user_id = ${userId} and id = any(${notifications}) and isread = ${true}`
 }
     
 

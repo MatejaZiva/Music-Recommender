@@ -4,6 +4,7 @@ import { staticDirPath } from '../Config/pathsForUploading.js'
 import path from 'path'
 import { error } from 'console'
 import { asyncWrapProviders } from 'async_hooks'
+import { arrayBuffer } from 'stream/consumers'
 
 
 export async function makeInDatabase(name, pictureId, visibility,userId)
@@ -129,11 +130,12 @@ export async function insertCopiedPlaylistIntoUser(userDestId, userSourceId, pla
 
     const [sourcePlaylist] = await sql `select pictures.location, playlists.name 
                                 from pictures inner join playlists on pictures.id = playlists.pictureid 
-                                where playlists.id = ${playlistId}`
+                                where playlists.id = ${playlistId} and
+                                playlists.removed = ${false}`
 
 
     if(!sourcePlaylist.location)
-        throw new Error("The picture doesnt exist")
+        throw new Error("The playlist doesnt exist")
 
     const newPictureName = getNameForCopiedPicture(sourcePlaylist.location)
     
@@ -186,7 +188,8 @@ export async function insertCopiedPlaylistIntoUser(userDestId, userSourceId, pla
                     insert into songs_in_playlists (songid, playlistid, ordersong)
                     select songid, ${newPlaylistId}, ordersong
                     from songs_in_playlists
-                    inner join incsaved on songs_in_playlists.playlistid = incsaved.id`
+                    inner join incsaved on songs_in_playlists.playlistid = incsaved.id
+                    where songs_in_playlists.removed = ${false}`
     
     return 1
 
@@ -254,12 +257,16 @@ export async function deletePlaylistDatabase(userId, playlistId)
 export async function changeOrderInDatabase(playlistId, newOrder)
 {
     //pravi se cist niz sa vrednstima (x,y)
-    const cleanArray = newOrder.map(item => [item.songid, item.ordersong]);
+    let cleanArray
+    if(Array.isArray(newOrder))
+        cleanArray = newOrder.map(item => [item.songid, item.ordersong]);
+    else
+        cleanArray = [[newOrder.songid, newOrder.ordersong]]
 
 
     await sql`update songs_in_playlists
             set ordersong = tmp.ordersong::int
-            from values ${sql(cleanArray), 'songid', 'ordersong'} as tmp
+            from (values ${sql(cleanArray)}) as tmp(songid, ordersong)
             where songs_in_playlists.songid = tmp.songid::int and 
             songs_in_playlists.playlistid = ${playlistId} and 
             songs_in_playlists.removed = ${false}`

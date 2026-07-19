@@ -40,7 +40,6 @@ export async function insertCustomNotification(req, res)
 {
     try
     {
-
         const io = getIo()
         let followers = await getAllFollowersId(req.userId)
         if(followers.length === 0)
@@ -63,6 +62,20 @@ export async function insertCustomNotification(req, res)
     }
 }
 
+
+export async function markNotificationsAsRead(req, res)
+{
+    try
+    {
+        await notificationServices.markNotificationsAsReadDB(req.body.notifications)
+            
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+}
 
 export async function notificationHasBeenRead(req, res)
 {

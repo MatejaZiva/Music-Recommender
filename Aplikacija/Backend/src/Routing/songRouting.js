@@ -29,8 +29,7 @@ router.put('/similar/:sourceSongId/vote/:recommendSongId/:voteType', authorizati
 router.get('/similar/search', authorization, checkIfBannedOrRemoved, checkIfStandardUser, songController.searchForSimilarSongs)
 
 router.get('/similar/:songId', authorization, checkIfBannedOrRemoved, checkIfStandardUser, songController.getSimilarSongsList)
-
-// router.get('/similar/list/:songId', authorization, songController.getListOfSimilarSongs)
+//reko bi da moze svako gleda slicne pesme ALI SAMO STANDRAD MOZE GLASA
 
 
 

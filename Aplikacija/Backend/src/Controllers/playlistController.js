@@ -52,6 +52,7 @@ export async function updatePlaylist(req,res)
                 
 }
 
+
 export async function getSingularPlaylist(req,res)
 {
     
@@ -218,7 +219,6 @@ export async function deletePlaylist(req, res)
         console.log(err)
         res.sendStatus(500)
     }
-    
 }
 
 
@@ -226,6 +226,7 @@ export async function changeOrderOfSongs(req, res)
 {
     if(!req.body || !req.body.newOrder)
         return res.sendStatus(400)
+
     try
     {
         await playlistServices.changeOrderInDatabase(req.params.playlistId, req.body.newOrder)

@@ -124,11 +124,12 @@ export async function changePicture(userId,newPictureId)
 }
 
 
-export async function changePassword(userId, newPassword)
+export async function changePassword(userId, oldPassword, newPassword)
 {
-    await sql`update users
-        set password=${newPassword}
-        where id=${userId}`
+    return await sql`update users
+                set password=${newPassword}
+                where id=${userId} and password = ${oldPassword}
+                returning id`
 }
 
 
@@ -149,10 +150,14 @@ export async function forgotPasswordChange(username, newPassword, code)
             if(!userId)
                 return 0
 
-            await sql`update users
-                set password=${newPassword}
-                where id=${userId}`
+            const [change] = await sql`update users
+                    set password=${newPassword}
+                    where id=${userId.userid} and password <> ${newPassword}
+                    returning id`
 
+            if(!change)
+                return 0 
+            
             return 1
         })
 

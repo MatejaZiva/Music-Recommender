@@ -27,7 +27,7 @@ router.put('/change/name',authorization, checkIfBannedOrRemoved, checkForName, u
 
 router.put('/change/picture',authorization, checkIfBannedOrRemoved, createEmptyPictureRow, uploadPicture, userControllers.updatePicture)
 
-router.put('/change/password',authorization, checkIfBannedOrRemoved, checkIfSamePassword, userControllers.updatePassword)
+router.put('/change/password/:oldPassword',authorization, checkIfBannedOrRemoved, checkIfSamePassword, userControllers.updatePassword)
 
 router.post('/change/description', authorization, checkIfBannedOrRemoved, userControllers.updateDescription)
 
