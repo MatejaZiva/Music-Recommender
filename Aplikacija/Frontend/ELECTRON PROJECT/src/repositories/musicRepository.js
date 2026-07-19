@@ -20,18 +20,15 @@ addAlbum(album) {
   },
 
   addSongsToAlbum(albumId, songs) {
-  ("Adding songs to album:", albumId);
 
   const album = albums.find(a => a.id === albumId);
 
   if (!album) {
-    ("Album not found!");
     return null;
   }
 
   album.songs.push(...songs);
 
-  ("Album after add:", album);
 
   return album;
 },

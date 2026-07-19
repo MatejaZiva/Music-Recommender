@@ -7,6 +7,7 @@ import playlistAlternative from "../../assets/playlistAlternative.jpg";
 import { fetchAlbumDetails } from "../../api/fetchInfo/fetchAlbumDetails";
 import { sendcopyPlaylist } from "../../api/sendInfo/playlist/sendCopyPlaylist";
 import { sendDeletePlaylist } from "../../api/sendInfo/playlist/sendDeletePlaylist";
+import { useImageUrl } from "../../utils/useImageUrl";
 
 export default function CatalogCard({ item, type }) {
   const navigate = useNavigate();
@@ -15,10 +16,9 @@ export default function CatalogCard({ item, type }) {
     album: albumAlternative,
     playlist: playlistAlternative,
   };
-  const imgSrc = getImageUrl(item.pictureLocation) || fallbackPictureMap[type];
+  const imgSrc = useImageUrl(item.pictureLocation) || fallbackPictureMap[type];
   const handleClick = async () => {
     if (type === "album") {
-      // navigate(`/album/${item.id}`);
       navigate(`/catalog/album/${item.id}`);
     } else if (type === "playlist") {
       navigate(`/catalog/playlist/${item.id}/${item?.ownerId}`);

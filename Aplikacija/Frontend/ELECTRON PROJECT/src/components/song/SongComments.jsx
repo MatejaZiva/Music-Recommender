@@ -9,47 +9,45 @@ import {
   getMoreComments,
 } from "../../api/commentApi";
 import { useNavigate } from "react-router-dom";
-import getImageUrl from "../../utils/getImageUrl";
 import { Heart } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { deleteAdminComment } from "../../api/adminApi";
+import { useImageUrl } from "../../utils/useImageUrl";
 
 export default function SongComments({
   songId,
   comments: initialComments,
   timeStamp,
 }) {
-  ("🚀 ~ SongComments ~ songId:", songId);
   const navigate = useNavigate();
   const user = useStore((s) => s.user);
+  const { t } = useTranslation();
 
   const [comments, setComments] = useState(initialComments || []);
   const [newComment, setNewComment] = useState("");
   const [sortBy, setSortBy] = useState("newest");
-  const [page, setPage] = useState(2);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  const isFirstRender = useRef(true);
-  const initialLoadDone = useRef(false);
+  const isMounted = useRef(false);
+
+  const formatDate = (dateValue) => {
+    if (!dateValue) return "";
+    const date = new Date(isNaN(dateValue) ? dateValue : Number(dateValue));
+    return isNaN(date.getTime()) ? "" : date.toLocaleDateString("sr-RS");
+  };
 
   useEffect(() => {
-    if (initialComments && isFirstRender.current) {
-      setComments(initialComments);
-      isFirstRender.current = false;
-    }
-  }, [initialComments]);
-
-  useEffect(() => {
-    if (!songId) return;
-
-    if (!initialLoadDone.current) {
-      initialLoadDone.current = true;
+    if (!isMounted.current) {
+      isMounted.current = true;
       return;
     }
+    
+    if (!songId) return;
 
     const fetchSorted = async () => {
       try {
         const data = await getInitialComments(songId, sortBy);
         setComments(data || []);
-        setPage(2);
       } catch (err) {
         console.error("Greška pri dohvatanju sortiranih komentara:", err);
       }
@@ -77,7 +75,7 @@ export default function SongComments({
     };
 
     setComments((prev) =>
-      sortBy === "newest" ? [tempComment, ...prev] : [...prev, tempComment],
+      sortBy === "newest" ? [tempComment, ...prev] : [...prev, tempComment]
     );
 
     try {
@@ -111,7 +109,7 @@ export default function SongComments({
         songId,
         sortBy,
         lastComment,
-        timeStamp,
+        timeStamp
       );
 
       if (newBatch && newBatch.length > 0) {
@@ -124,28 +122,21 @@ export default function SongComments({
     }
   };
 
- const handleLike = async (commentId) => {
-    // Sprečavamo lajkovanje privremenih komentara
+  const handleLike = async (commentId) => {
     if (typeof commentId === "string" && commentId.startsWith("temp-")) {
       return;
     }
 
-    // 1. Čuvamo trenutno stanje u slučaju da API pukne (Backup)
-    const backupComments = [...comments];
-
-    // 2. OPTIMISTIČKI UPDATE: Odmah menjamo UI da srce pocrveni i broj se poveća
     setComments((prev) =>
       prev.map((c) => {
         if (c.id === commentId) {
-          // Napomena: Proveri da li ti backend šalje c.likeCounter ili c.likecounter (mala slova)
-          const currentLikes = parseInt(c.likeCounter || c.likecounter) || 0; 
-          // Napomena: Isto važi i za isLiked vs isliked
-          const newIsLiked = !(c.isLiked ?? c.isliked); 
-          
+          const currentLikes = parseInt(c.likeCounter ?? c.likecounter ?? 0, 10);
+          const isCurrentlyLiked = c.isLiked ?? c.isliked ?? false;
+
           return {
             ...c,
-            isLiked: newIsLiked,
-            likeCounter: newIsLiked
+            isLiked: !isCurrentlyLiked,
+            likeCounter: !isCurrentlyLiked
               ? currentLikes + 1
               : Math.max(0, currentLikes - 1),
           };
@@ -154,127 +145,98 @@ export default function SongComments({
       })
     );
 
-    // 3. Šaljemo zahtev na backend
     try {
       await likeComment(commentId, songId);
     } catch (err) {
       console.error("❌ Greška pri lajkovanju na serveru:", err);
-      // Ako server vrati grešku, vraćamo UI na staro stanje da ne lažemo korisnika
-      setComments(backupComments);
+      setComments((prev) =>
+        prev.map((c) => {
+          if (c.id === commentId) {
+            const currentLikes = parseInt(c.likeCounter ?? c.likecounter ?? 0, 10);
+            const isCurrentlyLiked = c.isLiked ?? c.isliked ?? false;
+            return {
+              ...c,
+              isLiked: !isCurrentlyLiked,
+              likeCounter: !isCurrentlyLiked
+                ? currentLikes + 1
+                : Math.max(0, currentLikes - 1),
+            };
+          }
+          return c;
+        })
+      );
     }
   };
 
-  // 👇 OPTIMISTIČKO BRISANJE (Instant uklanjanje iz UI-ja) 👇
   const handleDelete = async (commentId) => {
-    const backupComments = [...comments];
-
-    // Odmah brišemo iz UI stanja
-    setComments((prev) => prev.filter((c) => c.id !== commentId));
-
     if (typeof commentId === "string" && commentId.startsWith("temp-")) {
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
       return;
     }
 
+    const commentIndex = comments.findIndex((c) => c.id === commentId);
+    if (commentIndex === -1) return;
+    const commentToRestore = comments[commentIndex];
+
+    setComments((prev) => prev.filter((c) => c.id !== commentId));
+
     try {
-      await deleteComment(commentId, songId);
+      if (user?.typeOfUser === "administrator") {
+        await deleteAdminComment(commentId);
+      } else {
+        await deleteComment(commentId, songId);
+      }
     } catch (err) {
       console.error("Greška pri brisanju sa servera:", err);
-      // Ako bekend baci grešku, vraćamo ga nazad u listu da UI ne laže korisnika
-      setComments(backupComments);
+      setComments((prev) => {
+        const newComments = [...prev];
+        newComments.splice(commentIndex, 0, commentToRestore);
+        return newComments;
+      });
     }
   };
 
-  if (!songId) return <div>Loading comments...</div>;
+  if (!songId) return <div>{t("Loading comments...")}</div>;
 
   return (
     <div className="comments-container">
       <div style={{ marginBottom: "1rem" }}>
-        <label style={{ marginRight: "10px" }}>Sortiraj po:</label>
+        <label style={{ marginRight: "10px" }}>{t("Sort by:")}</label>
         <select
           className="glass-select"
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
         >
-          <option value="newest">Najnovijim</option>
-          <option value="mostLiked">Najpopularnijim</option>
+          <option value="newest">{t("Newest")}</option>
+          <option value="mostLiked">{t("Most Popular")}</option>
         </select>
       </div>
 
-      <div className="comment-input-area" style={{ marginBottom: "2rem" }}>
-        <textarea
-          className="glass-textarea"
-          placeholder="Napiši komentar..."
-          value={newComment}
-          onChange={(e) => setNewComment(e.target.value)}
-          style={{ width: "100%", minHeight: "80px", marginBottom: "10px" }}
-        />
-        <button className="glass-button" onClick={handlePostComment}>
-          Add a comment
-        </button>
-      </div>
+      {(user?.typeOfUser === "standard" || user?.typeOfUser === "artist" ) && (
+        <div className="comment-input-area" style={{ marginBottom: "2rem" }}>
+          <textarea
+            className="glass-textarea"
+            placeholder={t("Write a comment...")}
+            value={newComment}
+            onChange={(e) => setNewComment(e.target.value)}
+            style={{ width: "100%", minHeight: "80px", marginBottom: "10px" }}
+          />
+          <button className="glass-button" onClick={handlePostComment}>
+            {t("Add a comment")}
+          </button>
+        </div>
+      )}
 
       {comments.map((c) => (
-        <div key={c.id} className="comment-card">
-          <img
-            src={getImageUrl(c.pictureLocation) || "/fallback-icon.png"}
-            className="comment-icon"
-            onClick={() => {
-              if (c.userid) navigate(`/user/standard/${c.userid}`);
-            }}
-            alt={`${c.name || "User"} icon`}
-            style={{ cursor: "pointer" }}
-          />
-
-          <div className="comment-body">
-            <div
-              className="comment-header"
-              style={{ display: "flex", justifyContent: "space-between" }}
-            >
-              <div className="comment-user">
-                <strong>{c.name || "Unknown User"}</strong>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginRight: "10px" }}>
-                
-                {/* 👇 JEDNOSTAVAN CRVENI X ZA BRISANJE 👇 */}
-                {user && user.id === c.userid && (
-                  <button
-                    className="glass-button"
-                    style={{
-                      color: "#ff4d4d",
-                      padding: "2px 6px",
-                      fontSize: "0.85rem",
-                      fontWeight: "bold",
-                    }}
-                    onClick={() => handleDelete(c.id)}
-                  >
-                    ✕
-                  </button>
-                )}
-                {new Date(Number(c?.createdate)).toLocaleDateString("sr-RS")}
-              </div>
-            </div>
-
-            <div className="comment-text">{c.comment}</div>
-            <div style={{ marginTop: "10px" }}>
-              <button
-                className="glass-button"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "5px 10px",
-                  fontSize: "0.9rem",
-                  color: c.isLiked ? "#ff4d4d" : "inherit",
-                  transition: "color 0.2s ease",
-                }}
-                onClick={() => handleLike(c.id)}
-              >
-                <Heart size={18} fill={c.isLiked ? "currentColor" : "none"} />
-                <span>{c.likeCounter || 0}</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <CommentItem
+          key={c.id}
+          c={c}
+          user={user}
+          navigate={navigate}
+          formatDate={formatDate}
+          handleDelete={handleDelete}
+          handleLike={handleLike}
+        />
       ))}
 
       {comments.length > 0 && (
@@ -284,10 +246,81 @@ export default function SongComments({
             onClick={handleLoadMore}
             disabled={loadingMore}
           >
-            {loadingMore ? "Učitavanje..." : "Load more"}
+            {loadingMore ? t("Loading...") : t("Load more")}
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+
+function CommentItem({ c, user, navigate, formatDate, handleDelete, handleLike }) {
+  // Sada je Hook na vrhu komponente i React se ne buni!
+  const avatarSrc = useImageUrl(c.pictureLocation) || "/fallback-icon.png";
+  
+  const isLiked = c.isLiked ?? c.isliked ?? false;
+  const likeCount = c.likeCounter ?? c.likecounter ?? 0;
+
+  return (
+    <div className="comment-card">
+      <img
+        src={avatarSrc}
+        className="comment-icon"
+        onClick={() => {
+          if (c.userid) navigate(`/user/standard/${c.userid}`);
+        }}
+        alt={`${c.name || "User"} icon`}
+        style={{ cursor: "pointer" }}
+      />
+
+      <div className="comment-body">
+        <div
+          className="comment-header"
+          style={{ display: "flex", justifyContent: "space-between" }}
+        >
+          <div className="comment-user">
+            <strong>{c.name || "Unknown User"}</strong>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginRight: "10px" }}>
+            {((user && user.id === c.userid) || user?.typeOfUser === "artist" || user?.typeOfUser === "administrator") && (
+              <button
+                className="glass-button"
+                style={{
+                  color: "#ff4d4d",
+                  padding: "2px 6px",
+                  fontSize: "0.85rem",
+                  fontWeight: "bold",
+                }}
+                onClick={() => handleDelete(c.id)}
+              >
+                ✕
+              </button>
+            )}
+            {formatDate(c.createdate || c.createdDate)}
+          </div>
+        </div>
+
+        <div className="comment-text">{c.comment}</div>
+        <div style={{ marginTop: "10px" }}>
+          <button
+            className="glass-button"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "5px 10px",
+              fontSize: "0.9rem",
+              color: isLiked ? "#ff4d4d" : "inherit",
+              transition: "color 0.2s ease",
+            }}
+            onClick={() => handleLike(c.id)}
+          >
+            <Heart size={18} fill={isLiked ? "currentColor" : "none"} />
+            <span>{likeCount}</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

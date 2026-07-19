@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import useStore from '../store/store';
-import CatalogCard from '../components/reusable/CatalogCard'; // Prilagodi putanju ako je potrebno
-import { getLikedAlbums } from '../api/albumApi'; // Prilagodi putanju gde se nalazi tvoja funkcija
-
+import CatalogCard from '../components/reusable/CatalogCard'; 
+import { getLikedAlbums } from '../api/albumApi'; 
+import { useTranslation } from "react-i18next";
 const LikedAlbumsPage = () => {
   const [albums, setAlbums] = useState([]);
   const user_id = useStore(state => state.user?.id);
-  // Ako želiš da se lista osvežava automatski (opciono)
-  // const likedVersion = useStore(s => s.likedVersion); 
+  const {t} = useTranslation(); 
 
 useEffect(() => {
     if (!user_id) return;
@@ -15,12 +14,10 @@ useEffect(() => {
     getLikedAlbums()
       .then((res) => res.json())
       .then((data) => {
-        ("Stiglo:", data); 
 
-        // OVO JE KLJUČNA IZMENA:
         const albumsArray = Object.values(data); 
         
-        ("Sada je niz:", albumsArray); // Ovo će biti [{id: 75...}, {id: 74...}]
+        ("Sada je niz:", albumsArray); 
         setAlbums(albumsArray);
       })
       .catch((err) => {
@@ -30,12 +27,12 @@ useEffect(() => {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "20px", padding: "20px" }}>
       <h1 className="section-title" style={{ fontSize: 24 }}>
-        Liked Albums
+        {t("Liked Albums")}
       </h1>
 
       {albums.length === 0 ? (
         <p className="section-title" style={{ fontSize: 16 }}>
-          No liked albums to display.
+          {t("No liked albums to display.")}
         </p>
       ) : (
         <div className="playlist-list">

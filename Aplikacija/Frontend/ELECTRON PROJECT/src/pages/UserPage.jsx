@@ -16,22 +16,22 @@ import TopSongs from "../components/UserPageComponents/TopSongs";
 import Favourites from "../components/UserPageComponents/Favourites";
 import Playlists from "../components/UserPageComponents/Playlists";
 import Albums from "../components/UserPageComponents/Albums";
-
+import { useTranslation } from "react-i18next";
 const UserPage = () => {
   const navigate = useNavigate();
   const { type, id } = useParams();
   const [userData, setUserData] = useState(null);
   const user = useStore((s) => s.user);
-
+  const {t} = useTranslation(); 
+  
   useEffect(() => {
     if (!id) return;
     getUserPage(id).then(setUserData).catch(console.error);
   }, [id]);
 
-  ("data korisnika je", userData);
 
   if (!userData) {
-    return <div>Loading...</div>;
+    return <div>{t("Loading...")}</div>;
   }
 
   let isFollowing;
@@ -52,7 +52,6 @@ const UserPage = () => {
       ownerId: id,
     }));
   }
-    ("data korisnika!!!!!! je", userData);
 
   return (
     <>
@@ -72,9 +71,9 @@ const UserPage = () => {
       />
       {type === "artist" && (
         <>
-          <div className="flex-row">
+          <div className="flex-row" style={{gap: "60px"}}>
             <div className="flex-size-50">
-              <TopSongs listOfSongs={userData.userPage.songs} />{" "}
+              <TopSongs listOfSongs={userData.userPage.songs} artist ={header?.name} artistId = {id} />{" "}
             </div>
             <div className="flex-size-50">
               <Albums albums={userData.userPage.albums} />

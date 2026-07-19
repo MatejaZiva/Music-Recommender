@@ -20,16 +20,15 @@ import { sendUpdatePlaylistOrder } from "../api/sendInfo/playlist/sendUpdatePlay
 import { sendRemoveSongInPlaylist } from "../api/sendInfo/playlist/sendRemoveSongInPlaylist";
 import { sendcopyPlaylist } from "../api/sendInfo/playlist/sendCopyPlaylist";
 import { sendDeletePlaylist } from "../api/sendInfo/playlist/sendDeletePlaylist";
-
-// ISPRAVLJEN UVOZ: Uvozi se deleteArtistAlbum jer deleteAlbum ne postoji u albumApi
+import { deletePlaylist } from "../api/adminApi";
 import { deleteArtistAlbum } from "../api/albumApi";
+import { useTranslation } from "react-i18next";
 
 const CatalogPage = () => {
   const { type, id, ownerId } = useParams();
   const user = useStore((s) => s.user);
   const navigate = useNavigate();
 
-  // UI state
   const [uiSongs, setUiSongs] = useState([]);
   const [data, setData] = useState({ header: null, songs: [] });
   const [editMode, setEditMode] = useState(false);
@@ -40,17 +39,14 @@ const CatalogPage = () => {
   const isPlaylist = type === "playlist";
   const isAlbum = type === "album";
   const isLikedSongs = type === "liked-songs";
-
-  // Provera tipa korisnika
+  const { t } = useTranslation();
+  
   const isStandard = user?.typeOfUser === "standard";
-  // Čista i striktna provera za admina
   const isAdmin =
     user?.typeOfUser === "administrator" || user?.typeOfUser === "admin";
 
-  // Korisnik (ili Artist) može da menja/briše samo ako je lično vlasnik (id se poklapa sa ownerId sa bekenda)
   const isEditable = (isPlaylist || isAlbum) && user?.id == ownerId;
 
-  // LOAD
   useEffect(() => {
     const load = async () => {
       try {
@@ -59,15 +55,13 @@ const CatalogPage = () => {
           const mapped = {
             header: res.header,
             songs: res.songs.map((s) => {
-
               return {
                 id: s.id,
                 name: s.songName,
                 artist: s.ownerName,
-                artistId: s.userId || s.ownerId || s.artistId,
+                artistId: s.userId || s.ownerId || s.artistcaId,
                 ownerId: s.artistId || s.userId || s.userId,
                 userId: s.artistId || s.userId || s.ownerId,
-
                 pictureLocation: s.pictureLocation,
               };
             }),
@@ -76,22 +70,22 @@ const CatalogPage = () => {
           setData(mapped);
           setUiSongs(mapped.songs);
         } else if (isAlbum) {
-  const res = await fetchAlbumDetails(id);
-  const ownerId = res.albumInfo.ownerId; // Izvukli smo ID jednom ovde
+          const res = await fetchAlbumDetails(id);
+          const albumOwnerId = res.albumInfo.ownerId; 
 
-  const mapped = {
-    albumInfo: res.albumInfo,
-    songs: res.songs.map((s) => ({
-      ...s, // Uzima sva postojeća polja iz pesme (id, name, itd.)
-      artist: res.albumInfo.ownerName,
-      artistId: ownerId,
-      ownerId: ownerId, // Ovde ga ubacuješ u svaku pesmu
-      pictureLocation: res.albumInfo.pictureLocation,
-    })),
-  };
-  setData(mapped);
-  setUiSongs(mapped.songs);
-} else if (isLikedSongs) {
+          const mapped = {
+            albumInfo: res.albumInfo,
+            songs: res.songs.map((s) => ({
+              ...s, 
+              artist: res.albumInfo.ownerName,
+              artistId: albumOwnerId,
+              ownerId: albumOwnerId, 
+              pictureLocation: res.albumInfo.pictureLocation,
+            })),
+          };
+          setData(mapped);
+          setUiSongs(mapped.songs);
+        } else if (isLikedSongs) {
           const songs = await getAllLikedSongs();
           const songsArray = songs ? Object.values(songs) : [];
           const mapped = {
@@ -113,8 +107,6 @@ const CatalogPage = () => {
     load();
   }, [type, id, ownerId, isLikedSongs, user]);
 
-  (data);
-
   const handleDragEnd = ({ active, over }) => {
     if (!over || active.id === over.id) return;
     setUiSongs((prev) =>
@@ -132,9 +124,13 @@ const CatalogPage = () => {
   };
 
   const toggleEdit = () => {
-    setEditMode(!editMode);
-    if (!editMode)
+    if (!editMode) {
       setHeaderDraft(structuredClone(data.header || data.albumInfo));
+    } else {
+      setUiSongs(data.songs);
+      setDeletedSongs([]);
+    }
+    setEditMode(!editMode);
   };
 
   const handleSave = async () => {
@@ -146,19 +142,36 @@ const CatalogPage = () => {
           headerDraft.visibility,
         );
       if (coverFile) await sendUpdatePlaylistCover(id, coverFile);
+
       if (deletedSongs.length > 0)
         await sendRemoveSongInPlaylist(id, deletedSongs);
 
-      const finalOrder = uiSongs
-        .filter((s) => !deletedSongs.includes(s.id))
-        .map((s, index) => ({ songid: s.id, ordersong: index }));
-      await sendUpdatePlaylistOrder(id, finalOrder);
+      const finalUiSongs = uiSongs.filter((s) => !deletedSongs.includes(s.id));
+      const originalSongs = data.songs.filter((s) => !deletedSongs.includes(s.id));
+
+      const isOrderChanged = finalUiSongs.some(
+        (song, index) => song.id !== originalSongs[index]?.id
+      );
+
+      if (isOrderChanged) {
+        const finalOrder = finalUiSongs.map((s, index) => ({
+          songid: s.id,
+          ordersong: index,
+        }));
+        await sendUpdatePlaylistOrder(id, finalOrder);
+      }
+
+      setData((prev) => ({
+        ...prev,
+        header: headerDraft,
+        songs: finalUiSongs,
+      }));
+      
+      setDeletedSongs([]);
       setEditMode(false);
     }
   };
 
-
-  // Funkcija za obično brisanje (od strane vlasnika)
   const handleOwnerDelete = async () => {
     const confirmDelete = window.confirm(
       `Are you sure you want to delete this ${type}?`,
@@ -169,7 +182,6 @@ const CatalogPage = () => {
       if (isPlaylist) {
         await sendDeletePlaylist(id);
       } else if (isAlbum) {
-        // POZIV ISPRAVLJENE FUNKCIJE:
         await deleteArtistAlbum(id);
       }
       navigate(-1);
@@ -180,7 +192,7 @@ const CatalogPage = () => {
 
   return (
     <div>
-      {/* HEADER */}
+      {/* HEADER ZA ALBUME I PLAYLISTE */}
       {!isLikedSongs && (
         <MediaHeader
           item={editMode ? headerDraft : data.header || data.albumInfo}
@@ -189,12 +201,32 @@ const CatalogPage = () => {
           setHeaderDraft={setHeaderDraft}
           setCoverFile={setCoverFile}
           isStandard={isStandard}
-          isAdmin={isAdmin} // Prosleđujemo sigurno stanje za admin kontrole
+          isAdmin={isAdmin} 
           songs={data?.songs}
+          isLiked={data?.albumInfo?.albumLiked}
+          isFavorited={data?.albumInfo?.albumFavorited}
         />
       )}
 
-      {/* REGULARNI KORISNIČKI/ARTIST DUGMIĆI (PRIKAZUJU SE SAMO VLASNIKU) */}
+      {/* NOVI HEADER SPECIJALNO ZA LIKED SONGS */}
+      {isLikedSongs && (
+        <p 
+          className="green-text-glow section-title" 
+          style={{ fontSize: "40px", marginBottom: "30px", marginTop: "10px" }}
+        >
+          {t("Liked Songs").toUpperCase()}
+        </p>
+      )}
+
+      {isPlaylist && (
+        <button
+          className="glass-button"
+          onClick={() => sendcopyPlaylist(id, user.id)}
+        >
+          {t("Copy")}
+        </button>
+      )}
+
       {isEditable && (
         <div
           style={{
@@ -206,43 +238,33 @@ const CatalogPage = () => {
         >
           {isPlaylist && (
             <button className="glass-button" onClick={toggleEdit}>
-              <Pencil size={18} />
+              {editMode ? t("Cancel") : <Pencil size={18} />}
             </button>
           )}
 
-          {/* Obično brisanje za vlasnike, potpuno odvojeno od admin panela */}
           <button
             className="glass-button"
             style={{ color: "#ff4d4d" }}
             onClick={handleOwnerDelete}
           >
-            Delete {type === "playlist" ? "Playlist" : "Album"}
+            {t("Delete")} {type === "playlist" ? "Playlist" : "Album"}
           </button>
 
-          {isPlaylist && (
-            <button
-              className="glass-button"
-              onClick={() => sendcopyPlaylist(id, user.id)}
-            >
-              Copy
-            </button>
-          )}
           {editMode && (
             <button className="glass-button" onClick={handleSave}>
-              Save changes
+              {t("Save changes")}
             </button>
           )}
         </div>
       )}
 
-      {/* SONG LIST */}
       <DndContext
         onDragEnd={handleDragEnd}
         modifiers={[restrictToVerticalAxis, restrictToParentElement]}
         collisionDetection={closestCorners}
       >
         <SongList
-          songs={data?.songs}
+          songs={uiSongs} 
           editMode={editMode}
           onDelete={isEditable && isPlaylist ? handleDeleteSong : null}
         />

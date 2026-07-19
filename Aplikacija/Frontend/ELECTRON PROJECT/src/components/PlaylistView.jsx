@@ -2,36 +2,7 @@ import "../styles/index.css";
 import { useParams, useNavigate } from "react-router-dom";
 import useStore from "../store/store";
 
-// privremeno mock (kasnije backend)
 
-const playlist1 = new Playlist({
-    id: 1,
-    name: "playlist1",
-    owner: "owner1",
-    cover: "https://i.scdn.co/image/ab67616d0000b273b1d9c2e5b4f9e1a2c6a6c9d2",
-    date: "2022-01-01",
-    songs: [song1, song2],
-})
-
-const song1 = new Song({
-    id: 1,
-    name: "All Apologies",
-    artist: "Nirvana",
-    album: "In Utero",
-    genre: "Rock",
-    url: "/songs/song1.mp3",
-    cover: cover1
-})
-
-const song2 = new Song({
-    id: 2,
-    name: "Dumb",
-    artist: "Nirvana",
-    album: "In Utero",
-    genre: "Rock",
-    url: "/songs/song2.mp3",
-    cover: cover1
-})
 
 
 
@@ -50,7 +21,7 @@ export default function PlaylistView() {
   if (!playlist) return <div>Playlist not found</div>;
 
   return (
-    <div className="album-view"> {/* reuse style 👇 */}
+    <div className="album-view"> 
 
       {/* HEADER */}
       <div className="album-header">
@@ -71,7 +42,6 @@ export default function PlaylistView() {
         </div>
       </div>
 
-      {/* SONGS */}
       <div className="songs-list">
         {playlist.songs.map((song, index) => (
           <div

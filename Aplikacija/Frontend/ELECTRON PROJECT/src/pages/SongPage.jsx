@@ -25,13 +25,9 @@ const SongPage = () => {
 
   useEffect(() => {
     const load = async () => {
-      let data = await getSongCard(songId); //pogledaj ovo idk
-      ("🚀 ~ load ~ data:", data);
-      ("timestamp", data?.comments?.timeStamp);
+      let data = await getSongCard(songId); 
       const res = data.songCard;
       const song = {
-        //za pesmu header
-        //za pesmu
         id: res.id,
         name: res.songName,
         albumId: res.albumId,
@@ -53,7 +49,6 @@ const SongPage = () => {
     load();
   }, [songId]);
 
-  ("🚀 ~ SongPage ~ data:", data);
 
   return (
     <>

@@ -9,9 +9,9 @@ import songAlternative from "../../assets/songAlternative.jpg";
 import { getCoverColors } from "../../utils/getCoverColors";
 import getImageUrl from "../../utils/getImageUrl";
 
-// ISPRAVLJENI UVOZI:
-import { likeAlbum, unlikeAlbum } from "../../api/albumApi";
+import { likeAlbum, unlikeAlbum, deleteArtistAlbum } from "../../api/albumApi";
 import { deleteAlbum, deletePlaylist } from "../../api/adminApi"; 
+import { useTranslation } from "react-i18next";
 
 import useStore from "../../store/store";
 import {
@@ -24,6 +24,7 @@ import {
 } from "../../api/userApi";
 
 import { DeleteItem } from "../AdminFunctions";
+import { useImageUrl } from "../../utils/useImageUrl";
 
 export default function MediaHeader({
   item,
@@ -33,11 +34,12 @@ export default function MediaHeader({
   setHeaderDraft,
   setCoverFile,
   isStandard,
-  isLiked,
+  isLiked, 
   isFavorited,
   isAdmin,
   isArtist,
 }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const [colors, setColors] = useState(null);
@@ -50,6 +52,7 @@ export default function MediaHeader({
   const isAlbum = type === "album";
   const isPlaylist = type === "playlist";
   const isSong = type === "song";
+  const isAlbumOwner = isAlbum && user?.id && (user.id === item?.artistId || user.id === item?.ownerId);
 
   useEffect(() => {
     setLiked(isLiked);
@@ -67,11 +70,9 @@ export default function MediaHeader({
       if (previous) {
         if (type === "album") await removeAlbumFromPage(item.id);
         if (type === "song") await removeSongFromPage(item.id);
-        ("Removing from favorites...");
       } else {
         if (isAlbum) await postAlbumToPage?.(item.id);
         if (isSong) await postSongToPage?.(item.id);
-        ("Adding to favorites...");
       }
     } catch (err) {
       console.error(err);
@@ -89,16 +90,17 @@ export default function MediaHeader({
     }
   }
 
-  if (!item) return null;
-
-  const fallbackPictureMap = {
+  
+const fallbackPictureMap = {
     album: albumAlternative,
     playlist: playlistAlternative,
     song: songAlternative,
   };
 
-  const imgSrc = getImageUrl(item.pictureLocation) || fallbackPictureMap[type];
+  const imgSrc = useImageUrl(item?.pictureLocation) || fallbackPictureMap[type];
 
+  if (!item) return null;
+  
   const handleImageClick = () => {
     if (!editMode) return;
     fileInputRef.current?.click();
@@ -123,13 +125,12 @@ export default function MediaHeader({
 
     try {
       if (previous) {
-        if (isAlbum) await unlikeAlbum(item.id);
+        if (isAlbum) await likeAlbum(item.id);
         if (isSong) await unlikeSong(item.id);
       } else {
         if (isAlbum) await likeAlbum(item.id);
         if (isSong) await likeSong(item.id);
       }
-      ("Like/Unlike action successful");
     } catch (err) {
       console.error("Greška pri lajkovanju:", err);
       setLiked(previous); 
@@ -162,7 +163,6 @@ export default function MediaHeader({
         onChange={handleFileChange}
       />
 
-      {/* 1. SLIKA I OVERLAY */}
       <div style={{ position: "relative" }}>
         <img
           ref={imgRef}
@@ -178,7 +178,7 @@ export default function MediaHeader({
             style={{ color: colors?.palette?.lightVibrant }}
             className="cover-overlay"
           >
-            Change photo
+            {t("Change photo")}
           </div>
         )}
       </div>
@@ -230,14 +230,14 @@ export default function MediaHeader({
             </span>
           )}
 
-          {/* PLAYLIST VISIBILITY */}
           {type === "playlist" && (
             <>
               <span>•</span>
               {editMode ? (
                 <select value={item.visibility} onChange={handleVisibilityChange} style={{ background: "transparent", color: "inherit", border: "1px solid #555", borderRadius: "4px" }}>
-                  <option value="public">Public</option>
-                  <option value="private">Private</option>
+                  <option value="public">{t("Public")}</option>
+                  <option value="private">{t("Private")}</option>
+                  <option value="friend">{t("Friends")}</option>
                 </select>
               ) : (
                 <span style={{ opacity: 0.8, textTransform: "capitalize" }}>{item.visibility}</span>
@@ -246,7 +246,6 @@ export default function MediaHeader({
           )}
         </div>
 
-        {/* DUGMIĆI (Akcije) */}
         <div style={{ display: "flex", alignItems: "center", gap: "16px", marginTop: "12px", flexWrap: "wrap", width: "100%" }}>
           
           <button 
@@ -276,11 +275,10 @@ export default function MediaHeader({
 
           {isStandard && isPlaylist && (
             <button className="glass-button" onClick={() => navigate(-1)} style={{ padding: "8px 16px" }}>
-              Add to library
+              {t("Add to library")}
             </button>
           )}
 
-          {/* UPEČATLJIV ADMIN PANEL */}
           {isAdmin && (isAlbum || isPlaylist) && (
             <div style={{
               marginLeft: "auto", 
@@ -293,13 +291,37 @@ export default function MediaHeader({
               gap: "15px",
             }}>
               <span style={{ color: "#ff4d4d", fontWeight: "900", fontSize: "1rem", letterSpacing: "1px" }}>
-                ADMIN PANEL:
+                {t("ADMIN PANEL:")}
               </span>
               <DeleteItem 
                 itemId={item.id}
                 deleteAction={isAlbum ? deleteAlbum : deletePlaylist}
                 onDeleted={() => navigate(-1)}
                 label={`DELETE ${type.toUpperCase()}`}
+                itemName={type}
+              />
+            </div>
+          )}
+
+          {isAlbumOwner && !isAdmin && (
+            <div style={{
+              marginLeft: "auto", 
+              padding: "10px 20px",
+              backgroundColor: "rgba(255, 152, 0, 0.15)",
+              border: "2px solid #ff9800",
+              borderRadius: "12px",
+              display: "flex",
+              alignItems: "center",
+              gap: "15px",
+            }}>
+              <span style={{ color: "#ff9800", fontWeight: "900", fontSize: "1rem", letterSpacing: "1px" }}>
+                {t("ARTIST PANEL:")}
+              </span>
+              <DeleteItem 
+                itemId={item.id}
+                deleteAction={deleteArtistAlbum} 
+                onDeleted={() => navigate(-1)}   
+                label={t("DELETE ALBUM")}
                 itemName={type}
               />
             </div>

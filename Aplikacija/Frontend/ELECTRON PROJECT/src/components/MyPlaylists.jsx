@@ -2,10 +2,10 @@ import { fetchPlaylists } from "../api/fetchInfo/fetchPlaylists";
 import { useState, useEffect } from "react";
 import useStore from "../store/store";
 import CatalogCard from "./reusable/CatalogCard";
-
+import { useTranslation } from "react-i18next";
 export default function MyPlaylists({ user_id }) {
   const [playlistsData, setPlaylistsData] = useState([]);
-const playlistVersion = useStore(s => s.playlistVersion);
+  const playlistVersion = useStore(s => s.playlistVersion);
   useEffect(() => {
     if (!user_id) return;
     fetchPlaylists(user_id).then(setPlaylistsData).catch(console.error);
@@ -13,18 +13,19 @@ const playlistVersion = useStore(s => s.playlistVersion);
   const friendPlaylists = playlistsData.filter((p) => p.visibility === "friend");
   const publicPlaylists = playlistsData.filter((p) => p.visibility === "public");
   const privatePlaylists = playlistsData.filter((p) => p.visibility === "private");
-
+  const {t} = useTranslation();
+  
  return (
     <div style={{ display: "flex", flexDirection: "column", gap: "40px" }}>
       {friendPlaylists.length === 0 && publicPlaylists.length === 0 && privatePlaylists.length === 0 && (
         <p className="section-title" style={{ fontSize: 20 }}>
-          No playlists to display.
+          {t("No playlists to display.")}
         </p>
       )}
       {friendPlaylists.length !== 0 && (
       <div>
         <p className="green-text-glow section-title" style={{ fontSize: 20 }}>
-          Friend Playlists
+          {t("Friend Playlists")}
         </p>
         <div className="playlist-list">
           {friendPlaylists.map((playlist) => (
@@ -36,7 +37,7 @@ const playlistVersion = useStore(s => s.playlistVersion);
       {publicPlaylists.length !== 0 && (
       <div>
         <p className="blue-text-glow section-title" style={{ fontSize: 20 }}>
-          Public Playlists
+          {t("Public Playlists")}
         </p>
         <div className="playlist-list">
           {publicPlaylists.map((playlist) => (
@@ -48,7 +49,7 @@ const playlistVersion = useStore(s => s.playlistVersion);
       {privatePlaylists.length !== 0 && (
       <div>
         <p className="orange-text-glow section-title" style={{ fontSize: 20 }}>
-          Private Playlists
+          {t("Private Playlists")}
         </p>
         <div className="playlist-list">
           {privatePlaylists.map((playlist) => (

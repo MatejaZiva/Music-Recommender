@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { fetchPlaylists } from "../api/fetchInfo/fetchPlaylists";
 import { sendSongToPlaylist } from "../api/sendInfo/sendSongToPlaylist";
 import CatalogCard from "./reusable/CatalogCard";
-import GlassModal from "./GlassModal"; // Obavezno prilagodi putanju do tvoje GlassModal komponente!
+import GlassModal from "./GlassModal"; 
+import { useTranslation } from "react-i18next";
 
 export default function AddSongToPlaylistModal({ song, onClose }) {
+  const {t} = useTranslation();
   const [error, setError] = useState(null);
   const [playlistsData, setPlaylistsData] = useState([]);
   const [selectedPlaylists, setSelectedPlaylists] = useState([]);
@@ -29,7 +31,7 @@ export default function AddSongToPlaylistModal({ song, onClose }) {
   }, [user]);
 
   const togglePlaylist = (playlistId) => {
-    if (loading) return; // Zabranjeno menjanje dok traje slanje
+    if (loading) return; 
     setSelectedPlaylists((prev) =>
       prev.includes(playlistId)
         ? prev.filter((id) => id !== playlistId)
@@ -62,21 +64,20 @@ export default function AddSongToPlaylistModal({ song, onClose }) {
 
   return (
     <GlassModal
-      isOpen={true} // Zato što se modal mountuje tek kad showPlaylistModal postane true u SongCard-u
+      isOpen={true} 
       onClose={onClose}
-      title="Add to Playlist"
-      maxWidth="750px" // Dajemo malo više prostora pošto su plejliste u redu
+      title={t("Add to Playlist")}
+      maxWidth="750px" 
     >
-      {/* Kontejner za plejliste (flex-row, sa prelamanjem) */}
       <div
         style={{
           display: "flex",
           flexDirection: "row",
-          flexWrap: "wrap", // Ako ima puno plejlisti, preći će u novi red
+          flexWrap: "wrap", 
           gap: "20px",
           justifyContent: "center",
           padding: "10px",
-          maxHeight: "50vh", // Skrol bar ako korisnik ima previše plejlisti
+          maxHeight: "50vh", 
           overflowY: "auto",
         }}
       >
@@ -94,9 +95,8 @@ export default function AddSongToPlaylistModal({ song, onClose }) {
                 borderRadius: "16px",
                 padding: "8px",
                 transition: "all 0.3s ease",
-                // STIL ZA SELEKTOVANO: Glow efekat ivica i blago uvećanje
                 boxShadow: isSelected
-                  ? "0 0 20px 4px rgba(100, 200, 255, 0.6)" // Svetlo plavi/beli odsjaj (promeni boju po želji)
+                  ? "0 0 20px 4px rgba(100, 200, 255, 0.6)" 
                   : "none",
                 transform: isSelected ? "scale(1.05)" : "scale(1)",
                 background: isSelected
@@ -106,7 +106,6 @@ export default function AddSongToPlaylistModal({ song, onClose }) {
             >
               <CatalogCard item={playlist} type="playlist" />
               
-              {/* Checkmark ikonica za dodatnu potvrdu izbora */}
               {isSelected && (
                 <div
                   style={{
@@ -133,7 +132,6 @@ export default function AddSongToPlaylistModal({ song, onClose }) {
         })}
       </div>
 
-      {/* Prikaz greške */}
       {error && (
         <div
           style={{
@@ -147,11 +145,10 @@ export default function AddSongToPlaylistModal({ song, onClose }) {
         </div>
       )}
 
-      {/* Kontrolna dugmad na dnu */}
       <div
         style={{
           display: "flex",
-          justifyContent: "center", // Možeš staviti "flex-end" ako želiš dugmiće desno
+          justifyContent: "center", 
           gap: "15px",
           marginTop: "20px",
         }}
@@ -162,14 +159,14 @@ export default function AddSongToPlaylistModal({ song, onClose }) {
           disabled={loading}
           style={{ background: "rgba(255,255,255,0.05)" }}
         >
-          Cancel
+          {t("Cancel")}
         </button>
         <button
           className="glass-button"
           onClick={handleAccept}
           disabled={loading}
         >
-          {loading ? "Adding..." : "Accept"}
+          {loading ? t("Adding...") : t("Accept")}
         </button>
       </div>
     </GlassModal>

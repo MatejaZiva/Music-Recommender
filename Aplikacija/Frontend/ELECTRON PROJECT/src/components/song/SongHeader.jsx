@@ -13,7 +13,6 @@ const setCurrentSong = useStore((s) => s.setCurrentSong);
     <div className="song-header">
       <div
         className="song-header-card"
-       // onClick={() => navigate(`/albumview/${song.albumId}`)}
       >
         <img
           src={song.albumCover}

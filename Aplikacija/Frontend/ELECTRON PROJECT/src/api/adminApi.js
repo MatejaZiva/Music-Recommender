@@ -1,41 +1,44 @@
 import { apiFetch } from "./apiClient";
 
-export const createAdmin = (adminData) =>
-  apiFetch("https://192.168.1.30:3000/admin/create", {
+export const createAdmin = async (adminData) => {
+  const response = await apiFetch("https://groove-wired-ensnare.ngrok-free.dev/admin/create", {
     method: "POST",
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(adminData),
-  }).then((res) => res.json());
+  });
+
+  return response.status;
+};
 
 export const banUser = (userId, duration) =>
-  apiFetch(`https://192.168.1.30:3000/admin/ban/${userId}?duration=${duration}`, {
+  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/admin/ban/${userId}?duration=${duration}`, {
     method: "PATCH",
     credentials: "include",
   });
 
-export const deleteComment = (commentId) =>
-  apiFetch(`https://192.168.1.30:3000/admin/comment/${commentId}`, {
+export const deleteAdminComment = (commentId) =>
+  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/admin/comment/${commentId}`, {
     method: "DELETE",
     credentials: "include",
   });
 
 export const deleteAlbum = (albumId) =>
-  apiFetch(`https://192.168.1.30:3000/admin/album/${albumId}`, {
+  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/admin/album/${albumId}`, {
     method: "DELETE",
     credentials: "include",
   });
 
 export const deleteSong = (songId) =>
-  apiFetch(`https://192.168.1.30:3000/admin/song/${songId}`, {
+  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/admin/song/${songId}`, {
     method: "DELETE",
     credentials: "include",
   });
 
 export const deletePlaylist = (playlistId) =>
-  apiFetch(`https://192.168.1.30:3000/admin/playlist/${playlistId}`, {
+  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/admin/playlist/${playlistId}`, {
     method: "DELETE",
     credentials: "include",
   });

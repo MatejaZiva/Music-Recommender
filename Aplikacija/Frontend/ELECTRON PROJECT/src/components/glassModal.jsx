@@ -5,7 +5,7 @@ export default function GlassModal({
   onClose,
   title,
   children,
-  maxWidth = "450px", // Podrazumevana širina koju možeš lako pregaziti
+  maxWidth = "450px", 
 }) {
   if (!isOpen) return null;
 
@@ -22,7 +22,6 @@ export default function GlassModal({
         justifyContent: "center",
         zIndex: 99999,
       }}
-      // Klikom na pozadinu zatvaramo modal
       onClick={onClose}
     >
       <div
@@ -42,17 +41,14 @@ export default function GlassModal({
           boxShadow:
             "0 20px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15)",
         }}
-        // Sprečavamo da klik unutar samog modala okine onClose sa pozadine
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Renderujemo naslov samo ako je prosleđen */}
         {title && (
           <h3 style={{ color: "white", margin: 0, fontSize: "1.4rem" }}>
             {title}
           </h3>
         )}
 
-        {/* Sav sadržaj (tekst, inputi, dugmići) upada ovde */}
         {children}
       </div>
     </div>

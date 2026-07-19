@@ -20,16 +20,12 @@ export default function SongSearchResults({ songs, loading, searchQuery, onSongS
       
       <div className="songs-list">
         {Array.isArray(songs) && songs.map((song, i) => (
-          // Ne treba nam više omotač div, SongCard sada hendluje sve!
           <SongCard 
             key={song.id} 
             song={song} 
             index={i} 
-            // 1. Gasi prelazak na drugu stranicu:
             disableNav={true} 
-            // 2. Farba okvir u zeleno ako je votedSongs[song.id] === true
             voteStatus={votedSongs[song.id]} 
-            // 3. Pokreće handleVote iz VotingSection:
             onCardClick={() => onSongSelect(song.id)} 
           />
         ))}

@@ -9,13 +9,17 @@ import { uploadAlbum } from "../../api/uploadAlbum";
 import { uploadSongs } from "../../api/uploadSongs";
 import { apiFetch } from "../../api/apiClient";
 import { ImagePlus } from "lucide-react";
+import useMessageStore from "../../store/messageStore";
+import { useTranslation } from "react-i18next";
 
 export default function AlbumForm() {
+  const { t } = useTranslation();
   const token = useStore((s) => s.accessToken);
   const user = useStore((s) => s.user);
   const setCurrentAlbum = useStore((s) => s.setCurrentAlbum);
   const setAlbums = useStore((s) => s.setAlbums);
   const navigate = useNavigate();
+  const showMessage = useMessageStore((s) => s.showMessage);
 
   const [step, setStep] = useState(1);
   const [albumId, setAlbumId] = useState(null);
@@ -26,7 +30,7 @@ export default function AlbumForm() {
     name: "",
     genre: "Pop",
   });
-  const defaultCover = `https://192.168.1.30:3000/pictures/1.jpeg`;
+  const defaultCover = `https://groove-wired-ensnare.ngrok-free.dev/pictures/1.jpeg`;
 
   const {
     fileInputRef,
@@ -40,7 +44,6 @@ export default function AlbumForm() {
     updateSong,
   } = useAlbumForm();
 
-  // Funkcija za čitanje tekstualnog fajla i upisivanje u state pesme
   const handleLyricsChange = (e, songId) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -53,56 +56,46 @@ export default function AlbumForm() {
     reader.readAsText(file);
   };
 
-  // -----------------------------
-  // CREATE ALBUM - STEP 1
-  // -----------------------------
+
   const handleCreateAlbum = async (e) => {
     e.preventDefault();
-    setErrorMessage(""); // Resetuj poruku pre validacije
 
     if (!albumData.name) {
-      setErrorMessage("Please enter a album name.");
+      showMessage(t("Please enter a album name."), "error");
       return;
     }
         if (albumData.name.length < 3 ) {
-      setErrorMessage("Please enter a valid album name (>2 characters)");
+      showMessage(t("Please enter a valid album name (>2 characters)"), "error");
       return;
     }
 
     if (!coverFile) {
-      setErrorMessage("Please select a cover image.");
+      showMessage(t("Please select a cover image."), "error");
       return;
     }
 
     setStep(2);
   };
 
-  // -----------------------------
-  // OKIDANJE MODALA PRE PUBLISH-A
-  // -----------------------------
+
   const triggerPublishConfirmation = (e) => {
     e.preventDefault();
-    setErrorMessage(""); // Resetuj prethodne greške
 
+    
     if (songs.length === 0) {
-      setErrorMessage("Add at least one song before publishing.");
+      showMessage(t("Add at least one song ."), "error");
       return;
     }
 
-    // Otvori custom glassmorphic modal sa upozorenjem
     setIsModalOpen(true);
   };
 
-  // -----------------------------
-  // UNIFICIRANI WORKFLOW ZA SLANJE I PUBLISH
-  // -----------------------------
+
   const handleExecutePublishWorkflow = async () => {
     setIsModalOpen(false);
     setIsSubmitting(true);
-    setErrorMessage("");
 
     try {
-      // 1. Kreiranje i upload samog albuma
       const albumForm = new FormData();
       albumForm.append("name", albumData.name);
       albumForm.append("picture", coverFile);
@@ -110,8 +103,8 @@ export default function AlbumForm() {
       const albumResult = await uploadAlbum(albumForm);
 
       if (!albumResult || albumResult.status !== 201) {
-        setErrorMessage(
-          "Album creation failed. Please check your network or try again.",
+        showMessage(
+          t("Album creation failed. Please check your network or try again."), "error"
         );
         setIsSubmitting(false);
         return;
@@ -120,7 +113,6 @@ export default function AlbumForm() {
       const generatedAlbumId = albumResult.data.albumId;
       setAlbumId(generatedAlbumId);
 
-      // 2. Kreiranje i upload svih pesama vezanih za taj album
       const songForm = new FormData();
       if (songs.length === 1) {
         songForm.append("songs", songs[0].file);
@@ -139,45 +131,39 @@ export default function AlbumForm() {
       const songResult = await uploadSongs(generatedAlbumId, songForm);
 
       if (!songResult || songResult.status !== 201) {
-        ("FAILED:", songResult?.status, songResult?.data);
-        setErrorMessage(`Server error, please try again later`);
+        showMessage(t("Server error, please try again later"), "error");
         setIsSubmitting(false);
         return;
       }
 
-      // 3. Finalni korak - automatski Publish API poziv na backendu
       const res = await apiFetch(
-        `https://192.168.1.30:3000/album/publish/${generatedAlbumId}`,
+        `https://groove-wired-ensnare.ngrok-free.dev/album/publish/${generatedAlbumId}`,
         {
           method: "PUT",
           credentials: "include",
         },
       );
-
-      // Nema alerta, samo direktan render nazad na glavnu stranu plejera
+      
+      showMessage(t("Your album has been published!"), "success")
       navigate("/player");
     } catch (error) {
       console.error(error);
       setErrorMessage(
-        "Server error or network breakdown occurred. Please try again later.",
+        t("Server error or network breakdown occurred. Please try again later."), "error"
       );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Helper da očistimo greške kad šetamo napred-nazad kroz korake
   const handleGoBackToStepOne = () => {
     setErrorMessage("");
     setStep(1);
   };
 
-  // -----------------------------
-  // UI
-  // -----------------------------
+
   return (
     <div style={{ position: "relative" }}>
-      {/* CUSTOM GLASSMORPHIC MODAL */}
       {isModalOpen && (
         <div
           style={{
@@ -211,7 +197,7 @@ export default function AlbumForm() {
             }}
           >
             <h3 style={{ color: "white", margin: 0, fontSize: "1.4rem" }}>
-              Publish Album
+              {t("Publish Album")}
             </h3>
             <p
               style={{
@@ -220,9 +206,7 @@ export default function AlbumForm() {
                 lineHeight: "1.5",
               }}
             >
-              Are you sure you want to proceed? Once published, you will{" "}
-              <strong>not be able to edit</strong> any details or tracks
-              anymore. You can only completely delete the album.
+              {t("Are you sure you want to proceed? Once published, you will not be able to edit any details or tracks anymore. You can only completely delete the album.")}
             </p>
             <div
               style={{
@@ -242,7 +226,7 @@ export default function AlbumForm() {
                 }}
                 onClick={handleExecutePublishWorkflow}
               >
-                Yes, Publish
+                {t("Yes, Publish")}
               </button>
               <button
                 className="glass-button"
@@ -255,26 +239,25 @@ export default function AlbumForm() {
                 }}
                 onClick={() => setIsModalOpen(false)}
               >
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* STEP 1 */}
       {step === 1 && (
         <form onSubmit={handleCreateAlbum}>
           <div className="flex-col" style={{ gap: 12 }}>
-            <h1>Upload Album</h1>
-            <h2>Step 1</h2>
+            <h1>{t("Upload Album")}</h1>
+            <h2>{t("Step 1")}</h2>
             <div className="flex-row-center" style={{ gap: 12 }}>
-              <label htmlFor="albumName">Enter the album name:</label>
+              <label htmlFor="albumName">{t("Enter the album name:")}</label>
               <input
                 type="text"
                 name="albumName"
                 id="albumName"
-                placeholder="Album name..."
+                placeholder={t("Album name...")}
                 value={albumData.name}
                 onChange={(e) =>
                   setAlbumData((prev) => ({
@@ -285,7 +268,7 @@ export default function AlbumForm() {
               />
             </div>
             <div className="flex-row-center" style={{ gap: 12 }}>
-              <label>Upload album cover:</label>
+              <label>{t("Upload album cover:")}</label>
               <div className="cover-upload" onClick={handleCoverClick}>
                 {cover ? (
                   <img src={cover} alt="cover" className="cover-preview" />
@@ -304,7 +287,7 @@ export default function AlbumForm() {
             />
 
             <div className="flex-row-center" style={{ gap: 12 }}>
-              <label>Choose a genre: </label>
+              <label>{t("Choose a genre: ")}</label>
               <select
                 name="genres"
                 value={albumData.genre}
@@ -315,23 +298,22 @@ export default function AlbumForm() {
                   }))
                 }
               >
-                <option value="Pop">Pop</option>
-                <option value="Rock">Rock</option>
-                <option value="Hip-Hop">Hip-Hop</option>
-                <option value="Jazz">Jazz</option>
-                <option value="Electronic">Electronic</option>
-                <option value="Folk">Folk</option>
-                <option value="Country">Country</option>
-                <option value="Classical">Classical</option>
-                <option value="Metal">Metal</option>
-                <option value="R&B">R&B</option>
-                <option value="Disco">Disco</option>
-                <option value="Latin">Latin</option>
-                <option value="Other">Other</option>
+                <option value="Pop">{t("Pop")}</option>
+                <option value="Rock">{t("Rock")}</option>
+                <option value="Hip-Hop">{t("Hip-Hop")}</option>
+                <option value="Jazz">{t("Jazz")}</option>
+                <option value="Electronic">{t("Electronic")}</option>
+                <option value="Folk">{t("Folk")}</option>
+                <option value="Country">{t("Country")}</option>
+                <option value="Classical">{t("Classical")}</option>
+                <option value="Metal">{t("Metal")}</option>
+                <option value="R&B">{t("R&B")}</option>
+                <option value="Disco">{t("Disco")}</option>
+                <option value="Latin">{t("Latin")}</option>
+                <option value="other">{t("Other")}</option>
               </select>
             </div>
 
-            {/* ERROR DISPLAY AREA - STEP 1 */}
             {errorMessage && (
               <div
                 style={{
@@ -349,7 +331,7 @@ export default function AlbumForm() {
               style={{ gap: 12, marginTop: "10px" }}
             >
               <button className="glass-button" type="submit">
-                Next
+                {t("Next")}
               </button>
 
               <button
@@ -357,7 +339,7 @@ export default function AlbumForm() {
                 type="button"
                 onClick={() => navigate(-1)}
               >
-                Back
+                {t("Back")}
               </button>
             </div>
           </div>
@@ -368,9 +350,9 @@ export default function AlbumForm() {
       {step === 2 && (
         <form onSubmit={triggerPublishConfirmation}>
           <div>
-            <h2>Add Songs</h2>
+            <h2>{t("Add Songs")}</h2>
 
-            <p>Selected songs:</p>
+            <p>{t("Selected songs:")}</p>
             <input
               type="file"
               multiple
@@ -379,7 +361,7 @@ export default function AlbumForm() {
               disabled={isSubmitting}
             />
 
-            {songs.length === 0 && <p>No songs selected</p>}
+            {songs.length === 0 && <p>{t("No songs selected")}</p>}
 
             {songs.map((song) => (
               <div
@@ -402,7 +384,7 @@ export default function AlbumForm() {
                 <input
                   value={song.name}
                   onChange={(e) => updateSong(song.id, "name", e.target.value)}
-                  placeholder="Song name"
+                  placeholder={t("Song name")}
                   disabled={isSubmitting}
                 />
 
@@ -420,7 +402,7 @@ export default function AlbumForm() {
                     setSongs((prev) => prev.filter((s) => s.id !== song.id))
                   }
                 >
-                  Remove
+                  {t("Remove")}
                 </button>
 
                 <input
@@ -439,12 +421,11 @@ export default function AlbumForm() {
                     document.getElementById(`lyrics-input-${song.id}`).click()
                   }
                 >
-                  {song.lyrics ? "Lyrics Added ✓" : "Add lyrics (Optional)"}
+                  {song.lyrics ? t("Lyrics Added ✓") : t("Add lyrics (Optional)")}
                 </button>
               </div>
             ))}
 
-            {/* ERROR DISPLAY AREA - STEP 2 */}
             {errorMessage && (
               <div
                 style={{
@@ -466,7 +447,7 @@ export default function AlbumForm() {
                 type="submit"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Publishing..." : "Publish Album"}
+                {isSubmitting ? t("Publishing...") : t("Publish Album")}
               </button>
 
               <button
@@ -475,7 +456,7 @@ export default function AlbumForm() {
                 disabled={isSubmitting}
                 onClick={handleGoBackToStepOne}
               >
-                Back
+                {t("Back")}
               </button>
               <button
                 className="glass-button"
@@ -483,7 +464,7 @@ export default function AlbumForm() {
                 disabled={isSubmitting}
                 onClick={() => navigate("/player")}
               >
-                Back to main page
+                {t("Back to main page")}
               </button>
             </div>
           </div>

@@ -1,4 +1,3 @@
-("RENDER SEARCH RESULTS");
 import { useSearchParams } from "react-router-dom";
 import "../styles/index.css";
 import { useEffect, useState } from "react";
@@ -7,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import SongCard from "./reusable/SongCard";
 import CatalogCard from "./reusable/CatalogCard";
 import UserCard from "./reusable/UserCard";
+import { useTranslation } from "react-i18next";
 
 export default function SearchResults({ query, section }) {
   const [results, setResults] = useState({
@@ -16,11 +16,12 @@ export default function SearchResults({ query, section }) {
     artists: [],
     playlists: [],
   });
-
+  
   const [error, setError] = useState(null);
   const [errorFlags, setErrorFlags] = useState(null);
   const [loading, setLoading] = useState(false);
-
+  
+  const {t} = useTranslation();
   const [hasMore, setHasMore] = useState({
     songs: true,
     albums: true,
@@ -42,21 +43,18 @@ export default function SearchResults({ query, section }) {
     const lastItem = list[list.length - 1];
     if (!lastItem?.id || !lastItem?.name) return;
 
-    const url = `https://192.168.1.30:3000/search/more/${type}/${lastItem.nameRank}/${encodeURIComponent(
+    const url = `https://groove-wired-ensnare.ngrok-free.dev/search/more/${type}/${lastItem.nameRank}/${encodeURIComponent(
       lastItem.popularity,
     )}/${lastItem.id}?name=${encodeURIComponent(query)}`;
 
-    ("LOAD MORE URL:", url);
 
     const res = await apiFetch(url);
     const text = await res.text();
-    ("RAW RESPONSE:", text);
 
     let data = null;
     try {
       data = JSON.parse(text);
     } catch (e) {
-      ("JSON PARSE FAILED:", text);
       return;
     }
 
@@ -94,9 +92,9 @@ export default function SearchResults({ query, section }) {
 
   const getErrorMessage = (flags) => {
     if (!flags) return null;
-    if (flags.lengthLong) return "Query is too long";
-    if (flags.invalidCharacters) return "Query contains invalid characters";
-    return "Unknown search error";
+    if (flags.lengthLong) return t("Query is too long");
+    if (flags.invalidCharacters) return t("Query contains invalid characters");
+    return t("Unknown search error");
   };
 
   useEffect(() => {
@@ -105,11 +103,10 @@ export default function SearchResults({ query, section }) {
     const fetchData = async () => {
       setLoading(true);
       try {
-        // Dinamičko prepoznavanje rute u zavisnosti da li ima '#' u query-ju
-        let fetchUrl = `https://192.168.1.30:3000/search/global?name=${encodeURIComponent(query)}`;
+        let fetchUrl = `https://groove-wired-ensnare.ngrok-free.dev/search/global?name=${encodeURIComponent(query)}`;
 
         if (isTagSearch) {
-          fetchUrl = `https://192.168.1.30:3000/search/tag?searchTag=${encodeURIComponent(query)}`;
+          fetchUrl = `https://groove-wired-ensnare.ngrok-free.dev/search/tag?searchTag=${encodeURIComponent(query)}`;
         }
 
         const res = await apiFetch(fetchUrl);
@@ -203,7 +200,7 @@ export default function SearchResults({ query, section }) {
 
   return (
     <div>
-      <h2>Search Results for: {query}</h2>
+      <h2>{t("Search Results for:")} {query}</h2>
 
       {errorFlags && <div className="error">{getErrorMessage(errorFlags)}</div>}
 
@@ -218,11 +215,11 @@ export default function SearchResults({ query, section }) {
           </div>
           {hasMore.songs && (
             <button className="glass-button" onClick={() => loadMore("songs")}>
-              Show more
+              {t("Show more")}
             </button>
           )}
 
-          <h3>Albums</h3>
+          <h3>{t("Albums")}</h3>
           <div className="catalog-grid">
             {results.albums.map((album) => (
               <CatalogCard key={album.id} item={album} type="album" />
@@ -230,46 +227,42 @@ export default function SearchResults({ query, section }) {
           </div>
           {hasMore.albums && (
             <button className="glass-button" onClick={() => loadMore("albums")}>
-              Show More
+              {t("Show More")}
             </button>
           )}
         </>
       )}
 
-      {/* KORISNICI I ARTISTI (OVO SE UVEK VIDI) */}
-      <h3>Users</h3>
+      <h3>{t("Users")}</h3>
       <div className="users-grid">
         {results.standardUsers?.map((user) => (
           <UserCard key={user.id} user={user} />
         ))}
       </div>
-      {/* ISPRAVKA: Prosleđujemo "standardUsers" umesto "users" */}
       {hasMore.standardUsers && (
         <button
           className="glass-button"
           onClick={() => loadMore("standardUsers")}
         >
-          Show More
+          {t("Show More")}
         </button>
       )}
 
-      <h3>Artists</h3>
+      <h3>{t("Artists")}</h3>
       <div className="users-grid">
         {results.artists?.map((artist) => (
           <UserCard key={artist.id} user={artist} />
         ))}
       </div>
-      {/* ISPRAVKA: Dodato učitavanje za artiste */}
       {hasMore.artists && (
         <button className="glass-button" onClick={() => loadMore("artists")}>
-          Show More
+          {t("Show More")}
         </button>
       )}
 
-      {/* AKO NIJE TAG PRETRAGA, PRIKAZUJEMO PLAYLISTE */}
       {!isTagSearch && (
         <>
-          <h3>Playlists</h3>
+          <h3>{t("Playlists")}</h3>
           <div className="catalog-grid">
             {results.playlists.map((playlist) => (
               <CatalogCard key={playlist.id} item={playlist} type="playlist" />
@@ -280,7 +273,7 @@ export default function SearchResults({ query, section }) {
               className="glass-button"
               onClick={() => loadMore("playlists")}
             >
-              Show More
+              {t("Show More")}
             </button>
           )}
         </>

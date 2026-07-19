@@ -14,31 +14,25 @@ const normalizeCommentsResponse = async (res) => {
 
 export const getInitialComments = async (songId, sortBy = "newest") => {
   const timeStamp = Date.now();
-  const url = `https://192.168.1.30:3000/comment/list/${songId}?sort=${sortBy}&timeStamp=${timeStamp}`;
+  const url = `https://groove-wired-ensnare.ngrok-free.dev/comment/list/${songId}?sort=${sortBy}&timeStamp=${timeStamp}`;
   const res = await apiFetch(url, { method: "GET", credentials: "include" });
   return normalizeCommentsResponse(res);
 };
 
 export const getMoreComments = async (songId, sortBy, lastComment, timeStamp) => {
-  ("🌐 getMoreComments called");
 
-  const url = `https://192.168.1.30:3000/comment/list/more/${songId}?timeStamp=${timeStamp}&sort=${sortBy}`;
+  const url = `https://groove-wired-ensnare.ngrok-free.dev/comment/list/more/${songId}?timeStamp=${timeStamp}&sort=${sortBy}`;
 
-  // 1. Uvek šaljemo lastCommentId, i OBAVEZNO ga pretvaramo u broj
   let body = { 
     lastCommentId: parseInt(lastComment.id, 10) 
   };
 
-  // 2. Dodajemo isključivo ono polje koje je tražio, u zavisnosti od sortiranja
   if (sortBy === "newest") {
-    // Uzimamo createdate (ili createdDate) i pretvaramo u čist broj
     body.lastCreateDate = parseInt(lastComment.createdate || lastComment.createdDate, 10);
   } else if (sortBy === "mostLiked") {
-    // Uzimamo broj lajkova i pretvaramo u čist broj (ako iz nekog razloga nema, šaljemo 0)
     body.lastLikeCountComment = parseInt(lastComment.likeCounter, 10) || 0; 
   }
 
-  ("📤 PERFEKTAN request body:", body);
 
   const res = await apiFetch(url, {
     method: "PUT",
@@ -51,21 +45,21 @@ export const getMoreComments = async (songId, sortBy, lastComment, timeStamp) =>
 };
 
 export const postComment = async (songId, commentData) => {
-  const url = `https://192.168.1.30:3000/comment/post/${songId}`;
+  const url = `https://groove-wired-ensnare.ngrok-free.dev/comment/post/${songId}`;
   return apiFetch(url, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ comment: commentData.text }),
   });
-}; // <-- OVO JE ZATVARANJE FUNKCIJE KOJE TI JE FALILO
+}; 
 
 export const likeComment = (commentId, songId) => {
-  const url = `https://192.168.1.30:3000/comment/like/${commentId}/song/${songId}`;
+  const url = `https://groove-wired-ensnare.ngrok-free.dev/comment/like/${commentId}/song/${songId}`;
   return apiFetch(url, { method: "PATCH", credentials: "include" });
 };
 
 export const deleteComment = (commentId, songId) => {
-  const url = `https://192.168.1.30:3000/comment/delete/${commentId}/song/${songId}`;
+  const url = `https://groove-wired-ensnare.ngrok-free.dev/comment/delete/${commentId}/song/${songId}`;
   return apiFetch(url, { method: "DELETE", credentials: "include" });
 };

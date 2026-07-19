@@ -10,7 +10,6 @@ export default function VotingSection({ songId }) {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // NOVO: Pamtimo id-jeve pesama za koje smo uspešno kliknuli "insert"
   const [votedSongs, setVotedSongs] = useState({});
 
   useEffect(() => {
@@ -23,9 +22,7 @@ export default function VotingSection({ songId }) {
       setLoading(true);
       try {
         const data = await searchForSimilarSongs(searchQuery);
-        ("🎵 Backend response (Similar Search):", data);
 
-        // Zaštita da 'results' uvek bude niz (rešava onaj .map problem od malopre)
         let items = [];
         if (Array.isArray(data)) {
           items = data;
@@ -50,7 +47,6 @@ export default function VotingSection({ songId }) {
   };
 
   const handleVote = async (selectedSongId) => {
-    // Ako smo vec glasali za nju i zelena je, ne radi nista
     if (votedSongs[selectedSongId]) return;
 
     const confirmed = window.confirm("Are you sure you want to recommend this song?");
@@ -60,10 +56,8 @@ export default function VotingSection({ songId }) {
       const res = await insertSimilarSong(songId, selectedSongId);
       const responseData = await res.text();
       
-      ("🗳️ Backend response (Insert/Vote):", responseData, "Status:", res.status);
 
       if (res.ok) {
-        // Umesto (ili uz) alert, FARBAMO PESMU U ZELENO:
         setVotedSongs(prev => ({
           ...prev,
           [selectedSongId]: true 
@@ -88,7 +82,7 @@ export default function VotingSection({ songId }) {
         loading={loading}
         searchQuery={searchQuery}
         onSongSelect={handleVote} 
-        votedSongs={votedSongs} // PROSLEĐUJEMO ZELENE PESME
+        votedSongs={votedSongs} 
       />
     </div>
   );

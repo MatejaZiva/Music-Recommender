@@ -2,7 +2,6 @@ import * as mm from 'music-metadata-browser'
 
 export function parseCover(metadata) {
   const picture = metadata.common.picture?.[0];
-  (metadata.common.lyrics?.[0]);
 
   if (!picture) return null;
 

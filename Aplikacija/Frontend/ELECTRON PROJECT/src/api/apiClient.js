@@ -6,6 +6,7 @@ export const apiFetch = async (url, options = {}) => {
 
   const headers = {
     ...options.headers,
+      "ngrok-skip-browser-warning": "true",
   };
 
   if (token) {
@@ -16,6 +17,7 @@ export const apiFetch = async (url, options = {}) => {
     ...options,
     headers,
     credentials: "include",
+    
   });
 
   if (response.status !== 401) return response;
@@ -28,6 +30,7 @@ export const apiFetch = async (url, options = {}) => {
     const newHeaders = {
       ...options.headers,
       Authorization: refreshData.token,
+     "ngrok-skip-browser-warning": "true",
     };
 
     return await fetch(url, {

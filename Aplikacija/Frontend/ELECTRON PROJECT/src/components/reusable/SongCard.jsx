@@ -9,6 +9,10 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { postSongToPage } from "../../api/userApi";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useImageUrl } from "../../utils/useImageUrl";
+
+
 
 export default function SongCard({ 
   songList, 
@@ -22,12 +26,13 @@ export default function SongCard({
   onCardClick 
 }) {
   const navigate = useNavigate();
+  const {t} = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({ id: song?.id });
 
   let borderColor = "transparent";
-  if (voteStatus === true) borderColor = "#4ade80"; // Svetlo zelena
-  if (voteStatus === false) borderColor = "#f87171"; // Svetlo crvena
+  if (voteStatus === true) borderColor = "#4ade80"; 
+  if (voteStatus === false) borderColor = "#f87171"; 
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -42,7 +47,8 @@ export default function SongCard({
   const [open, setOpen] = useState(false);
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
 
-  const imgSrc = getImageUrl(song?.pictureLocation) || songAlternative;
+  // const imgSrc = getImageUrl(song?.pictureLocation) || songAlternative;
+  const imgSrc = useImageUrl(song?.pictureLocation) || songAlternative;
   const isActive = currentSong?.id === song?.id;
 
   const handlePlay = async (e) => {
@@ -94,21 +100,11 @@ export default function SongCard({
             className="song-artist" 
             onClick={(e) => handleNav(e, `/user/artist/${song?.artistId || song?.ownerId}`)}
           >
-            {song?.artist || song?.ownerName || "Unknown Artist"} 
+            {song?.artist || song?.ownerName || t("Unknown Artist")} 
           </div>
         </div>
 
-        {/* MENU */}
-        <div
-          className="right icon-action"
-          onClick={(e) => {
-            e.stopPropagation();
-            setOpen((p) => !p);
-          }}
-          role="button"
-        >
-          <Ellipsis />
-        </div>
+
 
         {editMode && (
           <>
@@ -127,16 +123,32 @@ export default function SongCard({
           </>
         )}
 
-        <UniversalMenu
-          open={open}
-          onClose={() => setOpen(false)}
-          items={[
-            { label: "Add to playlist", onClick: () => setShowPlaylistModal(true) },
-            { label: "Remove from playlist", danger: true, onClick: () => onDelete?.(song.id) },
-            { label: "Add to queue", onClick: () => useStore.getState().addToQueue(song) },
-            { label: "Add to favourite songs", onClick: () => postSongToPage?.(song.id) },
-          ]}
-        />
+        <div 
+          className="right" 
+          style={{ position: "relative", display: "flex", alignItems: "center" }}
+        >
+          <div
+            className="icon-action"
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen((p) => !p);
+            }}
+            role="button"
+          >
+            <Ellipsis />
+          </div>
+
+          <UniversalMenu
+            open={open}
+            onClose={() => setOpen(false)}
+            items={[
+              { label: t("Add to playlist"), onClick: () => setShowPlaylistModal(true) },
+              { label: t("Remove from playlist"), danger: true, onClick: () => onDelete?.(song.id) },
+              { label: t("Add to queue"), onClick: () => useStore.getState().addToQueue(song) },
+              { label: t("Add to favourite songs"), onClick: () => postSongToPage?.(song.id) },
+            ]}
+          />
+        </div>
       </div>
 
       {showPlaylistModal && (

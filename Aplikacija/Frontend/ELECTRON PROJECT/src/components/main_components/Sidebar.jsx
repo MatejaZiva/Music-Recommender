@@ -10,15 +10,19 @@ import {
   Upload,
   UsersRound,
   Music,
+  MessageSquareQuote,
+  UserStar,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+
 
 export default function Sidebar() {
+  const {t} = useTranslation();
   const navigate = useNavigate();
   const user = useStore((s) => s.user);
   const logout = useStore((state) => state.logout);
   const currentRoute = useStore((s) => s.currentRoute);
 
-  // Provera da li je ulogovan admin
   const isAdmin =
     user?.typeOfUser === "administrator" || user?.typeOfUser === "admin";
 
@@ -26,8 +30,7 @@ export default function Sidebar() {
     if (!user) return;
 
     if (isAdmin) {
-      // Šaljemo admina na sigurnu rutu kako UserPage ne bi pukao.
-      // Ako imaš neki poseban admin dashboard, upiši ga ovde umesto "/search".
+
       navigate("/search");
     } else {
       navigate(`/user/${user.typeOfUser}/${user.id}`);
@@ -40,19 +43,28 @@ export default function Sidebar() {
         <button
           className="glass-button"
           onClick={handleHomeClick}
-          title={isAdmin ? "Admin Home" : "My Profile"}
+          title={isAdmin ? t("Admin Home") : t("My Profile")}
         >
-          <Home className={currentRoute?.includes("/user/") ? "active-icon" : ""} />
+          <Home
+            className={currentRoute?.includes("/user/") ? "active-icon" : ""}
+          />
         </button>
-
+        {user?.typeOfUser === "administrator" && (
+        <button className="glass-button" title={t("Create New Admins")} onClick={() => navigate("/create-admin")}>
+          <UserStar className={currentRoute?.includes("/create-admin") ? "active-icon" : ""}/>
+        </button>
+        )}
+        
         {user?.typeOfUser === "standard" && (
           <button
             className="glass-button"
             onClick={() => navigate("/catalog/liked-songs")}
-            title="Liked Songs"
+            title={t("Liked Songs")}
           >
             <Music
-              className={currentRoute === "/catalog/liked-songs" ? "active-icon" : ""}
+              className={
+                currentRoute === "/catalog/liked-songs" ? "active-icon" : ""
+              }
             />
           </button>
         )}
@@ -61,7 +73,7 @@ export default function Sidebar() {
           <button
             className="glass-button"
             onClick={() => navigate("/playlists")}
-            title="My Playlists"
+            title={t("My Playlists")}
           >
             <ListMusic
               className={currentRoute === "/playlists" ? "active-icon" : ""}
@@ -73,7 +85,7 @@ export default function Sidebar() {
           <button
             className="glass-button"
             onClick={() => navigate("/liked-albums")}
-            title="Liked Albums"
+            title={t("Liked Albums")}
           >
             <DiscAlbum
               className={currentRoute === "/liked-albums" ? "active-icon" : ""}
@@ -82,22 +94,27 @@ export default function Sidebar() {
         )}
 
         {user?.typeOfUser === "artist" && (
-          <button
-            className="glass-button"
-            onClick={() => navigate("/upload")}
-            title="Upload Album"
-          >
-            <Upload
-              className={currentRoute === "/upload" ? "active-icon" : ""}
-            />
-          </button>
+          <>
+            <button
+              className="glass-button"
+              onClick={() => navigate("/upload")}
+              title={t("Upload Album")}
+            >
+              <Upload
+                className={currentRoute === "/upload" ? "active-icon" : ""}
+              />
+            </button>
+            <button className="glass-button" title={t("Send Notification to Fans")} onClick={() => navigate("/send-notification")}>
+              <MessageSquareQuote />
+            </button>
+          </>
         )}
 
         {user?.typeOfUser === "standard" && (
           <button
             className="glass-button"
             onClick={() => navigate("/friends")}
-            title="Friends"
+            title={t("Friends")}
           >
             <UsersRound
               className={currentRoute === "/friends" ? "active-icon" : ""}
@@ -111,7 +128,7 @@ export default function Sidebar() {
             await logout();
             navigate("/");
           }}
-          title="Log Out"
+          title={t("Log Out")}
         >
           <LogOut className={currentRoute === "/" ? "active-icon" : ""} />
         </button>

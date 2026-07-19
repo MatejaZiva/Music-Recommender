@@ -1,50 +1,76 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 export default function UniversalMenu({ open, onClose, items }) {
-    const ref = useRef(null);
+    const menuRef = useRef(null);
+    const anchorRef = useRef(null);
+    const [coords, setCoords] = useState({ top: -9999, left: -9999 });
 
     useEffect(() => {
-        // Ako meni nije otvoren, nemoj dodavati event listener
-        if (!open) return;
+        if (open && anchorRef.current) {
+            const rect = anchorRef.current.parentElement.getBoundingClientRect(); 
+            
+            let leftPos = rect.left;
+            if (rect.left + 240 > window.innerWidth) {
+                leftPos = window.innerWidth - 260; 
+            }
 
+            setCoords({
+                top: rect.bottom + 8, 
+                left: leftPos
+            });
+        }
+    }, [open]);
+
+    useEffect(() => {
+        if (!open) return;
         const handleClickOutside = (event) => {
-            // Ako kliknuti element NIJE unutar našeg menija, zatvori ga
-            if (ref.current && !ref.current.contains(event.target)) {
+            if (menuRef.current && !menuRef.current.contains(event.target)) {
                 onClose();
             }
         };
-
-        // Dodajemo listener na ceo dokument
         document.addEventListener("mousedown", handleClickOutside);
-
-        // Cleanup funkcija koja uklanja listener kada se komponenta unmount-uje ili zatvori
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
+        return () => document.removeEventListener("mousedown", handleClickOutside);
     }, [open, onClose]);
 
-    // Ako meni nije otvoren, ne renderujemo ništa
     if (!open) return null;
 
     return (
-        <div className="universal-menu glass" ref={ref}>
-            {items.map((item, index) => (
-                <button
-                    key={index}
-                    className={
-                        item.danger
-                            ? "menu-item danger glass-button"
-                            : "menu-item glass-button"
-                    }
-                    onClick={() => {
-                        if (item.onClick) item.onClick();
-                        onClose(); // Zatvara meni nakon klika na opciju
+        <>
+            <span ref={anchorRef} style={{ display: "none", position: "absolute" }}></span>
+            
+            {createPortal(
+                <div 
+                    className="universal-menu glass" 
+                    ref={menuRef}
+                    style={{
+                        position: "fixed", 
+                        top: coords.top,
+                        left: coords.left,
+                        margin: 0
                     }}
                 >
-                    {item.icon && <span className="menu-icon">{item.icon}</span>}
-                    <span className="menu-label">{item.label}</span>
-                </button>
-            ))}
-        </div>
+                    {items.map((item, index) => (
+                        <button
+                            key={index}
+                            className={
+                                item.danger
+                                    ? "menu-item danger glass-button"
+                                    : "menu-item glass-button"
+                            }
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (item.onClick) item.onClick();
+                                onClose();
+                            }}
+                        >
+                            {item.icon && <span className="menu-icon">{item.icon}</span>}
+                            <span className="menu-label">{item.label}</span>
+                        </button>
+                    ))}
+                </div>,
+                document.body
+            )}
+        </>
     );
 }

@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useRef, useState, useEffect } from "react";
 import useFriendStore from "../store/usefriendStore";
 import getImageUrl from "../utils/getImageUrl";
+import { useImageUrl } from "../utils/useImageUrl";
 import userAlternative from "../assets/userAlternative.jpg";
 import { changeUserBio, updatePicture } from "../api/userApi";
 import {
@@ -15,9 +16,9 @@ import { sendUnfollow } from "../api/sendInfo/sendUnfollow";
 import { sendFollow } from "../api/sendInfo/sendFollow";
 import socket from "../socket/socket"; 
 
-// PRILAGODI PUTANJE:
 import { banUser } from "../api/adminApi"; 
 import { BanUser } from "./AdminFunctions";
+import { useTranslation } from "react-i18next";
 
 export default function UserHeader({
   pfp,
@@ -34,10 +35,8 @@ export default function UserHeader({
   viewingUser,
   isFollowing,
 }) {
-  ("LOG ~ UserHeader ~ viewingUser:", viewingUser)
-  ("LOG ~ UserHeader ~ viewingUser:", viewingUser)
-  ("LOG ~ UserHeader ~ viewingUser:", viewingUser)
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const fallbackPicture = userAlternative;
   const [picture, setPicture] = useState(pfp);
@@ -46,6 +45,8 @@ export default function UserHeader({
   const [localFriendStatus, setLocalFriendStatus] = useState(friendStatus);
   const [localDidISendIt, setLocalDidISendIt] = useState(didISendIt);
   const [localIsFollowing, setLocalIsFollowing] = useState(isFollowing);
+  
+  const [followersCount, setFollowersCount] = useState(numberOfFollowers);
 
   const isAdmin = viewingUser === "administrator";
 
@@ -58,18 +59,18 @@ export default function UserHeader({
   }, [isFollowing]);
 
   useEffect(() => {
+    setFollowersCount(numberOfFollowers);
+  }, [numberOfFollowers]);
+
+  useEffect(() => {
     setLocalFriendStatus(friendStatus);
     setLocalDidISendIt(didISendIt);
   }, [friendStatus, didISendIt]);
 
-  // LIVE SOCKET LISTENERS
   useEffect(() => {
-    ("🎧 UserHeader soketi aktivirani. Slušam dešavanja za usera:", userId);
-
     const handleNewRequest = (data) => {
       const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
       if (incomingId == userId) {
-        ("✅ [UserHeader] Menjam UI u pending");
         setLocalFriendStatus("pending");
         setLocalDidISendIt(false);
       }
@@ -78,17 +79,13 @@ export default function UserHeader({
     const handleAccepted = (data) => {
       const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
       if (incomingId == userId) {
-        ("✅ [UserHeader] Menjam UI u accepted");
         setLocalFriendStatus("accepted");
       }
     };
 
     const handleRemovedOrDeclined = (data) => {
-      ("📥 [UserHeader] Stigao socket: unfriend/removed/declined", data);
       const incomingId = typeof data.user === 'object' ? data.user.id : data.user;
-
       if (incomingId == userId) {
-        ("✅ [UserHeader] Vraćam UI na Add Friend");
         setLocalFriendStatus(null);
         setLocalDidISendIt(null);
       }
@@ -110,14 +107,14 @@ export default function UserHeader({
   }, [userId]);
 
   const isBlob = typeof picture === "string" && picture.startsWith("blob:");
-  const imgSrc = isBlob ? picture : getImageUrl(picture) || fallbackPicture;
+  // const imgSrc = isBlob ? picture : getImageUrl(picture) || fallbackPicture;
+  const imgSrc = isBlob ? picture : useImageUrl(picture) || fallbackPicture;
 
   const [bioEditMod, setBioEditMod] = useState(false);
   const [currentBio, setCurrentBio] = useState(bio || "");
   const [bioValue, setBioValue] = useState(bio || "");
 
   const fileInputRef = useRef(null);
-  let showedNumberOfFollowers = numberOfFollowers;
 
   useEffect(() => {
     setCurrentBio(bio || "");
@@ -157,16 +154,16 @@ export default function UserHeader({
   }
 
   function getActionFollowText(isFollowingStatus) {
-    if (!isFollowingStatus) return "Follow";
-    return "Unfollow";
+    if (!isFollowingStatus) return t("Follow");
+    return t("Unfollow");
   }
 
   function getFriendButtonText(status, sentIt) {
-    if (status === null || status === undefined) return "Add Friend";
-    if (status === "accepted") return "Unfriend";
+    if (status === null || status === undefined) return t("Add Friend");
+    if (status === "accepted") return t("Unfriend");
     if (status === "pending") {
-      if (sentIt) return "Cancel Request";
-      else return "Accept Request";
+      if (sentIt) return t("Cancel Request");
+      else return t("Accept Request");
     }
   }
 
@@ -176,20 +173,35 @@ export default function UserHeader({
     e.stopPropagation();
 
     const previousFollowingState = localIsFollowing;
+    const action = getActionFollow(previousFollowingState);
+
     setLocalIsFollowing(!previousFollowingState);
+    if (action === "follow") {
+      setFollowersCount((prev) => prev + 1);
+    } else {
+      setFollowersCount((prev) => Math.max(0, prev - 1));
+    }
 
     try {
-      const action = getActionFollow(previousFollowingState);
+      let res;
       if (action === "follow") {
-        await sendFollow(userId);
-        showedNumberOfFollowers++;
+        res = await sendFollow(userId);
+      } else {
+        res = await sendUnfollow(userId);
       }
-      if (action === "unfollow") {
-        await sendUnfollow(userId);
-        showedNumberOfFollowers--;
+
+      if (res && res.ok === false) {
+        throw new Error("Server error");
       }
+
     } catch (err) {
+      console.error("Follow/Unfollow akcija nije uspela na serveru, vraćam staro stanje:", err);
       setLocalIsFollowing(previousFollowingState);
+      if (action === "follow") {
+        setFollowersCount((prev) => Math.max(0, prev - 1));
+      } else {
+        setFollowersCount((prev) => prev + 1);
+      }
     }
   };
 
@@ -250,7 +262,6 @@ export default function UserHeader({
       if (!res.ok) {
         throw new Error(`Server error: ${res.status}`);
       }
-      ("Slika uspešno sačuvana na serveru!");
     } catch (err) {
       console.error("Prava greška pri uploadu:", err);
       alert("Greška na serveru. Vraćam staru sliku.");
@@ -306,12 +317,11 @@ export default function UserHeader({
           )}
         </h1>
 
-        <h3 className="user-tag user-info">
+        <h3 className="user-tag">
           #{tag}
-          {type === "artist" && <div>Followers: {showedNumberOfFollowers}</div>}
+          {type === "artist" && <div>{t("Followers")}: {followersCount}</div>}
         </h3>
 
-        {/* UPEČATLJIV ADMIN PANEL */}
         {!isMine && isAdmin && (
           <div style={{ 
             marginTop: "15px",
@@ -319,8 +329,8 @@ export default function UserHeader({
             backgroundColor: "rgba(255, 77, 77, 0.15)",
             border: "2px solid #ff4d4d",
             borderRadius: "12px",
-            display: "inline-block", // Neće zauzeti ceo red
-            boxShadow: "0 0 15px rgba(255, 77, 77, 0.3)" // Crveni sjaj
+            display: "inline-block",
+            boxShadow: "0 0 15px rgba(255, 77, 77, 0.3)"
           }}>
             <span style={{ 
               color: "#ff4d4d", 
@@ -330,7 +340,7 @@ export default function UserHeader({
               marginBottom: "10px", 
               letterSpacing: "1px" 
             }}>
-              🚨 ADMIN CONTROLS
+              {t("ADMIN CONTROLS")}
             </span>
             <BanUser userId={userId} banAction={banUser} />
           </div>
@@ -342,7 +352,7 @@ export default function UserHeader({
             style={{ marginTop: 10 }}
             onClick={() => setBioEditMod(true)}
           >
-            Add a Bio...
+            {t("Add a Bio...")}
           </button>
         )}
 
@@ -352,18 +362,18 @@ export default function UserHeader({
             style={{ marginTop: 10 }}
             onClick={() => setBioEditMod(true)}
           >
-            Edit Bio...
+            {t("Edit Bio...")}
           </button>
         )}
 
         {bioEditMod && (
           <>
             <button className="glass-button" onClick={handleCreateNewBio}>
-              Accept
+              {t("Accept")}
             </button>
 
             <button className="glass-button" onClick={handleCancel}>
-              Cancel
+              {t("Cancel")}
             </button>
           </>
         )}
@@ -373,7 +383,7 @@ export default function UserHeader({
             className="glass-textarea"
             value={bioValue}
             onChange={(e) => setBioValue(e.target.value)}
-            placeholder="Write your bio..."
+            placeholder={t("Write your bio...")}
             maxLength={100}
           />
         ) : (

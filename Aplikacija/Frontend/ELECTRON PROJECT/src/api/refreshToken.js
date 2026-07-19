@@ -1,9 +1,14 @@
 export const refreshToken = async (token) => {
     const response = await fetch(
-        "https://192.168.1.30:3000/refresh/create",
+        "https://groove-wired-ensnare.ngrok-free.dev/refresh/create",
         {
             method: "POST",
             credentials: "include",
+            headers: {
+                "ngrok-skip-browser-warning": "true",
+                "Content-Type": "application/json"
+            }
+       
         }
         );
     

@@ -2,19 +2,18 @@ import { useEffect } from "react";
 import useStore from "../store/store";
 import UserCard from "./reusable/UserCard";
 import { getFriends } from "../api/friendApi";
+import { useTranslation } from "react-i18next";
 
 export default function Friends({ user_id }) {
-  // 1. Povlačimo friends i setFriends iz Zustand-a
   const friends = useStore((state) => state.friends);
   const setFriends = useStore((state) => state.setFriends);
+  const {t} = useTranslation();
 
   useEffect(() => {
     if (!user_id) return;
 
     getFriends(user_id)
       .then((data) => {
-        ("FRIENDS DATA:", data);
-        // 2. Umesto lokalnog state-a, punimo globalni store
         setFriends(data);
       })
       .catch(console.error);
@@ -31,7 +30,7 @@ export default function Friends({ user_id }) {
         className="section-title green-text-glow"
         style={{ fontSize: "34px", marginLeft: "10px" }}
       >
-        MY FRIENDS
+        {t("MY FRIENDS")}\
       </p>
       <div className="flex-row-center ">
         {updatedFriends.map((user) => (

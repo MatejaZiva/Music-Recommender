@@ -2,74 +2,101 @@ import Sidebar from "../components/main_components/Sidebar";
 import Playback from "../components/main_components/Playback";
 import Search from "../components/main_components/Search";
 import Queue from "../components/main_components/Queue";
-import { Outlet } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import useStore from "../store/store";
 import useFriendStore from "../store/usefriendStore"; 
+import useNotificationStore from "../store/useNotificationStore"; 
 import "../styles/index.css";
 import CoverContainer from "../components/main_components/CoverConteiner";
 import BackButton from "../components/main_components/BackButton";
-import { useLocation } from "react-router-dom";
 import socket from "../socket/socket";
 import { registerSocketListeners, unregisterSocketListeners } from "../services/socketService";
 import { connectSocket, disconnectSocket } from "../services/socketConnectionService";
 import { getFriendRequests } from "../api/friendApi";
+import { getNotificationsCount } from "../api/notificationApi"; 
 
 export default function AppLayout() {
-
   const isAuthenticated = useStore((s) => s.isAuthenticated);
   const location = useLocation();
-  const setCurrentRoute = useStore(s => s.setCurrentRoute);
+  const setCurrentRoute = useStore((s) => s.setCurrentRoute);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated) {
+      disconnectSocket();
+      unregisterSocketListeners();
+      useNotificationStore.getState().clearAllNotifications();
+      return;
+    }
 
     async function init() {
-      ("⚙️ INIT START (AppLayout)");
-
       try {
         const res = await getFriendRequests();
-        const requests = await res.json();
-        ("✅ FETCH FINISHED. REQUESTS:", requests);
+        if (res.ok) {
+          const requests = await res.json();
+          useFriendStore.getState().setFriendRequests(requests);
+        } else {
+          console.warn("Nije moguće dohvatiti prijatelje, preskačem...");
+        }
+      } catch (err) {
+        console.error("Greška pri dohvatanju prijatelja:", err);
+      }
 
-        useFriendStore.getState().setFriendRequests(requests);
+ try {
+        const resCount = await getNotificationsCount();
+        if (resCount.ok) {
+          const dataCount = await resCount.json();
+          console.log("broj notifikacija je", dataCount);
+          
+          let count = 0;
+          if (Array.isArray(dataCount) && dataCount.length > 0) {
+            count = dataCount[0].notificationCount || 0;
+          } else if (dataCount && typeof dataCount === "object") {
+            count = dataCount.notificationCount || 0;
+          } else if (typeof dataCount === "number") {
+            count = dataCount;
+          }
 
-        ("🔌 CONNECT SOCKET POZIV");
+          useNotificationStore.getState().setUnreadCount(count);
+        }
+      } catch (err) {
+        console.error("Greška pri dohvatanju broja notifikacija:", err);
+      }
+
+      try {
         connectSocket();
         registerSocketListeners();
+        console.log("Socketi uspešno inicijalizovani.");
       } catch (err) {
-        console.error("❌ Greška u init AppLayout-a:", err);
+        console.error("Greška pri inicijalizaciji socketa:", err);
       }
     }
 
-    init(); 
+    init();
+
+    return () => {
+      disconnectSocket();
+      unregisterSocketListeners();
+    };
   }, [isAuthenticated]);
 
   useEffect(() => {
-      setCurrentRoute(location.pathname);
-  }, [location.pathname]);
+    setCurrentRoute(location.pathname);
+  }, [location.pathname, setCurrentRoute]);
 
-
-useEffect(() => {
-    const handleBanned = async (data) => {
-      ("🔴 Korisnik je banovan!", data);
-      
+  useEffect(() => {
+    const handleBanned = async () => {
       try {
         await useStore.getState().logout();
-        
       } catch (err) {
         console.error("Greška pri automatskom logout-u nakon bana:", err);
       }
-
       alert("Vaš nalog je banovan od strane administratora!");
-
       navigate("/");
     };
 
     socket.on("banned", handleBanned);
-
     return () => {
       socket.off("banned", handleBanned);
     };
@@ -79,9 +106,9 @@ useEffect(() => {
     <div className="app-layout">
       <Sidebar />
       <Search />
-      <Queue/>
-      <CoverContainer/>
-      <BackButton/> 
+      <Queue />
+      <CoverContainer />
+      <BackButton /> 
       
       <div className="main-content">
         <Outlet />

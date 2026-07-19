@@ -1,30 +1,21 @@
 import { apiFetch } from "../../apiClient";
 
 export async function sendUpdatePlaylistHeader(playlist_id, name, visibility) {
-    const res = await apiFetch(
-        `https://192.168.1.30:3000/playlist/${playlist_id}`,
-        {
-            method: "PATCH",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                name: name,
-                visibility: visibility
-            }),
-        }
-    );
+  const params = new URLSearchParams();
 
-    if (!res.ok) {
-        throw new Error("Failed to update Playlist header.");
-    }
+  if (name !== undefined) params.append("name", name);
+  if (visibility !== undefined) params.append("visibility", visibility);
 
-    const textData = await res.text();
-    
-    try {
-        return JSON.parse(textData);
-    } catch (e) {
-        return textData;
-    }
+  const res = await apiFetch(
+    `https://groove-wired-ensnare.ngrok-free.dev/playlist/update/${playlist_id}?${params.toString()}`,
+    {
+      method: "PATCH",
+      credentials: "include",
+    },
+  );
+
+  if (!res.ok) throw new Error("Failed to update Playlist header.");
+
+  const text = await res.text();
+return text ? JSON.parse(text) : null;
 }
