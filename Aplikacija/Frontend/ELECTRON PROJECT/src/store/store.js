@@ -2,295 +2,460 @@ import { create } from "zustand";
 import audioService from "../services/audioService";
 import { apiFetch } from "../api/apiClient";
 import { logoutUser } from "../api/logout";
-import { shuffle } from "../utils/shuffleAlgo";
+import { shuffle as shuffleArray } from "../utils/shuffleAlgo";
+import { devtools } from "zustand/middleware";
+
+let currentAudioBlobUrl = null;
 
 const loadSongWithUrl = async (song) => {
-  const res = await apiFetch(
-    `https://192.168.1.30:3000/song/temp/${song.id}`
-  );
+  const res = await apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/temp/${song.id}`);
 
   if (!res.ok) throw new Error("No permission");
   const data = await res.json();
+  console.log(data);
 
-  const audioUrl = `https://192.168.1.30:3000/song/play?songId=${data.songId}&expDate=${data.expDate}&signature=${data.signature}`;
+  const audioEndpoint = `https://groove-wired-ensnare.ngrok-free.dev/song/play?songId=${data.songId}&expDate=${data.expDate}&signature=${data.signature}`;
+
+  const audioRes = await apiFetch(audioEndpoint, {
+    method: "GET",
+  });
+  console.log(audioRes);
+
+  if (!audioRes.ok) throw new Error("Ne mogu da skinem audio fajl");
+
+  const blob = await audioRes.blob();
+
+  if (currentAudioBlobUrl) {
+    URL.revokeObjectURL(currentAudioBlobUrl);
+  }
+
+  currentAudioBlobUrl = URL.createObjectURL(blob);
 
   await audioService.load({
     ...song,
-    url: audioUrl,
+    url: currentAudioBlobUrl,
   });
 
-  return audioUrl;
+  return currentAudioBlobUrl;
 };
 
-const useStore = create((set, get) => {
-  
-  // OVO JE KLJUČNO: Odmah vezujemo event za promenu pesme
-  audioService.onEnded = () => {
-    get().playNextSong();
-  };
-
-  return {
-    queue: [],
-    originalQueue: [],
-    currentSong: null,
-    isPlaying: false,
-    volume: 0.5,
-    time: 0,
-    duration: 0,
-    currentIndex: -1,
-    shuffledMode: false,
-    timeSyncStarted: false,
-
-    //route
-    currentRoute: null,
-    setCurrentRoute: (route) => set({ currentRoute: route }),
-    previousRoute: null,
-    setPreviousRooute: (route) => set({ previousRoute: route }),
-    
-    //friends
-    friends: [],
-    friendRequests: [],
-    sentRequests: [],
-    lastSeenFriendRequestCount: 0,
-    setFriends: (friends) => set({ friends }),
-    setFriendRequests: (friendRequests) => set({ friendRequests }),
-    setSentRequests: (sentRequests) => set({ sentRequests }),
-    setLastSeenFriendRequestCount: (c) => set({ lastSeenFriendRequestCount: c }),
-    removeFriendRequest: (id) =>
-      set((state) => ({
-        friendRequests: state.friendRequests.filter((r) => r.id !== id),
-      })),
-
-    //user
-    user: null,
-    typeOfUser: null,
-    accessToken: null,
-    isAuthenticated: false,
-    likedSongs: [], 
-    playlists: [], 
-    topSongs: [],
-    topAlbum: null,
-
-    //refreshovi
-    playlistVersion: 0,
-    refreshPlaylists: () =>
-      set((state) => ({
-        playlistVersion: state.playlistVersion + 1,
-      })),
-
-    //albums
-    albums: [],
-    setAlbums: (albums) => set({ albums }),
-    currentAlbum: null,
-    setCurrentAlbum: (album) =>
-      set({
-        currentAlbum: { ...album, songs: [...album.songs] },
-        queue: [...album.songs],
-        originalQueue: [...album.songs],
-      }),
-
-    // NOVA FUNKCIJA: Koristi se kada korisnik klikne na pesmu iz liste
-    playFromList: async (songList, startIndex) => {
-      const song = songList[startIndex];
-      // Odsecamo listu tako da queue postanu sve pesme POSLE ove kliknute
-      const upcomingQueue = songList.slice(startIndex + 1);
-
-      set({
-        queue: upcomingQueue,
-        originalQueue: upcomingQueue,
-        currentSong: song,
-        currentIndex: startIndex,
-        isPlaying: true,
-      });
-
-      try {
-        await loadSongWithUrl(song);
+const useStore = create(
+  devtools((set, get) => {
+    audioService.onEnded = () => {
+      const { loopMode } = get();
+      
+      if (loopMode === "one") {
+        audioService.setTime(0);
         audioService.play();
-        
-        if (!get().timeSyncStarted) {
-          audioService.startTimeSync((t) => set({ time: t }));
-          set({ timeSyncStarted: true });
-        }
-      } catch (err) {
-        console.error("playFromList failed:", err);
+      } else {
+        get().playNextSong();
       }
-    },
+    };
 
-    // Zadržavamo staru funkciju ako se klikne na single pesmu negde sa strane ili iz Queue-a
-    playSong: async (song, index) => {
+    audioService.onExpiredUrl = async () => {
+      const { currentSong } = get();
+      if (!currentSong) return;
+
+      const currentTime = audioService.getCurrentTime();
+
       try {
-        await loadSongWithUrl(song);
-        audioService.play();
-        
-        if (!get().timeSyncStarted) {
-          audioService.startTimeSync((t) => set({ time: t }));
-          set({ timeSyncStarted: true });
-        }
+        await loadSongWithUrl(currentSong);
+        audioService.setTime(currentTime);
+        await audioService.play();
+      } catch (err) {
+        console.error("Failed to refresh expired URL:", err);
+      }
+    };
+
+    return {
+      queue: [],
+      originalQueue: [], 
+      currentSong: null,
+      isPlaying: false,
+      volume: 0.5,
+      time: 0,
+      duration: 0,
+      currentIndex: -1,
+      shuffle: false,
+      timeSyncStarted: false,
+      loopMode: "off", 
+
+      swatches: null,
+      setSwatches: (swatches) => set({ swatches: swatches }),
+
+      currentRoute: null,
+      setCurrentRoute: (route) => set({ currentRoute: route }),
+      previousRoute: null,
+      setPreviousRooute: (route) => set({ previousRoute: route }),
+
+      //FRIENDS
+      friends: [],
+      friendRequests: [],
+      sentRequests: [],
+      lastSeenFriendRequestCount: 0,
+      setFriends: (friends) => set({ friends }),
+      setFriendRequests: (friendRequests) => set({ friendRequests }),
+      setSentRequests: (sentRequests) => set({ sentRequests }),
+      setLastSeenFriendRequestCount: (c) =>
+        set({ lastSeenFriendRequestCount: c }),
+      removeFriendRequest: (id) =>
+        set((state) => ({
+          friendRequests: state.friendRequests.filter((r) => r.id !== id),
+        })),
+
+      //NOTIFICATIONS
+      notifications: [],
+      unreadNotificationCount: 0,
+      setNotifications: (notifications) => set({ notifications }),
+      setUnreadNotificationCount: (count) =>
+        set({ unreadNotificationCount: count }),
+
+      //USER 
+      user: null,
+      typeOfUser: null,
+      accessToken: null,
+      isAuthenticated: false,
+      likedSongs: [],
+      playlists: [],
+      topSongs: [],
+      topAlbum: null,
+
+      playlistVersion: 0,
+      refreshPlaylists: () =>
+        set((state) => ({
+          playlistVersion: state.playlistVersion + 1,
+        })),
+
+      albums: [],
+      setAlbums: (albums) => set({ albums }),
+      currentAlbum: null,
+      setCurrentAlbum: (album) =>
+        set({
+          currentAlbum: { ...album, songs: [...album.songs] },
+          queue: [...album.songs],
+          originalQueue: [...album.songs],
+        }),
+
+      playFromList: async (songList, startIndex) => {
+        const song = songList[startIndex];
+        const upcomingQueue = songList.slice(startIndex + 1);
 
         set({
+          queue: upcomingQueue,
+          originalQueue: songList, 
           currentSong: song,
-          currentIndex: index !== undefined ? index : -1,
+          currentIndex: startIndex,
           isPlaying: true,
         });
-      } catch (err) {
-        console.error("playSong failed:", err);
-      }
-    },
 
-    setUser: (user, accessToken) => set({ user, accessToken, isAuthenticated: true }),
+        try {
+          await loadSongWithUrl(song);
+          audioService.play();
 
-    logout: async () => {
-      console.log("LOGOUT CALLED");
-      try {
-        await logoutUser();
-        audioService.pause();
-        set({
-          user: null,
-          isAuthenticated: false,
-          accessToken: null,
-          timeSyncStarted: false,
-          queue: [],
-          currentSong: null,
-          currentIndex: -1,
-          isPlaying: false,
-          time: 0,
-          duration: 0,
-        });
-      } catch (err) {
-        console.error("Logout failed:", err);
-      }
-    },
+          if (!get().timeSyncStarted) {
+            audioService.startTimeSync((t) => set({ time: t }));
+            set({ timeSyncStarted: true });
+          }
+        } catch (err) {
+          console.error("playFromList failed:", err);
+        }
+      },
 
-    setDuration: (duration) => set({ duration }),
+      playSong: async (song, index) => {
+        try {
+          await loadSongWithUrl(song);
+          audioService.play();
 
-    changeVolume: (volume) => {
-      audioService.setVolume(volume);
-      set({ volume });
-    },
+          if (!get().timeSyncStarted) {
+            audioService.startTimeSync((t) => set({ time: t }));
+            set({ timeSyncStarted: true });
+          }
 
-    setTime: (time) => set({ time }),
+          set({
+            currentSong: song,
+            currentIndex: index !== undefined ? index : -1,
+            isPlaying: true,
+          });
+        } catch (err) {
+          console.error("playSong failed:", err);
+        }
+      },
 
-    seek: (t) => {
-      audioService.setTime(t);
-      set({ time: t });
-    },
+      setUser: (user, accessToken) =>
+        set({ user, accessToken, isAuthenticated: true }),
 
-    setAccessToken: (accessToken) => set({ accessToken }),
+logout: async () => {
+        try {
+          await logoutUser();
+        } catch (err) {
+          console.error("Logout failed na backendu:", err);
+        } finally {
+          audioService.pause();
+          if (currentAudioBlobUrl) {
+            URL.revokeObjectURL(currentAudioBlobUrl);
+            currentAudioBlobUrl = null;
+          }
 
-    setQueue: (songs) => set({ queue: songs }),
+          import("../services/socketConnectionService")
+            .then(({ disconnectSocket }) => disconnectSocket())
+            .catch((err) => console.error("Greška pri gašenju soketa:", err));
 
-    addToQueue: (song) =>
-      set((state) => ({
-        queue: [...state.queue, song],
-        originalQueue: [...state.originalQueue, song],
-      })),
+          import("../services/socketService")
+            .then(({ unregisterSocketListeners }) => unregisterSocketListeners())
+            .catch((err) => console.error("Greška pri brisanju listenera:", err));
 
-    addSongs: (songs) =>
-      set((state) => ({
-        queue: [...state.queue, ...songs],
-        originalQueue: [...state.originalQueue, ...songs],
-      })),
+          import("./useNotificationStore")
+            .then(({ default: useNotificationStore }) => {
+              useNotificationStore.getState().clearAllNotifications();
+            })
+            .catch((err) => console.error("Greška pri brisanju notifikacija:", err));
 
-    playPreviousSong: async () => {
-      // Implementacija back-a ostaje tvoja/placeholder za sada
-      const { queue, currentIndex } = get();
-      if (currentIndex <= 0) return;
-      const prevIndex = currentIndex - 1;
-      const prevSong = queue[prevIndex];
-      try {
-        await loadSongWithUrl(prevSong);
-        audioService.play();
+          set({
+            user: null,
+            typeOfUser: null,
+            isAuthenticated: false,
+            accessToken: null,
+            
+            // Audio i Plejer
+            timeSyncStarted: false,
+            queue: [],
+            originalQueue: [],
+            currentSong: null,
+            currentIndex: -1,
+            isPlaying: false,
+            time: 0,
+            duration: 0,
+            loopMode: "off",
+            shuffle: false,
+            currentAlbum: null,
+            
+            friends: [],
+            friendRequests: [],
+            sentRequests: [],
+            lastSeenFriendRequestCount: 0,
+            notifications: [],
+            unreadNotificationCount: 0,
+            likedSongs: [],
+            playlists: [],
+            topSongs: [],
+            topAlbum: null,
+            albums: [],
+          });
+        }
+      },
+
+      setDuration: (duration) => set({ duration }),
+
+      changeVolume: (volume) => {
+        audioService.setVolume(volume);
+        set({ volume });
+      },
+
+      setTime: (time) => set({ time }),
+
+      seek: (t) => {
+        audioService.setTime(t);
+        set({ time: t });
+      },
+
+      setAccessToken: (accessToken) => set({ accessToken }),
+
+      setQueue: (songs) => set({ queue: songs }),
+
+      addToQueue: (song) =>
+        set((state) => ({
+          queue: [...state.queue, song],
+          originalQueue: [...state.originalQueue, song],
+        })),
+
+      addSongs: (songs) =>
+        set((state) => ({
+          queue: [...state.queue, ...songs],
+          originalQueue: [...state.originalQueue, ...songs],
+        })),
+
+      playPreviousSong: async () => {
+        const { originalQueue, currentIndex, time } = get();
+
+        if (time > 3) {
+          audioService.setTime(0);
+          return;
+        }
+
+        if (currentIndex <= 0) {
+          if (get().loopMode === "all" && originalQueue.length > 0) {
+            const lastIndex = originalQueue.length - 1;
+            const prevSong = originalQueue[lastIndex];
+
+            set({
+              currentSong: prevSong,
+              queue: [], 
+              currentIndex: lastIndex,
+              isPlaying: true,
+            });
+
+            try {
+              await loadSongWithUrl(prevSong);
+              audioService.play();
+            } catch (err) {
+              console.error(err);
+            }
+          }
+          return; 
+        }
+
+        const prevIndex = currentIndex - 1;
+        const prevSong = originalQueue[prevIndex];
+        const newQueue = originalQueue.slice(prevIndex + 1);
+
         set({
           currentSong: prevSong,
+          queue: newQueue,
           currentIndex: prevIndex,
           isPlaying: true,
         });
-      } catch (error) {
-        console.error("playPreviousSong failed: ", error);
-      }
-    },
 
-    playNextSong: async () => {
-      const { queue } = get();
-      
-      // Ako nema više pesama u queue-u, resetuj playback state (zaustavi sviranje)
-      if (queue.length === 0) {
-        set({ isPlaying: false });
-        audioService.pause();
-        return;
-      }
+        try {
+          await loadSongWithUrl(prevSong);
+          audioService.play();
+        } catch (error) {
+          console.error("playPreviousSong failed: ", error);
+        }
+      },
 
-      const nextSong = queue[0];
-      const newQueue = queue.slice(1);
+      playNextSong: async () => {
+        const { queue, originalQueue, loopMode, shuffle, currentIndex } = get();
 
-      // Ažuriramo stanje pre mrežnog zahteva da UI odmah reaguje
-      set({
-        currentSong: nextSong,
-        queue: newQueue,
-        isPlaying: true,
-      });
+        if (queue.length === 0) {
+          if (loopMode === "all" && originalQueue.length > 0) {
+            let resetQueue = [...originalQueue];
+            if (shuffle) {
+              resetQueue = shuffleArray(resetQueue);
+            }
+            const nextSong = resetQueue[0];
+            const newQueue = resetQueue.slice(1);
 
-      try {
-        await loadSongWithUrl(nextSong);
-        audioService.play();
-      } catch (error) {
-        console.error("playNextSong failed: ", error);
-      }
-    },
+            set({
+              currentSong: nextSong,
+              queue: newQueue,
+              currentIndex: 0,
+              isPlaying: true,
+            });
 
-    toggleShuffleMode: () => {
-      const { shuffledMode, queue, originalQueue } = get();
-      if (!shuffledMode) {
+            try {
+              await loadSongWithUrl(nextSong);
+              audioService.play();
+            } catch (error) {
+              console.error("playNextSong loop failed: ", error);
+            }
+            return;
+          }
+
+          set({ isPlaying: false });
+          audioService.pause();
+          return;
+        }
+
+        const nextSong = queue[0];
+        const newQueue = queue.slice(1);
+
         set({
-          queue: shuffle([...queue]),
-          shuffledMode: true,
+          currentSong: nextSong,
+          queue: newQueue,
+          currentIndex: currentIndex + 1,
+          isPlaying: true,
         });
-      } else {
+
+        try {
+          await loadSongWithUrl(nextSong);
+          audioService.play();
+        } catch (error) {
+          console.error("playNextSong failed: ", error);
+        }
+      },
+
+      playQueueSong: async (queueIndex) => {
+        const { queue, originalQueue } = get();
+        
+        const songToPlay = queue[queueIndex];
+        
+        const newQueue = queue.slice(queueIndex + 1);
+        
+        const newCurrentIndex = originalQueue.findIndex(s => s.id === songToPlay.id);
+
         set({
-          queue: [...originalQueue],
-          shuffledMode: false,
+          currentSong: songToPlay,
+          queue: newQueue,
+          currentIndex: newCurrentIndex !== -1 ? newCurrentIndex : get().currentIndex,
+          isPlaying: true,
         });
-      }
-    },
 
-    togglePlay: () => {
-      const { isPlaying } = get();
-      if (isPlaying) {
-        audioService.pause();
-      } else {
-        audioService.play();
-      }
-      set({ isPlaying: !isPlaying });
-    },
+        try {
+          await loadSongWithUrl(songToPlay);
+          audioService.play();
+        } catch (err) {
+          console.error("playQueueSong failed: ", err);
+        }
+      },
 
-    setPlaybackRate: (rate) => {
-      audioService.setPlaybackRate(rate);
-    },
+      setShuffle: () => {
+        const { queue, shuffle } = get();
+        set({
+          queue: shuffleArray([...queue]),
+          shuffle: true,
+        });
+      },
 
-    // Brisemo pesmu po njenoj poziciji (index) iz Queue-a, a ne po ID-ju
-  deleteFromQueue: (index) =>
-    set((state) => {
-      const itemToDelete = state.queue[index];
+      toggleLoop: () =>
+        set((state) => {
+          const nextMode =
+            state.loopMode === "off"
+              ? "all"
+              : state.loopMode === "all"
+              ? "one"
+              : "off";
+          return { loopMode: nextMode };
+        }),
 
-      // Pravimo novu kopiju queue-a i izbacujemo samo taj JEDAN element na tom indexu
-      const newQueue = [...state.queue];
-      newQueue.splice(index, 1);
+      togglePlay: () => {
+        const { isPlaying } = get();
+        if (isPlaying) {
+          audioService.pause();
+        } else {
+          audioService.play();
+        }
+        set({ isPlaying: !isPlaying });
+      },
 
-      // Da bi ostalo sinhronizovano u originalQueue (za shuffle)
-      const newOriginalQueue = [...state.originalQueue];
-      
-      // Nalazimo samo PRVO pojavljivanje te pesme u originalQueue i brisemo je
-      const origIndex = newOriginalQueue.findIndex((s) => s.id === itemToDelete.id);
-      if (origIndex !== -1) {
-        newOriginalQueue.splice(origIndex, 1);
-      }
+      setPlaybackRate: (rate) => {
+        audioService.setPlaybackRate(rate);
+      },
 
-      return {
-        queue: newQueue,
-        originalQueue: newOriginalQueue,
-      };
-    }),
-  };
-});
+      deleteFromQueue: (index) =>
+        set((state) => {
+          const itemToDelete = state.queue[index];
+
+          const newQueue = [...state.queue];
+          newQueue.splice(index, 1);
+
+          const newOriginalQueue = [...state.originalQueue];
+
+          const origIndex = newOriginalQueue.findIndex(
+            (s) => s.id === itemToDelete.id,
+          );
+          if (origIndex !== -1) {
+            newOriginalQueue.splice(origIndex, 1);
+          }
+
+          return {
+            queue: newQueue,
+            originalQueue: newOriginalQueue,
+          };
+        }),
+    };
+  })
+);
 
 export default useStore;
+
+

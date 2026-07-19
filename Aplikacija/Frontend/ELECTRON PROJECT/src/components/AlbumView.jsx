@@ -3,11 +3,12 @@ import { mockAlbums } from "../a_mockery/album/mockAlbums";
 import { useParams } from "react-router-dom";
 import useStore from "../store/store";
 import { useNavigate } from "react-router-dom";
-
+import { useTranslation } from "react-i18next";
 
 export default function AlbumView() {
-
-
+  
+  
+  const {t} = useTranslation();
     const currentSong = useStore((s) => s.currentSong);
     const setCurrentSong = useStore((s) => s.setCurrentSong);
     const navigate = useNavigate();
@@ -15,7 +16,7 @@ export default function AlbumView() {
 
     const album = mockAlbums.find(a => a.id === Number(albumId));
 
-    if (!album) return  <div>Album not found</div>
+    if (!album) return  <div>{t("Album not found")}</div>
 
     return (
     <div className="album-view">
@@ -38,7 +39,7 @@ export default function AlbumView() {
       <div
         className="song-card"
         key={song.id}
-        onDoubleClick={() => { console.log(song); setCurrentSong(song, index)}}
+        onDoubleClick={() => { (song); setCurrentSong(song, index)}}
       >
         <div className="song-number">
           {index + 1}

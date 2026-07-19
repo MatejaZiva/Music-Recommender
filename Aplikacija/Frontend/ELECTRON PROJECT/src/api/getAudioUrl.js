@@ -4,7 +4,7 @@ import { apiFetch } from "./apiClient";
 
 export async function getAudioUrl(songId) {
     const res = await apiFetch(
-        `https://192.168.1.30:3000/song/temp/${songId}`
+        `https://groove-wired-ensnare.ngrok-free.dev/song/temp/${songId}`
     );
 
     if (!res.ok)
@@ -12,5 +12,5 @@ export async function getAudioUrl(songId) {
 
     const data = await res.json();
 
-    return data.url;
+    return data;
 }

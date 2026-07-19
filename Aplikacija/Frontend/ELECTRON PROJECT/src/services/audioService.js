@@ -5,14 +5,22 @@ class AudioService {
   constructor() {
     this.audio = new Audio();
     this.audio.volume = 0.5;
-    this.onEnded = null; // Store će ovde ubaciti funkciju za playNextSong
+    this.onEnded = null; 
 
     this.audio.addEventListener("ended", () => {
-      // Kada se pesma završi, odmah zovemo funkciju iz store-a bez čekanja importa
       if (this.onEnded) {
         this.onEnded();
       }
     });
+    this.audio.addEventListener("error", () => {
+    });
+    this.onExpiredUrl = null;
+
+this.audio.addEventListener("error", async () => {
+  if (this.onExpiredUrl) {
+    await this.onExpiredUrl();
+  }
+});
   }
 
   async load(song) {
@@ -23,7 +31,6 @@ class AudioService {
 
     return new Promise((resolve) => {
       this.audio.onloadedmetadata = () => {
-        // Dinamički import ovde je okej za setDuration, jer nije time-critical kao prelaz pesama
         import("../store/store").then(({ default: useStore }) => {
           useStore.getState().setDuration(this.audio.duration);
         });

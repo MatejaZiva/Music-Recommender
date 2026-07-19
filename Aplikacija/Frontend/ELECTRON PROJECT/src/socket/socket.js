@@ -1,8 +1,12 @@
 import { io } from "socket.io-client";
 
-const socket = io("https://192.168.1.30:3000", {
+const socket = io("https://groove-wired-ensnare.ngrok-free.dev", {
   withCredentials: true,
-  autoConnect: false
+  autoConnect: false,
+  extraHeaders: {
+    "ngrok-skip-browser-warning": "true",
+  },
+  transports: ["websocket", "polling"], 
 });
 
 export default socket;

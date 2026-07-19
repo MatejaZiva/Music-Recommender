@@ -33,7 +33,7 @@ const UserPage = () => {
     banner,
   };
 
-  const profile = profile2; // Change this to profile2 to test the standard user view
+  const profile = profile2; 
 
   //artist deo
   const songs = [
@@ -92,12 +92,10 @@ const favouriteAlbum =
   return (
     <div className="profilePage">
 
-      {/* BANNER */}
       <div className="banner">
         <img src={profile.banner} />
       </div>
 
-      {/* HEADER */}
       <div className="profileHeader">
         <div className="iconWrap">
           <img src={profile.icon} />
@@ -112,18 +110,15 @@ const favouriteAlbum =
         <button className="followBtn">+</button>
       </div>
 
-      {/* BIO */}
       <div className="bio">
         {profile.bio}
       </div>
 
       {profile.type === "artist" && (
         <div className="artistContent">
-          {/* ARTIST-SPECIFIC CONTENT */}
-          {/* CONTENT GRID */}
+
       <div className="contentGrid">
 
-        {/* SONGS */}
         <div className="songsBox">
           <h3>Top songs</h3>
 
@@ -142,7 +137,6 @@ const favouriteAlbum =
           </button>
         </div>
 
-        {/* ALBUMS */}
         <div className="albumsBox">
           {albums.map(a => (
             <div key={a.id} className="albumCard">
@@ -156,14 +150,11 @@ const favouriteAlbum =
 
       </div>
     )}
- {/* STANDARD USER PAGE */}
     {profile.type === "standard" && (
   <div className="standardLayout">
 
-    {/* LEFT SIDE */}
     <div className="leftPanel">
 
-      {/* USER INFO CARD */}
       <div className="userCard">
         <img className="userIcon" src={profile.icon} />
         
@@ -174,7 +165,6 @@ const favouriteAlbum =
         </div>
       </div>
 
-      {/* PLAYLISTS */}
       <div className="section">
         <h3>Playlists</h3>
 
@@ -190,10 +180,8 @@ const favouriteAlbum =
 
     </div>
 
-    {/* RIGHT SIDE */}
     <div className="rightPanel">
 
-      {/* FAV SONGS */}
       <div className="section">
         <h2>___FAVOURITE SONGS</h2>
 
@@ -207,7 +195,6 @@ const favouriteAlbum =
         </div>
       </div>
 
-      {/* FAV ALBUM */}
       <div className="section">
         <h2>FAVOURITE ALBUM</h2>
 

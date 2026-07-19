@@ -7,7 +7,7 @@ export async function sendUpdatePlaylistCover(playlist_id, image) {
 
     
     const res = await apiFetch(
-        `https://192.168.1.30:3000/playlist/update/photo/${playlist_id}`,
+        `https://groove-wired-ensnare.ngrok-free.dev/playlist/update/photo/${playlist_id}`,
         {
             method: "PATCH",
             credentials: "include",

@@ -1,9 +1,7 @@
-import { useStore } from "zustand";
 import SongCard from "./reusable/SongCard";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 
 export default function SongList({ songs = [], editMode, onDelete }) {
-  
   return (
     <div className="song-list">
       <SortableContext
@@ -12,7 +10,7 @@ export default function SongList({ songs = [], editMode, onDelete }) {
       >
         {songs.map((song, index) => (
           <SongCard
-            songList = {songs}
+            songList={songs}
             key={song.id}
             song={song}
             index={index}

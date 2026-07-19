@@ -1,18 +1,27 @@
 import { apiFetch } from "../../apiClient";
 
-export async function sendRemoveSongInPlaylist(playlist_id, song_id) {
+export async function sendRemoveSongInPlaylist(playlist_id, bodyData) {
     const res = await apiFetch(
-        `https://192.168.1.30:3000/playlist/${playlist_id}/song/${song_id}`,
+        `https://groove-wired-ensnare.ngrok-free.dev/playlist/${playlist_id}/songs`,
         {
             method: "DELETE",
             credentials: "include",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ songs: bodyData }),
         }
-        );
+    );
 
-    if (!res.ok)
+    if (!res.ok) {
         throw new Error("Failed to delete song in playlist.");
+    }
         
-    const data = await res.json();
-
-    return data;
+    const textData = await res.text();
+    
+    try {
+        return JSON.parse(textData);
+    } catch (e) {
+        return textData;
+    }
 }

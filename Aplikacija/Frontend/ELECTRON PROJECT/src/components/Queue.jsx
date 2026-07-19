@@ -25,7 +25,6 @@ export default function Queue() {
           <button className="glass-button"
             onClick={() => {
               setCurrentSong(song, index);
-              console.log("Ova pesma:", song);
             }}
           >
             play

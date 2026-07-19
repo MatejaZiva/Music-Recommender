@@ -28,9 +28,7 @@ const LoginPage = () => {
   scale={1.32}
 />
 
-  <>gurt: yo, yo: sybau</>
   <div className = "app-title">MUSIC RECOMMENDER</div>
-  {/* <NetBackground/> */}
   <LoginField/>
   </div>
   </>

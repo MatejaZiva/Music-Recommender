@@ -16,11 +16,8 @@ export default function UserTest() {
   const testSongId = 28;
 
   const run = async (label, fn) => {
-    console.log(`\n=== ${label} START ===`);
     try {
       const res = await fn();
-      console.log(`=== ${label} SUCCESS ===`);
-      console.log(res);
     } catch (err) {
       console.error(`=== ${label} ERROR ===`);
       console.error(err);

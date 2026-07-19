@@ -1,7 +1,7 @@
 export const loginUser = async (data) =>
 {
     const response = await fetch(
-        "https://192.168.1.30:3000/user/login",
+        "https://groove-wired-ensnare.ngrok-free.dev/user/login",
         {
             method: "PUT",
             headers: {
@@ -11,12 +11,9 @@ export const loginUser = async (data) =>
             credentials: "include"
         }
     );
-        console.log("RESPONSE RECEIVED");
         
         const json = await response.json();
-        console.log(json, "response");
         
-        console.log("LOGIN DONE cookie:", document.cookie);
     return {
         status: response.status,
         data: json

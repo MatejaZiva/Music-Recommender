@@ -12,13 +12,13 @@ const PlaylistPage = () => {
   return (
     <>
       <div>
-        {/* Komponenta sama brine o osvežavanju preko Zustand-a */}
         <Playlists user_id={user_id} />
         
         <button className="glass-button" onClick={() => setShowModal(true)}>Add a playlist</button>
         
         {showModal && (
           <CreatePlaylistModal
+          
             onClose={() => setShowModal(false)}
           />
         )}
