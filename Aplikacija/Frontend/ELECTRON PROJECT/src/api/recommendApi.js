@@ -4,12 +4,18 @@ export const insertSimilarSong = (sourceSongId, recommendSongId) =>
   apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/similar/${sourceSongId}/insert/${recommendSongId}`, {
     method: "POST",
     credentials: "include",
+  }).then((res) => {
+    if (!res.ok) throw new Error("Greška pri insertovanju slične pesme");
+    return res.json(); // Backend vraća { likeInserted: bool }
   });
 
 export const voteForSimilarity = (sourceSongId, recommendSongId, voteType) =>
   apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/similar/${sourceSongId}/vote/${recommendSongId}/${voteType}`, {
     method: "PUT",
     credentials: "include",
+  }).then((res) => {
+    if (!res.ok) throw new Error("Greška pri glasanju");
+    return res.json(); // Backend vraća { like: bool, dislike: bool }
   });
 
 export const getSimilarSongsList = (songId) =>
@@ -18,7 +24,7 @@ export const getSimilarSongsList = (songId) =>
     credentials: "include",
   }).then((res) => {
     if (!res.ok) throw new Error("Greška pri dohvatanju sličnih pesama");
-    return res.json();
+    return res.json(); // Backend vraća niz pesama sa parametrima
   });
 
 export const searchForSimilarSongs = (searchQuery) =>

@@ -56,7 +56,7 @@ export default function ForgotPasswordPage() {
       if (response.status === 200 || response.status === 204) {
         showMessage(t("Password changed successfully!"), "success");
         navigate("/"); // Vraćanje na login
-      } else if (response === 400) {
+      } else if (response.status === 400) {
         showMessage(t("Invalid or expired code"), "error");
       } else {
         showMessage(t("Failed to reset password"), "error");

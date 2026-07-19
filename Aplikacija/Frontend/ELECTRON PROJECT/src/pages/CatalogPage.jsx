@@ -58,10 +58,11 @@ const CatalogPage = () => {
               return {
                 id: s.id,
                 name: s.songName,
-                artist: s.ownerName,
-                artistId: s.userId || s.ownerId || s.artistcaId,
+                artist: s.ownerName || s.artist,
+                artistId: s.userId || s.ownerId || s.artistId,
                 ownerId: s.artistId || s.userId || s.userId,
                 userId: s.artistId || s.userId || s.ownerId,
+                albumId: s.albumId,
                 pictureLocation: s.pictureLocation,
               };
             }),
@@ -87,6 +88,7 @@ const CatalogPage = () => {
           setUiSongs(mapped.songs);
         } else if (isLikedSongs) {
           const songs = await getAllLikedSongs();
+          console.log("pjesme:", songs);
           const songsArray = songs ? Object.values(songs) : [];
           const mapped = {
             header: { name: "Liked Songs", ownerName: user?.username || "You" },
@@ -95,6 +97,8 @@ const CatalogPage = () => {
               name: s.name,
               artist: s.artist,
               pictureLocation: s.pictureLocation,
+              albumId: s.albumId,
+              artistId: s.artistId
             })),
           };
           setData(mapped);
