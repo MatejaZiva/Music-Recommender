@@ -4,7 +4,7 @@ const router = express.Router()
 
 
 
-router.post("/logout", resetController.deleteResetToken)
+router.post("/logout", resetController.deleteRefreshToken)
 
 router.post("/create", resetController.getNewSessionToken)
 

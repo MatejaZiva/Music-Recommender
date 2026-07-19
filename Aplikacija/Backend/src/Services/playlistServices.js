@@ -199,11 +199,13 @@ export async function insertCopiedPlaylistIntoUser(userDestId, userSourceId, pla
 export async function getContentOfPlaylist(playlistId)
     {
         return await sql `with clicksinc as (update playlists set clicks = clicks + 1 where id = ${playlistId} and removed = ${false} returning id)
-                    select songs.id, songs.name as "songName", songs.clicks, songs_in_playlists.ordersong as "order", pictures.location as "pictureLocation"
+                    select songs.id, songs.name as "songName", songs.clicks, songs_in_playlists.ordersong as "order", pictures.location as "pictureLocation",
+                    albums.id as "albumId", users.id as "artistId", users.name as "artist"
                     from songs_in_playlists 
                     inner join clicksinc on clicksinc.id = songs_in_playlists.playlistid
                     inner join songs on songs_in_playlists.songid = songs.id
                     inner join albums on albums.id = songs.albumid
+                    inner join users on users.id = albums.artistid
                     inner join pictures on albums.pictureid = pictures.id
                     where songs_in_playlists.removed = ${false}
                     order by songs_in_playlists.ordersong asc   

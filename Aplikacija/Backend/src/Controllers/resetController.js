@@ -52,7 +52,7 @@ export async function getNewSessionToken(req,res)
 }
 
 
-export async function deleteResetToken(req,res)
+export async function deleteRefreshToken(req,res)
 {
 
     if(req.cookies?.refreshToken === undefined)
@@ -75,3 +75,5 @@ export async function deleteResetToken(req,res)
     }
 
 }
+
+

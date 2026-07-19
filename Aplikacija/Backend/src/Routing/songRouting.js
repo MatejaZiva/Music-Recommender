@@ -31,7 +31,7 @@ router.get('/similar/search', authorization, checkIfBannedOrRemoved, checkIfStan
 router.get('/similar/:songId', authorization, checkIfBannedOrRemoved, checkIfStandardUser, songController.getSimilarSongsList)
 //reko bi da moze svako gleda slicne pesme ALI SAMO STANDRAD MOZE GLASA
 
-
+router.get('/similar/search/more/:prevNameRank/:prevPopularity/:prevId', authorization, checkIfBannedOrRemoved, checkIfStandardUser, songController.searchForMoreSimilarSongs)
 
 
 export default router

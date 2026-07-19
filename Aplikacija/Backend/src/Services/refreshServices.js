@@ -31,3 +31,10 @@ export async function checkIfRefreshTokenValid(refreshToken,expDate)
 {
     await sql`select userid,typeofuser from refresh_tokens where refreshtoken=${refreshToken} and expdate>${expDate}`
 }
+
+
+export async function deleteAllRefreshTokensForUser(userId)
+{
+    await sql` delete from refresh_tokens
+                where userid = ${userId}`
+}

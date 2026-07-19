@@ -1,6 +1,10 @@
 import * as adminServices from '../Services/adminServices.js'
 import banDurations from '../Config/banDurations.js'
 import {getIo} from '../webSocket/webSocketInit.js'
+import hashFunction from '../Config/hashFunction.js'
+import { deleteAllRefreshTokensForUser } from '../Services/refreshServices.js'
+
+
 
 export async function createAdmin(req, res)
 {
@@ -20,8 +24,8 @@ export async function createAdmin(req, res)
 export async function banUser(req, res) 
 {
 
-    if(req.typeOfUser === 'administrator')
-        return res.sendStatus(400)
+    // if(req.typeOfUser === 'administrator')
+    //     return res.sendStatus(400)
 
     if(!req.query || !req.query.duration)
         return res.sendStatus(400)
@@ -34,6 +38,7 @@ export async function banUser(req, res)
         await adminServices.banUserDatabase(req.params.userId, banDurations[req.query.duration])
         const io = getIo()
         io.to(`user_${req.params.userId}`).emit('banned', "You have been banned for violating the terms of service")
+        deleteAllRefreshTokensForUser(req.params.userId)
         res.sendStatus(200)
     }
     catch(err)

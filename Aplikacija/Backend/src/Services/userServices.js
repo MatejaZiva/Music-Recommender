@@ -157,7 +157,7 @@ export async function forgotPasswordChange(username, newPassword, code)
 
             if(!change)
                 return 0 
-            
+
             return 1
         })
 
@@ -222,10 +222,12 @@ export async function checkLikedSong(userId, songId)
 export async function allLikedSongs(userId)
 {
     //dodao da sad ako se obrisu pesme da se ne pokazuju ovde
-    return await sql `select songs.id, songs.name, pictures.location as "pictureLocation"
+    return await sql `select songs.id, songs.name, pictures.location as "pictureLocation", 
+                    users.name as "artist", users.id as "artistId", albums.id as "albumId"
                     from users_liked_songs 
                     inner join songs on users_liked_songs.songid = songs.id 
                     inner join albums on albums.id = songs.albumid
+                    inner join users on users.id = albums.artistid
                     inner join pictures on pictures.id = albums.pictureid
                     where users_liked_songs.userid = ${userId} and
                     songs.removed = ${false}
@@ -375,7 +377,8 @@ export async function getArtistPage(userId, artistId)
                                 albums.removed = ${false}
                                 order by (albums.clicks + albums.saved) desc, albums.id asc`
             
-            const songs = await sql `select songs.id, songs.name, pictures.location as "pictureLocation", (songs.clicks + songs.saved) as "popularity"
+            const songs = await sql `select songs.id, songs.name, pictures.location as "pictureLocation", (songs.clicks + songs.saved) as "popularity",
+                                albums.id as "albumId"
                                 from songs 
                                 inner join albums on albums.id = songs.albumid
                                 inner join pictures on pictures.id = albums.pictureid

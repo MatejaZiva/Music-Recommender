@@ -1,7 +1,6 @@
 import sql from '../Config/databaseConnection.js'
 
 
-
 export async function DatabaseInsertArray(songs)
 {
     await sql`insert into songs ${sql(songs, `name`, `genre`, `location`, `albumid`, `orderinalbum`, `lyrics`)}`
@@ -63,8 +62,8 @@ export async function insertSimilarSong(userId, sourceSongId, recommendedSongId)
                 const [songVote] = await sql `insert into song_votes (user_id, source_song_id, recommended_song_id, vote)
                                             values(${userId}, ${sourceSongId}, ${recommendedSongId}, 'like'::vote_type)
                                             on conflict (user_id, source_song_id, recommended_song_id) do update
-                                            set vote = case when song_votes.vote = 'like' then 'abstain'
-                                                        else 'like' 
+                                            set vote = case when song_votes.vote = 'like'::vote_type then 'abstain'::vote_type
+                                                        else 'like'::vote_type 
                                                         end 
                                             returning vote`
                 return songVote
@@ -82,14 +81,14 @@ export async function insertVoteForSimilarity(userId, sourceSongId, recommendSon
     {
     
         const data = await sql `insert into song_votes (user_id, source_song_id, recommended_song_id, vote)
-                                select ${userId}, source_song_id, recommended_song_id, ${voteType}
+                                select ${userId}, source_song_id, recommended_song_id, ${voteType}::vote_type
                                 from similar_songs
                                 where source_song_id = ${sourceSongId} and recommended_song_id = ${recommendSongId} and status = 'active'
                                 on conflict (user_id, source_song_id, recommended_song_id) do update
                                 set vote = case 
-                                            when (${voteType} = 'like' and song_votes.vote = 'like') or
-                                                  (${voteType} = 'dislike' and song_votes.vote = 'dislike')  
-                                                then 'abstain'  
+                                            when (${voteType}::vote_type = 'like'::vote_type and song_votes.vote = 'like'::vote_type) or
+                                                  (${voteType}::vote_type = 'dislike'::vote_type and song_votes.vote = 'dislike'::vote_type)  
+                                                then 'abstain'::vote_type  
                                             else ${voteType}
                                 end
                                 returning song_votes.vote  as "newVote"`
@@ -97,8 +96,8 @@ export async function insertVoteForSimilarity(userId, sourceSongId, recommendSon
         if(data.length === 0)
             return []
                    
-        const [votes] = await sql `select count(*) filter (where vote = 'like') as "likes", 
-                        count(*) filter (where vote = 'dislike') as "dislikes"
+        const [votes] = await sql `select count(*) filter (where vote = 'like'::vote_type) as "likes", 
+                        count(*) filter (where vote = 'dislike'::vote_type) as "dislikes"
                         from song_votes
                         where source_song_id = ${sourceSongId} and recommended_song_id = ${recommendSongId}`
 
@@ -247,15 +246,15 @@ export async function betterFunction(userId, sourceSongId)
                             group by song_votes.recommended_song_id ),
                         scored as ( select recommended_song_id, likes, dislikes, total_votes,
                                 dislikes::float / total_votes as dislike_ratio,
-                                (likes::float  + ${prior} * ${m}) / (total_votes + ${m})
+                                (likes::float  + ${prior}::float * ${m}::float) / (total_votes::float + ${m}::float)
                                 as score
                             from vote_counts
-                            where total_votes >= 5)
+                            where total_votes >= 1)
                         select *
                         from scored
                         inner join similar_songs on scored.recommended_song_id = similar_songs.recommended_song_id
                         where similar_songs.status = ${'active'} and similar_songs.source_song_id = ${sourceSongId}
-                        order by score desc, recommended_song_id asc
+                        order by score desc, scored.recommended_song_id asc
                         limit 50`
 
             if(songs.length === 0)
@@ -340,6 +339,35 @@ export async function searchSimilarSongs(userId, name)
         if(gotSongs.length === 0)
             return null
 
+        // const songIds = gotSongs.map(song=> song.id)
+        // const voteState = await sql` select recommended_song_id, vote
+        //                              from song_votes
+        //                              where user_id = ${userId} and
+        //                              recommended_song_id in ${sql(songIds)}`
+
+        // const voteMap = new Map()
+
+        // for (const v of voteState) 
+        // {
+        //     voteMap.set(v.recommended_song_id, v.vote)
+        // }                          
+        
+        
+        // for (const song of gotSongs) 
+        // {
+        //     const vote = voteMap.get(song.id)
+        //     song.liked = vote === 'like'
+        //     song.disliked = vote === 'dislike'
+        // }
+
+
+    return await getInfoAboutSimilarSongs(userId, gotSongs)       
+}
+
+
+export async function getInfoAboutSimilarSongs(userId, gotSongs)
+{
+    
         const songIds = gotSongs.map(song=> song.id)
         const voteState = await sql` select recommended_song_id, vote
                                      from song_votes
@@ -362,5 +390,5 @@ export async function searchSimilarSongs(userId, name)
         }
 
 
-    return gotSongs       
+    return gotSongs  
 }
