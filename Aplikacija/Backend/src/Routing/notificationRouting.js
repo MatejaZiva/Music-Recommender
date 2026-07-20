@@ -16,7 +16,7 @@ router.post('/insert', notificationController.insertCustomNotification)
 //za get da dobije sve notifikacije
 router.get('/load/:timeStamp', notificationController.getInitialNotifications)
 
-router.get('/load/more/:timeStamp/:lastIsRead/:lastCreatedAt/:lastId', notificationController.getMoreNotifications)
+router.get('/load/more/:timeStamp/:lastCreatedAt/:lastId', notificationController.getMoreNotifications)
 
 //za websocket kada stigne notifikacija a on gleda notifikacije
 router.patch('/read/:notificationId', notificationController.notificationHasBeenRead)

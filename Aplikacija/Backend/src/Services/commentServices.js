@@ -229,7 +229,7 @@ export async function removeComment(userId, typeOfUser, songId, commentId)
             where comments.id = ${commentId} and 
             comments.songid = ${songId} and 
             (comments.userid = ${userId} or albums.artistid = ${userId})
-            returning id`
+            returning comments.id`
     }
 
 }

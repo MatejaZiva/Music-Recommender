@@ -28,17 +28,19 @@ app.use(express.json())
 app.use(cors({origin: "http://localhost:5173", credentials: true}))
 app.use(logger)
 
-//TO DO LIST: 
-//algoritam za recommend
-//cache
-//cron pogledaj
 
 
 
-//shared playlists
-//friend status (dal je online? mozda ovo mada sta ce nam)
-//neki nacin da friends ti salju pesme?
+//router.put('/change/password/:oldPassword',authorization, checkIfBannedOrRemoved, checkIfSamePassword, userControllers.updatePassword)
 
+//sve proveri za recommendation algoritam
+
+
+// //za websocket kada stigne notifikacija a on gleda notifikacije
+//doda rutu za menjanje imena user-a
+
+//lyrics provera
+//counter za notifikacije da resi 
 app.use('/media', pictureStatic)
 
 app.use('/search', searchRouter)

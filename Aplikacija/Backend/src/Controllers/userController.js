@@ -150,7 +150,7 @@ export async function resendCode(req, res)
     {
         const [userId] = await userServices.getIdFromUsername(req.body.username)
         await sendMail(userId.id, req.body.username, req.body.verificationType)
-        res.status(200)
+        res.sendStatus(200)
     }   
     catch(err)
     {
@@ -232,7 +232,7 @@ export async function forgotPassword(req, res)
 
 export async function updatePassword(req,res)
 {
-    if(!req.body || !req.body.oldPassword)
+    if(!req.body || !req.body.password)
         return res.sendStatus(400)
 
     try
@@ -250,8 +250,6 @@ export async function updatePassword(req,res)
         console.log(err)
         return res.sendStatus(500)
     }
-
-    res.sendStatus(200)
 
 }
 
@@ -345,10 +343,17 @@ export async function getUserPage(req, res)
             userPage = await userServices.getArtistPage(req.userId, req.params.userId)
         }
 
-        userPage.isBanned = null
+        userPage.isBanned = 0
+        userPage.isBannedForever = 0
         if(req.typeOfUser === 'administrator')
         {
-            userPage.isBanned = await userServices.getInfoIfBanned(req.params.userId)
+            const [result] = await userServices.getInfoIfBanned(req.params.userId)
+
+            if(result)
+            {
+                userPage.isBanned = result.banned
+                userPage.isBannedForever = result.banduration === null
+            }            
         }
 
         if(userPage === null)

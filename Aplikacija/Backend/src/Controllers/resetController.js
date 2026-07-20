@@ -5,6 +5,7 @@ import hashFunction from "../Config/hashFunction.js"
 
 export async function getNewSessionToken(req,res)
 {
+    console.log("poziv opet session token")
    if(req.cookies?.refreshToken === undefined)
     {
         return res.status(401).json
@@ -13,6 +14,7 @@ export async function getNewSessionToken(req,res)
             message: "No refresh token"
         })
     }
+    console.log(req.cookies.refreshToken)
 
     let hashedRefreshToken = hashFunction(req.cookies.refreshToken)
     let success
@@ -23,6 +25,7 @@ export async function getNewSessionToken(req,res)
     }
     catch(err)
     {
+        console.log(err)
         return res.status(500).json({"success":false,"message":"Database has failed"})
     }
         
@@ -35,6 +38,7 @@ export async function getNewSessionToken(req,res)
             }
             catch(err)
             {
+                console.log(err)
                 return res.status(500).json({"success":false,"message":"Database has failed"})
             }
             

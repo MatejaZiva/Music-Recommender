@@ -24,15 +24,16 @@ export async function getUserFromDatabase(username,password)
 }
     
 
-export async function confirmCodeDB(username, code, verificationType)
+export async function confirmCodeDB(code, username, verificationType)
 {
    return await sql.begin(async (sql)=>
         {
 
-            let userId
+            let userId = 0
             if(verificationType === 'registration')
             {
-                [userId] = await sql `update users
+                console.log("registracija")
+                const result = await sql `update users
                     set verified = ${true}
                     from verification_codes
                     where users.id = verification_codes.userid and
@@ -44,10 +45,12 @@ export async function confirmCodeDB(username, code, verificationType)
                     verification_codes.codetype = ${verificationType} and
                     verification_codes.ttl > ${Date.now()} 
                     returning users.id`
+
+                    userId = result[0]?.id
             }
             else if( verificationType === 'reset')
             {
-                [userId] = await sql `update users
+                const result = await sql `update users
                     set verified = ${true}
                     from verification_codes
                     where users.id = verification_codes.userid and
@@ -59,15 +62,19 @@ export async function confirmCodeDB(username, code, verificationType)
                     verification_codes.codetype = ${verificationType} and
                     verification_codes.ttl > ${Date.now()} 
                     returning users.id`
+
+                userId = result[0]?.id
             }
             else
                 return
+            
+                console.log("Vracen user:", userId)
 
             if(!userId)
                 return 0
 
             await sql `delete from verification_codes
-                    where userid = ${userId.id}`
+                    where userid = ${userId}`
 
             return 1
         })
@@ -243,12 +250,8 @@ export async function getTypeOfUser(userId)
 
 export async function getInfoIfBanned(userId)
 {
-    const [user] = await sql `select id from users 
-                            where banned = ${false}`
-    if(user)
-        return false
-    else
-        return true
+    return await sql `select banned, banDuration from users 
+                            where id = ${userId}`
     
 }
 

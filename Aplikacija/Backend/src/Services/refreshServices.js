@@ -13,12 +13,13 @@ export async function insertNewRefreshToken(refreshToken,userId,typeOfUser)
 
 export async function getRefreshToken(refreshToken)
 {
-    return await sql`select userid,typeofuser from refresh_tokens 
-    where refreshtoken=${refreshToken} and 
-    expdate>${Date.now()} and
-    verified = ${true} and
-    banned = ${false} and
-    removed = ${false}`
+    return await sql`select refresh_tokens.userid, refresh_tokens.typeofuser from refresh_tokens 
+    inner join users on refresh_tokens.userid = users.id
+    where refresh_tokens.refreshtoken=${refreshToken} and 
+    refresh_tokens.expdate>${Date.now()} and
+    users.verified = ${true} and
+    users.banned = ${false} and
+    users.removed = ${false}`
 }
 
 

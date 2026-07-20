@@ -32,7 +32,7 @@ router.get('/all/:userId', playlistController.getAllPlaylists)
 //insert a song into playlist
 router.put('/:playlistId/song/:songId', checkIfStandardUser, playlistExists, checkForSong, playlistController.addSongToPlaylist)
 
-//copy some users playlist 
+//copy some users playlist //proveri
 router.get('/copy/:playlistId/user/:userId', checkIfStandardUser, checkIfVisible, playlistController.copyPlaylist)
 
 //get content of playlist
@@ -44,7 +44,7 @@ router.patch('/order/:playlistId', checkIfStandardUser, playlistExists, playlist
 //remove a song from playlist
 router.delete('/:playlistId/songs', checkIfStandardUser, playlistExists, playlistController.RemoveSongsFromPlaylist)
 
-//delete playlist
+//delete playlist //proveri
 router.delete('/:playlistId', playlistExists, checkIfStandardUser, playlistController.deletePlaylist)
 
 

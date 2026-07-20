@@ -110,3 +110,17 @@ export async function deleteUser(req, res)
 }
 
 
+export async function unbanUser(req, res)
+{
+    try
+    {
+        await adminServices.unbanUserDB(req.params.userId)
+
+        res.sendStatus(200)
+    }
+    catch(err)
+    {
+        console.log(err)
+        res.sendStatus(500)
+    }
+}

@@ -9,7 +9,7 @@ export async function sendMail(userId, userEmail, verificationType)
     //6 cifre, 20min traje kod
     const randomCode = crypto.randomInt(100000, 999999).toString()
     await sql`insert into verification_codes (userid, code, codetype, ttl, createdat)
-                values(${userId}, ${hashFunction(randomCode)}, ${verificationType}, ${Date.now()*1000*60*20}, ${Date.now()})`
+                values(${userId}, ${hashFunction(randomCode)}, ${verificationType}, ${Date.now() + 1000*60*20}, ${Date.now()})`
 
     
      await transport.sendMail({

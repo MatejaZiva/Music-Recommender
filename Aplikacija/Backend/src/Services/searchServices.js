@@ -18,8 +18,7 @@ export async function searchQuery(userId, name)
                                 where songs.name ilike ${name + '%'} and 
                                 albums.published = ${true} and 
                                 albums.removed = ${false} and
-                                albums.artistid <> ${userId} and
-                                users.banned = ${false}
+                                albums.artistid <> ${userId} 
                                 )
                                 select * 
                                 from ranked
@@ -40,8 +39,7 @@ export async function searchQuery(userId, name)
                             where albums.name ilike ${name + '%'} and 
                             albums.published = ${true} and 
                             albums.removed = ${false} and
-                            albums.artistid <> ${userId} and
-                            users.banned = ${false}
+                            albums.artistid <> ${userId} 
                             )
                             select *
                             from ranked
@@ -58,7 +56,6 @@ export async function searchQuery(userId, name)
                                 from users inner join pictures on users.pictureid = pictures.id
                                 where users.name ilike ${name + '%'} and 
                                 users.typeofuser = 'standard' and 
-                                users.banned = ${false} and
                                 users.id <> ${userId} 
                                 )
                                 select *
@@ -80,7 +77,6 @@ export async function searchQuery(userId, name)
                                 left join artist_followers on users.id = artist_followers.artistid
                                 where users.name ilike ${name + '%'} and
                                 typeofuser = 'artist' and 
-                                users.banned = ${false} and
                                 users.id <> ${userId} 
                                 group by users.id, users.name, users.typeofuser, pictures.location
                                 )
@@ -106,8 +102,7 @@ export async function searchQuery(userId, name)
                                  where playlists.name ilike ${name + '%'} and 
                                  playlists.removed = ${false} and 
                                  playlists.visibility ='public' and
-                                 playlists.userid <> ${userId} and
-                                 users.banned = ${false}
+                                 playlists.userid <> ${userId} 
                                 )
                                  select *
                                  from ranked
@@ -142,7 +137,6 @@ export async function getMoreStandardUsers(userId, searchName, prevNameRank, pre
                                 inner join pictures on users.pictureid = pictures.id
                                 where users.name ilike ${searchName + '%'} and 
                                 users.typeofuser = 'standard' and
-                                users.banned = ${false} and
                                 users.id <> ${userId}
                                 )
                                 select *
@@ -167,7 +161,6 @@ export async function getMoreArtists(userId, searchName, prevNameRank, prevFollo
                                 left join artist_followers on users.id = artist_followers.artistid
                                 where users.name ilike ${searchName + '%'} and 
                                 users.typeofuser = 'artist' and 
-                                users.banned = ${false} and
                                 users.id <> ${userId}
                                 group by users.id, users.name, users.typeofuser, pictures.location
                                 )
@@ -194,8 +187,7 @@ export async function getMorePlaylists(userId, searchName, prevNameRank, prevPop
                                  where playlists.name ilike ${searchName + '%'} and 
                                  playlists.removed = ${false} and
                                  playlists.userid <> ${userId} and
-                                 playlists.visibility <> 'private' and
-                                 users.banned = ${false}
+                                 playlists.visibility <> 'private' 
                                 )
                                  select id, name, "pictureLocation", (clicks + saved) as popularity, "nameRank" , "ownerId", "ownerName"
                                  from ranked
@@ -221,8 +213,7 @@ export async function getMoreAlbums(userId, searchName, prevNameRank, prevPopula
                 where albums.name ilike ${searchName + '%'} and 
                 albums.removed = ${false} and
                 albums.published = ${true} and
-                albums.artistid <> ${userId} and
-                users.banned = ${false}
+                albums.artistid <> ${userId} 
                 )
                 select id, name, "pictureLocation", (clicks + saved) as popularity, "ownerId", "ownerName", "nameRank"
                 from ranked
@@ -250,8 +241,7 @@ export async function getMoreSongs(userId, searchName, prevNameRank, prevPopular
     where songs.name ilike ${searchName + '%'} and 
     albums.removed = ${false} and
     albums.published = ${true} and
-    albums.artistid <> ${userId} and
-    users.banned = ${false}
+    albums.artistid <> ${userId} 
     )
     select id, name, (clicks + saved) as popularity, "nameRank", "songLocation", "pictureLocation", "ownerId", "ownerName", "albumId", "albumName"
     from ranked
@@ -267,5 +257,5 @@ export async function getTaggedUser(name, tag)
     return await sql `select users.id, users.name, pictures.location as "pictureLocation", typeofuser as "typeOfUser"
                     from users 
                     inner join pictures on users.pictureid = pictures.id
-                    where users.name = ${name} and users.uniquetag = ${tag} and users.banned = ${false}`
+                    where users.name = ${name} and users.uniquetag = ${tag}`
 }

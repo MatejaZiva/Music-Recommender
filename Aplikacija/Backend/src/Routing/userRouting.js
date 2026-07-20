@@ -26,7 +26,7 @@ router.patch('/forgot/password/:code', userControllers.forgotPassword)
 router.put('/change/name',authorization, checkIfBannedOrRemoved, checkForName, userControllers.updateName)
 
 router.put('/change/picture',authorization, checkIfBannedOrRemoved, createEmptyPictureRow, uploadPicture, userControllers.updatePicture)
-
+//proveri
 router.put('/change/password/:oldPassword',authorization, checkIfBannedOrRemoved, checkIfSamePassword, userControllers.updatePassword)
 
 router.post('/change/description', authorization, checkIfBannedOrRemoved, userControllers.updateDescription)

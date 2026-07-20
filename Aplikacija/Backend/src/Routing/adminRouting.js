@@ -22,8 +22,9 @@ router.delete('/album/:albumId', adminController.deleteAlbum)
 //delete playlist
 router.delete('/playlist/:playlistId', adminController.deletePlaylist)
 
-//delete user
+//delete user //probaj
 router.delete('/user/:userId', adminController.deleteUser)
 
+router.patch('/user/unban/:userId', adminController.unbanUser)
 
 export default router

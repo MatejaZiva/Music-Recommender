@@ -74,7 +74,7 @@ export async function removeAlbum(albumId)
             
                 const [albumInfo] = await sql`update albums
                         set removed = ${true}, removedate = ${removeDate}
-                        where id = ${albumId} and artistid = ${userId} and published = ${true} and removed = ${false}
+                        where id = ${albumId} and published = ${true} and removed = ${false}
                         returning pictureid, artistid`
 
                 if(!albumInfo)
@@ -103,7 +103,7 @@ export async function removePlaylist(playlistId)
                         set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
                         where id = ${playlistId}
                         returning userid`
-
+                
                 if(!userId)
                     return
 
@@ -125,9 +125,18 @@ export async function removeUser(userId)
             await sql`update users
                     set removed = ${true}, removedate = ${Date.now() + 1000 * 60* 60* 24 * 7}
                     where id = ${userId} and
-                    typeofeuser <> ${'administrator'} and
+                    typeofuser <> ${'administrator'} and
                     banned = ${true} and
-                    banduration = ${null}` 
+                    banduration is ${null}` 
                     //znaci da je banned zauvek pa tek tad moze obrises nalog
         })
+}
+
+
+
+export async function unbanUserDB(userId)
+{
+    await sql`update users
+            set banned = ${false}, banduration = 0
+            where id = ${userId} and banned = ${true}`
 }

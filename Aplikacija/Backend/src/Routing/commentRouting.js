@@ -18,7 +18,7 @@ router.patch('/like/:commentId/song/:songId', checkUserType, commentController.l
 router.get('/list/:songId', commentController.initialListOfComments)
 
 router.put('/list/more/:songId', commentController.showMoreComments)
-
+//proveri
 router.delete('/delete/:commentId/song/:songId', checkUserType,  commentController.deleteComment)
 
 

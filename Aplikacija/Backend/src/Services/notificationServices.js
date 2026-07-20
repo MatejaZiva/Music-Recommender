@@ -1,4 +1,5 @@
 import sql from '../Config/databaseConnection.js'
+import hashFunction from '../Config/hashFunction.js'
 
 
 
@@ -25,49 +26,40 @@ export async function getNotifications(userId, timeStamp)
 {
     const TTL = 1000*60*60*24
         const notifications = await sql`select notifications.id as "notificationsId", notifications.source_user_id as "sourceUserId",
-        users.name as "sourceUserName", pictures.location as "pictureLocation", notifications.message,  notifications.isread,
+        users.name as "sourceUserName", pictures.location as "pictureLocation", notifications.message,  notifications.isread as "isRead",
         notifications.entity_id as "entityId", notifications.type_notification as "notificationType", notifications.createdat as "createdAt"
                 from notifications
                 inner join users on notifications.source_user_id = users.id
                 inner join pictures on users.pictureid = pictures.id
                 where notifications.dest_user_id = ${userId} and 
-                (notifications.isread = false or (${timeStamp} < notifications.createdat + ${TTL}))
-                order by notifications.isread asc, notifications.createdat desc, notifications.id asc
-                limit 10`
+                (notifications.isread = ${false} or (${timeStamp} < notifications.createdat + ${TTL}))
+                order by notifications.createdat desc, notifications.id desc
+                limit 2`
 
     if(notifications.length === 0)
         return
 
 
-    let hasReadNotificaton = false
+    // let hasReadNotification = false
     const ids = notifications.map((x) =>
     {
-        if(!x.isread)
-            hasReadNotificaton = true
-
         return x.notificationsId
     })
     
-    notifications.lastRead = hasReadNotificaton
-    await sql`update notifications
+    const readNotifications = await sql`update notifications
         set isread = ${true}, timeofread = ${Date.now()}
-        where id in ${sql(ids)} and isread = ${false}`
+        where id in ${sql(ids)} and isread = ${false}
+        returning id`
 
     console.log("ovo su notfikacije",notifications)
 
-    return {notifications:notifications, timeStamp:timeStamp}
+    return {notifications:notifications, timeStamp:timeStamp, readCounter: readNotifications.length}
 }
 
 
-export async function markNotificationsAsReadDB()
-{
-
-}
-
-export async function getMoreNotificationsDB(userId, timeStamp, lastIsRead, lastCreatedAt, lastId) 
+export async function getMoreNotificationsDB(userId, timeStamp, lastCreatedAt, lastId) 
 {
     const TTL = 1000*60*60*24
-
     const notifications = await sql` select notifications.id as "notificationsId", notifications.source_user_id as "sourceUserId",
         users.name as "sourceUserName", pictures.location as "pictureLocation", notifications.message, 
         notifications.entity_id as "entityId", notifications.type_notification as "notificationType", notifications.createdat as "createdAt",
@@ -77,25 +69,18 @@ export async function getMoreNotificationsDB(userId, timeStamp, lastIsRead, last
         inner join pictures on users.pictureid = pictures.id
         where notifications.dest_user_id = ${userId} and 
         (notifications.isread = false or (${timeStamp} < notifications.createdat + ${TTL})) and 
-        (notifications.isread > ${lastIsRead} or (notifications.isread = ${lastIsRead} and 
-        (notifications.createdat < ${lastCreatedAt} or (notifications.createdat = ${lastCreatedAt} and 
-        notifications.id > ${lastId}) ) ) )
-        order by notifications.isread asc, notifications.createdat desc, notifications.id asc
-        limit 10`
+        (notifications.createdat < ${lastCreatedAt} or (notifications.createdat = ${lastCreatedAt} and notifications.id < ${lastId}))
+        order by notifications.createdat desc, notifications.id desc
+        limit 2`
 
     if(notifications.length === 0)
         return
 
-    let hasReadNotificaton = false
     const ids = notifications.map((x) =>
     {
-        if(!x.isread)
-            hasReadNotificaton = true
-
         return x.notificationsId
     })
     
-    notifications.lastRead = hasReadNotificaton
 
     await sql`update notifications
         set isread = ${true}, timeofread = ${Date.now()}
@@ -103,6 +88,43 @@ export async function getMoreNotificationsDB(userId, timeStamp, lastIsRead, last
 
     console.log("ovo su notfikacije",notifications)
     return {notifications: notifications, timeStamp: timeStamp}
+
+    // let notifications
+    // let readNotifications
+    // const unreadNotifications = await sql` select notifications.id as "notificationsId", notifications.source_user_id as "sourceUserId",
+    //             users.name as "sourceUserName", pictures.location as "pictureLocation", notifications.message, 
+    //             notifications.entity_id as "entityId", notifications.type_notification as "notificationType", notifications.createdat as "createdAt",
+    //             notifications.isread as "isRead"
+    //             from notifications
+    //             inner join users on notifications.source_user_id = users.id
+    //             inner join pictures on users.pictureid = pictures.id
+    //             where notifications.dest_user_id = ${userId} and 
+    //             notifications.isread = ${false} and notifications.createdat < ${timeStamp} and (notifications.createdat < ${lastCreatedAt} or 
+    //             (notifications.createdat = ${lastCreatedAt} and notifications.id > ${lastId}))
+    //             order by notifications.createdat desc, notifications.id asc
+    //             limit 10`
+
+    // if(unreadNotifications.length < 10)
+    // {
+    //     const readNotifications = await sql` select notifications.id as "notificationsId", notifications.source_user_id as "sourceUserId",
+    //             users.name as "sourceUserName", pictures.location as "pictureLocation", notifications.message, 
+    //             notifications.entity_id as "entityId", notifications.type_notification as "notificationType", notifications.createdat as "createdAt",
+    //             notifications.isread as "isRead"
+    //             from notifications
+    //             inner join users on notifications.source_user_id = users.id
+    //             inner join pictures on users.pictureid = pictures.id
+    //             where notifications.dest_user_id = ${userId} and 
+    //             notifications.isread = ${true} and ${timeStamp} < notifications.createdat + ${TTL} and (notifications.createdat < ${lastCreatedAt} or 
+    //             (notifications.createdat = ${lastCreatedAt} and notifications.id > ${lastId}))
+    //             order by notifications.createdat desc, notifications.id asc
+    //             limit ${10 - notifications.length}`
+
+    //     notifications = [...unreadNotifications, ...readNotifications]
+    // }
+    // else
+    //     notifications = unreadNotifications
+
+    // return {notifications: notifications, timeStamp: timeStamp}
 }
 
 

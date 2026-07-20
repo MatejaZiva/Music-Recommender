@@ -25,7 +25,7 @@ export async function getMoreNotifications(req, res)
 {
     try
     {
-        const notifications = await notificationServices.getMoreNotificationsDB(req.userId, req.params.timeStamp, req.params.lastIsRead, req.params.lastCreatedAt, req.params.lastId)
+        const notifications = await notificationServices.getMoreNotificationsDB(req.userId, req.params.timeStamp, req.params.lastCreatedAt, req.params.lastId)
         
         res.status(200).json(notifications)
     }
