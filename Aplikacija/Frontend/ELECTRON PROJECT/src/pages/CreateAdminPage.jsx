@@ -56,11 +56,11 @@ const CreateAdminPage = () => {
       <div style={{}}>
         <form onSubmit={handleSubmit} id="login_form">
           <h1>{t("Create a new Admin:")}</h1>
-          <label htmlfor="username">{t("Username: ")}</label>
+          <label htmlFor="username">{t("Username: ")}</label>
           <input type="text" id="username" name="username" />
-          <label htmlfor="password">{t("Password:")}</label>
+          <label htmlFor="password">{t("Password: ")}</label>
           <input type="password" id="password" name="password" />
-          <label htmlfor="confirmPassword">{t("Confirm password: ")}</label>
+          <label htmlFor="confirmPassword">{t("Confirm password: ")}</label>
           <input type="password" id="confirmPassword" name="confirmPassword" />
 
           <input

@@ -73,6 +73,7 @@ const CatalogPage = () => {
         } else if (isAlbum) {
           const res = await fetchAlbumDetails(id);
           const albumOwnerId = res.albumInfo.ownerId; 
+          console.log("album info", res.albumInfo);
 
           const mapped = {
             albumInfo: res.albumInfo,
@@ -80,7 +81,7 @@ const CatalogPage = () => {
               ...s, 
               artist: res.albumInfo.ownerName,
               artistId: albumOwnerId,
-              ownerId: albumOwnerId, 
+              ownerId: albumOwnerId,
               pictureLocation: res.albumInfo.pictureLocation,
             })),
           };

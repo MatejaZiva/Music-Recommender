@@ -111,16 +111,16 @@ export default function ForgotPasswordPage() {
           <form onSubmit={handleResetPassword}>
             <h1>{t("Reset Password")}</h1>
             <p style={{ marginBottom: "15px", fontSize: "14px", opacity: 0.8 }}>
-              {t("Enter the verification code sent to:")} <strong>{email}</strong>
+              {t("Enter the verification code sent to: ")} <strong>{email}</strong>
             </p>
 
-            <label htmlFor="code">{t("Verification Code:")}</label>
+            <label htmlFor="code">{t("Verification Code: ")}</label>
             <input type="text" id="code" name="code" required placeholder="Enter code" />
 
-            <label htmlFor="password">{t("New Password:")}</label>
+            <label htmlFor="password">{t("New Password: ")}</label>
             <input type="password" id="password" name="password" required />
 
-            <label htmlFor="confirmPassword">{t("Confirm New Password:")}</label>
+            <label htmlFor="confirmPassword">{t("Confirm New Password: ")}</label>
             <input type="password" id="confirmPassword" name="confirmPassword" required />
 
             <input

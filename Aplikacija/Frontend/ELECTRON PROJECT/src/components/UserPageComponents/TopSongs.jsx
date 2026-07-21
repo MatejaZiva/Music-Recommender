@@ -8,7 +8,6 @@ import songAlternative from "../../assets/songAlternative.jpg";
 import UniversalMenu from "../reusable/UniversalMenu";
 import AddSongToPlaylistModal from "../AddSongToPlaylistModal";
 import { postSongToPage } from "../../api/userApi";
-import { useImageUrl } from "../../utils/useImageUrl";
 
 const TopSongRow = ({ song, index, listOfSongs, artist, artistId }) => {
   const navigate = useNavigate();
@@ -24,7 +23,7 @@ const TopSongRow = ({ song, index, listOfSongs, artist, artistId }) => {
   const isActive = currentSong?.id === song?.id;
   const isCurrentlyPlaying = isActive && isPlaying;
   // const imgSrc = getImageUrl(song?.pictureLocation) || songAlternative;
-  const imgSrc = useImageUrl(song?.pictureLocation) || songAlternative;
+  const imgSrc = getImageUrl(song?.pictureLocation) || songAlternative;
 
   const handlePlay = async (e) => {
     e.stopPropagation();

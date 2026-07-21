@@ -43,7 +43,7 @@ export default function SearchResults({ query, section }) {
     const lastItem = list[list.length - 1];
     if (!lastItem?.id || !lastItem?.name) return;
 
-    const url = `https://groove-wired-ensnare.ngrok-free.dev/search/more/${type}/${lastItem.nameRank}/${encodeURIComponent(
+    const url = `https://192.168.1.30:3000/search/more/${type}/${lastItem.nameRank}/${encodeURIComponent(
       lastItem.popularity,
     )}/${lastItem.id}?name=${encodeURIComponent(query)}`;
 
@@ -103,10 +103,10 @@ export default function SearchResults({ query, section }) {
     const fetchData = async () => {
       setLoading(true);
       try {
-        let fetchUrl = `https://groove-wired-ensnare.ngrok-free.dev/search/global?name=${encodeURIComponent(query)}`;
+        let fetchUrl = `https://192.168.1.30:3000/search/global?name=${encodeURIComponent(query)}`;
 
         if (isTagSearch) {
-          fetchUrl = `https://groove-wired-ensnare.ngrok-free.dev/search/tag?searchTag=${encodeURIComponent(query)}`;
+          fetchUrl = `https://192.168.1.30:3000/search/tag?searchTag=${encodeURIComponent(query)}`;
         }
 
         const res = await apiFetch(fetchUrl);

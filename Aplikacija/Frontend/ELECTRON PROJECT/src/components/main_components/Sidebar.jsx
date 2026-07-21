@@ -12,6 +12,7 @@ import {
   Music,
   MessageSquareQuote,
   UserStar,
+  LockKeyhole
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -33,7 +34,7 @@ export default function Sidebar() {
 
       navigate("/search");
     } else {
-      navigate(`/user/${user.typeOfUser}/${user.id}`);
+      navigate(`/user/${user?.typeOfUser}/${user.id}`);
     }
   };
 
@@ -46,7 +47,7 @@ export default function Sidebar() {
           title={isAdmin ? t("Admin Home") : t("My Profile")}
         >
           <Home
-            className={currentRoute?.includes("/user/") ? "active-icon" : ""}
+            className={currentRoute?.includes(`/user/${user?.typeOfUser}/${user?.id}`) ? "active-icon" : ""}
           />
         </button>
         {user?.typeOfUser === "administrator" && (
@@ -122,6 +123,15 @@ export default function Sidebar() {
           </button>
         )}
 
+                        <button
+          className="glass-button"
+     onClick={() => navigate("/change-password")}
+          title={t("Change Password")}
+        >
+          <LockKeyhole className={currentRoute === "/change-password" ? "active-icon" : ""} />
+        </button>
+        
+
         <button
           className="glass-button"
           onClick={async () => {
@@ -132,6 +142,8 @@ export default function Sidebar() {
         >
           <LogOut className={currentRoute === "/" ? "active-icon" : ""} />
         </button>
+
+        
       </div>
     </div>
   );

@@ -12,12 +12,13 @@ import { useNavigate } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { deleteAdminComment } from "../../api/adminApi";
-import { useImageUrl } from "../../utils/useImageUrl";
+import getImageUrl from "../../utils/getImageUrl";
 
 export default function SongComments({
   songId,
   comments: initialComments,
   timeStamp,
+  songOwnerId,
 }) {
   const navigate = useNavigate();
   const user = useStore((s) => s.user);
@@ -27,7 +28,7 @@ export default function SongComments({
   const [newComment, setNewComment] = useState("");
   const [sortBy, setSortBy] = useState("newest");
   const [loadingMore, setLoadingMore] = useState(false);
-
+  const [hasMore, setHasMore] = useState(true);
   const isMounted = useRef(false);
 
   const formatDate = (dateValue) => {
@@ -114,6 +115,8 @@ export default function SongComments({
 
       if (newBatch && newBatch.length > 0) {
         setComments((prev) => [...prev, ...newBatch]);
+      } else {
+        setHasMore(false);
       }
     } catch (err) {
       console.error("❌ Greška pri učitavanju:", err);
@@ -212,7 +215,7 @@ export default function SongComments({
         </select>
       </div>
 
-      {(user?.typeOfUser === "standard" || user?.typeOfUser === "artist" ) && (
+      {(user?.typeOfUser === "standard" || user?.typeOfUser === "artist") && (
         <div className="comment-input-area" style={{ marginBottom: "2rem" }}>
           <textarea
             className="glass-textarea"
@@ -236,10 +239,11 @@ export default function SongComments({
           formatDate={formatDate}
           handleDelete={handleDelete}
           handleLike={handleLike}
+          songOwnerId={songOwnerId} // <-- DODATO PROSLIĐIVANJE PROPA
         />
       ))}
 
-      {comments.length > 0 && (
+      {comments.length > 0 && hasMore && (
         <div style={{ textAlign: "center", marginTop: "20px" }}>
           <button
             className="glass-button"
@@ -254,13 +258,20 @@ export default function SongComments({
   );
 }
 
-
-function CommentItem({ c, user, navigate, formatDate, handleDelete, handleLike }) {
-  // Sada je Hook na vrhu komponente i React se ne buni!
-  const avatarSrc = useImageUrl(c.pictureLocation) || "/fallback-icon.png";
+// <-- DODAT songOwnerId U PARAMETRE KOMPONENTE
+function CommentItem({ c, user, navigate, formatDate, handleDelete, handleLike, songOwnerId }) {
+  const avatarSrc = getImageUrl(c.pictureLocation) || "/fallback-icon.png";
   
   const isLiked = c.isLiked ?? c.isliked ?? false;
   const likeCount = c.likeCounter ?? c.likecounter ?? 0;
+  
+  // PRECIZNA LOGIKA ZA BRISANJE
+  const isAdmin = user?.typeOfUser === "administrator";
+  const isCommentAuthor = user && c.userid && String(user.id) === String(c.userid);
+  const isSongOwner = user?.typeOfUser === "artist" && user?.id && songOwnerId && String(user.id) === String(songOwnerId);
+
+  // Korisnik može da obriše komentar ako je Admin, ili ako je napisao komentar, ili ako je Artist čija je ovo pesma
+  const canDelete = isAdmin || isCommentAuthor || isSongOwner;
 
   return (
     <div className="comment-card">
@@ -282,8 +293,10 @@ function CommentItem({ c, user, navigate, formatDate, handleDelete, handleLike }
           <div className="comment-user">
             <strong>{c.name || "Unknown User"}</strong>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginRight: "10px" }}>
-            {((user && user.id === c.userid) || user?.typeOfUser === "artist" || user?.typeOfUser === "administrator") && (
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <span>{"   ", formatDate(c.createdate || c.createdDate)}</span>
+
+            {canDelete && (
               <button
                 className="glass-button"
                 style={{
@@ -297,28 +310,44 @@ function CommentItem({ c, user, navigate, formatDate, handleDelete, handleLike }
                 ✕
               </button>
             )}
-            {formatDate(c.createdate || c.createdDate)}
           </div>
         </div>
 
         <div className="comment-text">{c.comment}</div>
+        
         <div style={{ marginTop: "10px" }}>
-          <button
-            className="glass-button"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "5px 10px",
-              fontSize: "0.9rem",
-              color: isLiked ? "#ff4d4d" : "inherit",
-              transition: "color 0.2s ease",
-            }}
-            onClick={() => handleLike(c.id)}
-          >
-            <Heart size={18} fill={isLiked ? "currentColor" : "none"} />
-            <span>{likeCount}</span>
-          </button>
+          {isAdmin ? (
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "5px 10px",
+                fontSize: "0.9rem",
+                color: isLiked ? "#ff4d4d" : "inherit",
+              }}
+            >
+              <Heart size={18} fill={isLiked ? "currentColor" : "none"} />
+              <span>{likeCount}</span>
+            </div>
+          ) : (
+            <button
+              className="glass-button"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "5px 10px",
+                fontSize: "0.9rem",
+                color: isLiked ? "#ff4d4d" : "inherit",
+                transition: "color 0.2s ease",
+              }}
+              onClick={() => handleLike(c.id)}
+            >
+              <Heart size={18} fill={isLiked ? "currentColor" : "none"} />
+              <span>{likeCount}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -2,7 +2,7 @@ import { apiFetch } from "./apiClient";
 
 export const uploadSongs = async (albumId, formData) => {
   const response = await apiFetch(
-    `https://groove-wired-ensnare.ngrok-free.dev/song/upload/${albumId}`,
+    `https://192.168.1.30:3000/song/upload/${albumId}`,
     {
       method: "POST",
       body: formData,

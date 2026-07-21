@@ -2,26 +2,26 @@ import { apiFetch } from "./apiClient";
 
 // Upload song u album
 export const uploadSong = (albumId, formData) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/upload/${albumId}`, {
+  apiFetch(`https://192.168.1.30:3000/song/upload/${albumId}`, {
     method: "POST",
     credentials: "include",
     body: formData,
   });
 
 export const getTempSongUrl = (songId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/temp/${songId}`, {
+  apiFetch(`https://192.168.1.30:3000/song/temp/${songId}`, {
     method: "GET",
     credentials: "include",
   }).then((res) => res.json());
 
 export const playSong = () =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/play`, {
+  apiFetch(`https://192.168.1.30:3000/song/play`, {
     method: "GET",
     credentials: "include",
   });
 
 export const getSongCard = (songId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/card/${songId}`, {
+  apiFetch(`https://192.168.1.30:3000/song/card/${songId}`, {
     method: "GET",
     credentials: "include",
   }).then((res) => res.json());
@@ -37,7 +37,7 @@ export const fetchAudioBlobUrl = async (songId) => {
     if (!signedUrl) throw new Error("Nema URL-a za pesmu");
 
     const response = await apiFetch(
-      signedUrl.replace("https://groove-wired-ensnare.ngrok-free.dev", ""), 
+      signedUrl.replace("https://192.168.1.30:3000", ""), 
       { method: "GET" }
     );
 

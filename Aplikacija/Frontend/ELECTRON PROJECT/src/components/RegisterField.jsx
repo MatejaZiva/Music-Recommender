@@ -77,7 +77,7 @@ export default function RegisterField() {
           <label htmlFor="username">{t("Username: ")}</label>
           <input type="text" id="username" name="username" required />
           
-          <label htmlFor="password">{t("Password:")}</label>
+          <label htmlFor="password">{t("Password: ")}</label>
           <input type="password" id="password" name="password" required />
           
           <label htmlFor="confirmPassword">{t("Confirm password: ")}</label>

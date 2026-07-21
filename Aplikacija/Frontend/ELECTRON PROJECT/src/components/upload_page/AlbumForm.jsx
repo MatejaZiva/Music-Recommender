@@ -30,7 +30,7 @@ export default function AlbumForm() {
     name: "",
     genre: "Pop",
   });
-  const defaultCover = `https://groove-wired-ensnare.ngrok-free.dev/pictures/1.jpeg`;
+  const defaultCover = `https://192.168.1.30:3000/pictures/1.jpeg`;
 
   const {
     fileInputRef,
@@ -137,7 +137,7 @@ export default function AlbumForm() {
       }
 
       const res = await apiFetch(
-        `https://groove-wired-ensnare.ngrok-free.dev/album/publish/${generatedAlbumId}`,
+        `https://192.168.1.30:3000/album/publish/${generatedAlbumId}`,
         {
           method: "PUT",
           credentials: "include",

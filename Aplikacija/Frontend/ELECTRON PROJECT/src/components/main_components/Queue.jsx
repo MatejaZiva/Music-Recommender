@@ -1,7 +1,7 @@
 import useStore from "../../store/store";
 import { X } from "lucide-react";
 import songAlternative from "../../assets/songAlternative.jpg";
-import { useImageUrl } from "../../utils/useImageUrl";
+import  getImageUrl  from "../../utils/getImageUrl";
 import { useTranslation } from "react-i18next";
 
 function QueueItem({ song, index }) {
@@ -9,7 +9,7 @@ function QueueItem({ song, index }) {
   const deleteFromQueue = useStore((s) => s.deleteFromQueue);
   const playQueueSong = useStore((s) => s.playQueueSong);
   
-  const imgSrc = useImageUrl(song?.pictureLocation) || songAlternative;
+  const imgSrc = getImageUrl(song?.pictureLocation) || songAlternative;
 
   return (
     <div 

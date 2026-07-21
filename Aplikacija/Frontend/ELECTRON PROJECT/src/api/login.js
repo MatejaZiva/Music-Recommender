@@ -1,7 +1,7 @@
 export const loginUser = async (data) =>
 {
     const response = await fetch(
-        "https://groove-wired-ensnare.ngrok-free.dev/user/login",
+        "https://192.168.1.30:3000/user/login",
         {
             method: "PUT",
             headers: {

@@ -1,7 +1,7 @@
 import { apiFetch } from "./apiClient";
 
 export const insertSimilarSong = (sourceSongId, recommendSongId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/similar/${sourceSongId}/insert/${recommendSongId}`, {
+  apiFetch(`https://192.168.1.30:3000/song/similar/${sourceSongId}/insert/${recommendSongId}`, {
     method: "POST",
     credentials: "include",
   }).then((res) => {
@@ -10,7 +10,7 @@ export const insertSimilarSong = (sourceSongId, recommendSongId) =>
   });
 
 export const voteForSimilarity = (sourceSongId, recommendSongId, voteType) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/similar/${sourceSongId}/vote/${recommendSongId}/${voteType}`, {
+  apiFetch(`https://192.168.1.30:3000/song/similar/${sourceSongId}/vote/${recommendSongId}/${voteType}`, {
     method: "PUT",
     credentials: "include",
   }).then((res) => {
@@ -19,7 +19,7 @@ export const voteForSimilarity = (sourceSongId, recommendSongId, voteType) =>
   });
 
 export const getSimilarSongsList = (songId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/similar/${songId}`, {
+  apiFetch(`https://192.168.1.30:3000/song/similar/${songId}`, {
     method: "GET",
     credentials: "include",
   }).then((res) => {
@@ -28,10 +28,24 @@ export const getSimilarSongsList = (songId) =>
   });
 
 export const searchForSimilarSongs = (searchQuery) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/similar/search?name=${encodeURIComponent(searchQuery)}`, {
+  apiFetch(`https://192.168.1.30:3000/song/similar/search?name=${encodeURIComponent(searchQuery)}`, {
     method: "GET",
     credentials: "include",
   }).then((res) => {
     if (!res.ok) throw new Error("Greška pri pretrazi sličnih pesama");
     return res.json();
   });
+
+  export const loadMoreSimilarSongs = (searchQuery, prevNameRank, prevPopularity, prevId) => {
+  const url = `https://192.168.1.30:3000/song/similar/search/more/${prevNameRank}/${encodeURIComponent(
+    prevPopularity
+  )}/${prevId}?name=${encodeURIComponent(searchQuery)}`;
+  
+  return apiFetch(url, {
+    method: "GET",
+    credentials: "include",
+  }).then((res) => {
+    if (!res.ok) throw new Error("Greška pri učitavanju više pesama");
+    return res.json();
+  });
+};

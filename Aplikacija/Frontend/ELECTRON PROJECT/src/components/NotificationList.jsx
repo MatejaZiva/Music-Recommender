@@ -4,15 +4,17 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Loader2, Trash2, X } from "lucide-react"; 
 import useNotificationStore from "../store/useNotificationStore"; 
-import { getInitialNotifications, getMoreNotifications, removeAllNotifications, removeSingleNotification } from "../api/notificationApi"; // Dodat removeSingleNotification
-import { useImageUrl } from "../utils/useImageUrl";
+import { getInitialNotifications, getMoreNotifications, removeAllNotifications, removeSingleNotification } from "../api/notificationApi"; 
+import getImageUrl from "../utils/getImageUrl";
+
+const NOTIFICATION_LIMIT = 2;
 
 function NotificationItem({ notif, onClick, onDelete }) {
-  const imgSrc = useImageUrl(notif.image);
+  const imgSrc = getImageUrl(notif.image);
   return (
     <div
       onClick={onClick}
-      className="menu-item  !flex !items-center !justify-between !gap-3 !p-2 !h-auto w-full text-left cursor-pointer group"
+      className="menu-item !flex !items-center !justify-between !gap-3 !p-2 !h-auto w-full text-left cursor-pointer group"
     >
       <div className="flex items-center gap-3 overflow-hidden flex-1">
         <div 
@@ -29,14 +31,13 @@ function NotificationItem({ notif, onClick, onDelete }) {
         </div>
       </div>
 
-<button
-  className="text-gray-500 hover:text-red-400 p-1 shrink-0 transition-colors opacity-70 group-hover:opacity-100"
-  onClick={(e) => {
-    console.log("X CLICKED", notif.id);
-    e.stopPropagation();
-    onDelete(notif.id);
-  }}
->
+      <button
+        className=" glass-button text-gray-500 hover:text-red-400 p-1 shrink-0 transition-colors opacity-70 group-hover:opacity-100"
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete(notif.id);
+        }}
+      >
         <X size={20} color="currentColor" strokeWidth={2.5} />
       </button>
     </div>
@@ -52,14 +53,20 @@ export default function NotificationList({ closeMenu }) {
 
   const notifications = useNotificationStore((s) => s.notifications);
   const setNotifications = useNotificationStore((s) => s.setNotifications);
-  const initialTimeStamp = useNotificationStore((s) => s.initialTimeStamp);
-  const setInitialTimeStamp = useNotificationStore((s) => s.setInitialTimeStamp);
-  const clearAllFrontend = useNotificationStore((s) => s.clearAllNotifications);
-  const removeNotificationFrontend = useNotificationStore((s) => s.removeNotification); // Dodato za pojedinačno brisanje iz store-a
+  const appendNotifications = useNotificationStore((s) => s.appendNotifications);
   
+  const initialTimeStamp = useNotificationStore((s) => s.initialTimeStamp);
+  const resetForNewFetch = useNotificationStore((s) => s.resetForNewFetch);
+  
+  const hasMore = useNotificationStore((s) => s.hasMore);
+  const setHasMore = useNotificationStore((s) => s.setHasMore);
+  
+  const clearAllFrontend = useNotificationStore((s) => s.clearAllNotifications);
+  const removeNotificationFrontend = useNotificationStore((s) => s.removeNotification);
+  const setBackendLastRead = useNotificationStore((s) => s.setLastRead);
+
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
   const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
@@ -67,7 +74,7 @@ export default function NotificationList({ closeMenu }) {
       const rect = anchorRef.current.parentElement.getBoundingClientRect();
       let leftPos = rect.left;
       if (rect.left + 300 > window.innerWidth) {
-          leftPos = window.innerWidth - 320;
+        leftPos = window.innerWidth - 320;
       }
       setCoords({ top: rect.bottom + 8, left: leftPos });
     }
@@ -84,14 +91,24 @@ export default function NotificationList({ closeMenu }) {
   }, [closeMenu]);
 
   const mapNotificationWithTranslation = (notif) => {
-    let displayMessage = notif.message || "";
-    if (!displayMessage || displayMessage.trim() === "") {
-      if (notif.notificationType === "friend_request_accepted") displayMessage = t(" prihvatio/la je tvoj zahtev za prijateljstvo"); 
-      else if (notif.notificationType === "new_follower") displayMessage = t(" je počeo/la da te prati");
-      else if (notif.notificationType === "album_release") displayMessage = t(" je objavio/la novi album");
-      else if (notif.notificationType === "comment_like") displayMessage = t(" je lajkovao/la tvoj komentar");
-      else displayMessage = t(" ima novu aktivnost");
+    let actionText = "";
+    if (notif.notificationType === "friend_request_accepted") {
+      actionText = t(" prihvatio/la je tvoj zahtev za prijateljstvo");
+    } else if (notif.notificationType === "new_follower") {
+      actionText = t(" je počeo/la da te prati");
+    } else if (notif.notificationType === "album_release") {
+      actionText = t(" je objavio/la novi album");
+    } else if (notif.notificationType === "comment_like") {
+      actionText = t(" je lajkovao/la tvoj komentar");
+    } else {
+      actionText = t(": ");
     }
+
+    let displayMessage = actionText;
+    if (notif.message && notif.message.trim() !== "") {
+      displayMessage = `${actionText}: ${notif.message}`;
+    }
+
     return { 
       id: notif.notificationsId, 
       type: notif.notificationType, 
@@ -105,51 +122,69 @@ export default function NotificationList({ closeMenu }) {
     };
   };
 
+  // Učitavanje pri svakom otvaranju menija
   useEffect(() => {
-    const fetchNotifications = async () => {
+    const fetchNotificationsOnOpen = async () => {
       setLoading(true);
       try {
-        const stamp = Math.floor(Date.now());
-        setInitialTimeStamp(stamp); 
+        const freshStamp = Math.floor(Date.now());
+        resetForNewFetch(freshStamp);
         
-        const res = await getInitialNotifications(stamp);
+        const res = await getInitialNotifications(freshStamp);
         if (res.ok) {
           const data = await res.json();
-          console.log("data je", data);
+          
+          if (setBackendLastRead) {
+            setBackendLastRead(data.lastRead);
+          }
+          
           const mapped = (data.notifications || []).map(mapNotificationWithTranslation);
-          setNotifications(mapped);
-          if (mapped.length < 10) setHasMore(false);
+          setNotifications(mapped); 
+          
+          // Ako smo dobili manje od limita, nema više za učitavanje
+          setHasMore(mapped.length >= NOTIFICATION_LIMIT);
         }
-      } catch (error) { console.error(error); } 
-      finally { setLoading(false); }
+      } catch (error) { 
+        console.error("Greška pri svežem učitavanju notifikacija:", error); 
+      } finally { 
+        setLoading(false); 
+      }
     };
     
-    if (notifications.length === 0) fetchNotifications();
-  }, [setNotifications, setInitialTimeStamp, notifications.length]);
+    fetchNotificationsOnOpen();
+  }, []);
 
-  const handleLoadMore = async () => {
-    if (loadingMore || notifications.length === 0 || !initialTimeStamp) return;
+  const handleLoadMore = async (e) => {
+    if (e) e.stopPropagation();
+    if (loadingMore || notifications.length === 0 || !hasMore) return;
+
     setLoadingMore(true);
     try {
       const last = notifications[notifications.length - 1];
-      
+      if (!last || !last.timestamp || !last.id) return;
+
+      const stampToUse = initialTimeStamp || Math.floor(Date.now());
+
       const res = await getMoreNotifications(
-        initialTimeStamp, 
-        last.read, 
+        stampToUse, 
         last.timestamp, 
         last.id
       );
       
       if (res.ok) {
         const data = await res.json();
-        console.log("data za vise je", data);
+        
+        if (setBackendLastRead) {
+          setBackendLastRead(data.lastRead);
+        }
+
         const newArray = (data.notifications || []).map(mapNotificationWithTranslation);
         
-        if (newArray.length === 0) {
+        appendNotifications(newArray);
+        
+        // Jednostavno pravilo: Ako je stiglo manje od NOTIFICATION_LIMIT (npr. 10), gasi hasMore
+        if (newArray.length < NOTIFICATION_LIMIT) {
           setHasMore(false);
-        } else {
-          setNotifications([...notifications, ...newArray]);
-          if (newArray.length < 10) setHasMore(false);
         }
       }
     } catch(err) {
@@ -167,7 +202,6 @@ export default function NotificationList({ closeMenu }) {
       const res = await removeAllNotifications(ids);
       if (res.ok) {
         clearAllFrontend();
-        setHasMore(false);
       }
     } catch (err) {
       console.error("Greška pri brisanju notifikacija", err);
@@ -196,8 +230,6 @@ export default function NotificationList({ closeMenu }) {
     }
   };
 
-  console.log(notifications);
-
   return (
     <>
       <span ref={anchorRef} style={{ display: "none", position: "absolute" }}></span>
@@ -215,13 +247,13 @@ export default function NotificationList({ closeMenu }) {
                 <button 
                   onClick={handleClearAll} 
                   disabled={clearing}
-                  className="text-red-400 hover:text-red-300 text-sm flex items-center gap-1 transition-colors disabled:opacity-50"
+                  className="glass-button text-red-400 hover:text-red-300 text-sm flex items-center gap-1 transition-colors disabled:opacity-50"
                   title={t("Očisti sve")}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
               )}
-              <button onClick={closeMenu} className="text-gray-400 hover:text-white text-sm transition-colors">{t("Zatvori")}</button>
+              <button onClick={closeMenu} className=" glass-button text-gray-400 hover:text-white text-sm transition-colors">{t("Zatvori")}</button>
             </div>
           </div>
 
@@ -240,9 +272,19 @@ export default function NotificationList({ closeMenu }) {
                     onDelete={handleDeleteSingle} 
                   />
                 ))}
+                
+                {/* Prikaži "Učitaj još" kad god ima notifikacija i hasMore je true */}
                 {hasMore && (
-                  <button onClick={handleLoadMore} disabled={loadingMore} className="w-full mt-2 py-2 text-center text-sm text-blue-400 hover:text-blue-300 hover:bg-white/5 rounded-md transition-colors flex items-center justify-center gap-2">
-                    {loadingMore ? <><Loader2 className="w-4 h-4 animate-spin" /> {t("Učitavanje...")}</> : <span>{t("Učitaj još")}</span>}
+                  <button 
+                    onClick={handleLoadMore} 
+                    disabled={loadingMore} 
+                    className="glass-button w-full mt-2 py-2 text-center text-sm text-blue-400 hover:text-blue-300 hover:bg-white/5 rounded-md transition-colors flex items-center justify-center gap-2"
+                  >
+                    {loadingMore ? (
+                      <><Loader2 className="w-4 h-4 animate-spin" /> {t("Učitavanje...")}</>
+                    ) : (
+                      <span>{t("Učitaj još")}</span>
+                    )}
                   </button>
                 )}
               </>

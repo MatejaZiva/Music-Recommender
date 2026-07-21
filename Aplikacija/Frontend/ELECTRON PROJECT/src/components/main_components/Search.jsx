@@ -9,6 +9,7 @@ import { SearchIcon, Globe, Users, Bell, BellDot } from "lucide-react";
 import FriendRequestList from "../friendRequestList";
 import UniversalMenu from "../reusable/UniversalMenu";
 import NotificationList from "../NotificationList";
+import { LockKeyhole } from "lucide-react";
 
 const MAX_LEN = 50;
 

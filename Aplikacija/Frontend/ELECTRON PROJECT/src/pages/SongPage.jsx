@@ -49,7 +49,6 @@ const SongPage = () => {
     load();
   }, [songId]);
 
-
   return (
     <>
       <MediaHeader
@@ -59,13 +58,15 @@ const SongPage = () => {
         isStandard={isStandard}
         isLiked={data?.song?.songLiked}
         isFavorited={data?.song?.songFavorited}
-        isAdministrator={isAdministrator} />
+        isAdministrator={isAdministrator} 
+      />
       <SongLyrics lyrics={data?.lyrics} />
       <SongComments
         key={songId}
         comments={data?.comments}
         songId={data?.song?.id}
         timeStamp={data?.timeStamp}
+        songOwnerId={data?.song?.artistId}
       />
       <VotingSection songId={songId}/>
     </>

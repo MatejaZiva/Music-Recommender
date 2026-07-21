@@ -4,12 +4,11 @@ import { apiFetch } from "../api/apiClient"; // Zameni sa tačnom putanjom do tv
 
 export function useImageUrl(path) {
   // Po defaultu stavljamo alternativnu sliku
-  const [imageUrl, setImageUrl] = useState(songAlternative);
+  const [imageUrl, setImageUrl] = useState(null);
 
   useEffect(() => {
     // Ako nema putanje, ostaje alternativna slika
     if (!path) {
-      setImageUrl(songAlternative);
       return;
     }
 
@@ -19,7 +18,7 @@ export function useImageUrl(path) {
       try {
         const fullPath = path.replace(/\\/g, "/");
         // Ovde koristiš onaj apiFetch koji automatski šalje ngrok header!
-        const response = await apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/${fullPath}`);
+        const response = await apiFetch(`https://192.168.1.30:3000/${fullPath}`);
         
         if (!response.ok) {
           throw new Error("Greška pri dohvatanju slike");

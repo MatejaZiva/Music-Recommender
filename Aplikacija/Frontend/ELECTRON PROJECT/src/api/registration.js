@@ -1,6 +1,6 @@
 export const registerUser = async (data) => {
   try {
-    const response = await fetch(`https://groove-wired-ensnare.ngrok-free.dev/user/create`, {
+    const response = await fetch(`https://192.168.1.30:3000/user/create`, {
       method: 'POST',
       credentials: "include",
       headers: {

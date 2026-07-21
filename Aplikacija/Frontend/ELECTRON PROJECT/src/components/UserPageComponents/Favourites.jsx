@@ -3,7 +3,6 @@ import useStore from "../../store/store";
 import getImageUrl from "../../utils/getImageUrl";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useImageUrl } from "../../utils/useImageUrl";
 
 
 export default function Favourites({ listOfSongs = [], listOfAlbums = [] }) {
@@ -20,7 +19,7 @@ export default function Favourites({ listOfSongs = [], listOfAlbums = [] }) {
       <div className="flex-col-center section-title">
         <img
           // src={getImageUrl(item.pictureLocation)}
-          src={useImageUrl(item.pictureLocation)}
+          src={getImageUrl(item.pictureLocation)}
           alt={item.name}
           className={imageClass}
         />

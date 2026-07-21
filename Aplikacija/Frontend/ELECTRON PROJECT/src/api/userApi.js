@@ -1,7 +1,7 @@
 import { apiFetch } from "./apiClient";
 
 export const updateName = (data) =>
-  apiFetch("https://groove-wired-ensnare.ngrok-free.dev/user/change/name", {
+  apiFetch("https://192.168.1.30:3000/user/change/name", {
     method: "PUT",
     credentials: "include",
     headers: {
@@ -11,14 +11,14 @@ export const updateName = (data) =>
   }).then((res) => res.json());
 
 export const updatePicture = (data) =>
-  apiFetch("https://groove-wired-ensnare.ngrok-free.dev/user/change/picture", {
+  apiFetch("https://192.168.1.30:3000/user/change/picture", {
     method: "PUT",
     credentials: "include",
     body: data, 
   });
 
 export const updatePassword = (data) =>
-  apiFetch("https://groove-wired-ensnare.ngrok-free.dev/user/change/password", {
+  apiFetch("https://192.168.1.30:3000/user/change/password", {
     method: "PUT",
     credentials: "include",
     headers: {
@@ -29,24 +29,24 @@ export const updatePassword = (data) =>
 
 // Liked songs
 export const likeSong = (songId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/user/liked/song/${songId}`, {
+  apiFetch(`https://192.168.1.30:3000/user/liked/song/${songId}`, {
     method: "POST",
     credentials: "include",
   });
 
 export const unlikeSong = (songId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/user/liked/song/delete/${songId}`, {
+  apiFetch(`https://192.168.1.30:3000/user/liked/song/delete/${songId}`, {
     method: "DELETE",
     credentials: "include",
   });
 
 export const checkIfLikedSong = (songId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/user/liked/check/${songId}`, {
+  apiFetch(`https://192.168.1.30:3000/user/liked/check/${songId}`, {
     credentials: "include",
   }).then((res) => res.json());
 
 export const getAllLikedSongs = () =>
-  apiFetch("https://groove-wired-ensnare.ngrok-free.dev/user/liked/song/all", {
+  apiFetch("https://192.168.1.30:3000/user/liked/song/all", {
     credentials: "include",
   }).then(async (res) => {
     if (!res.ok) {
@@ -63,37 +63,37 @@ export const getAllLikedSongs = () =>
 
 // User page
 export const postSongToPage = (songId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/user/page/songs/${songId}`, {
+  apiFetch(`https://192.168.1.30:3000/user/page/songs/${songId}`, {
     method: "POST",
     credentials: "include",
   });
 
 export const postAlbumToPage = (albumId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/user/page/albums/${albumId}`, {
+  apiFetch(`https://192.168.1.30:3000/user/page/albums/${albumId}`, {
     method: "POST",
     credentials: "include",
   });
 
 export const removeSongFromPage = (songId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/user/page/songs/${songId}`, {
+  apiFetch(`https://192.168.1.30:3000/user/page/songs/${songId}`, {
     method: "DELETE",
     credentials: "include",
   });
 
 export const removeAlbumFromPage = (albumId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/user/page/albums/${albumId}`, {
+  apiFetch(`https://192.168.1.30:3000/user/page/albums/${albumId}`, {
     method: "DELETE",
     credentials: "include",
   });
 
 export const getUserPage = (userId) =>
-  apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/user/page/${userId}`, {
+  apiFetch(`https://192.168.1.30:3000/user/page/${userId}`, {
     method: "GET",
     credentials: "include",
   }).then((res) => res.json());
 
 export const changeUserBio = (description) =>
-  apiFetch("https://groove-wired-ensnare.ngrok-free.dev/user/change/description", {
+  apiFetch("https://192.168.1.30:3000/user/change/description", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -103,7 +103,7 @@ export const changeUserBio = (description) =>
     }),
   });
   
-  const BASE_URL = "https://groove-wired-ensnare.ngrok-free.dev/user";
+  const BASE_URL = "https://192.168.1.30:3000/user";
 
 // 1. Registracija / Kreiranje korisnika
 export const registerUser = (userData) =>
@@ -153,4 +153,14 @@ export const resetPasswordWithCode = (code, username, password) =>
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ username, password }),
+  });
+
+export const changeAuthenticatedPassword = (oldPassword, newPassword) =>
+  apiFetch(`https://192.168.1.30:3000/user/change/password/${encodeURIComponent(oldPassword)}`, {
+    method: "PUT",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ password: newPassword }), 
   });

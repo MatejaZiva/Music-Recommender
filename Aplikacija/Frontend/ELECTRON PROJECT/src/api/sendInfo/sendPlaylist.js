@@ -8,7 +8,7 @@ export async function sendPlaylist(playlist_name, visibility, image) {
     
     
     const res = await apiFetch(
-        `https://groove-wired-ensnare.ngrok-free.dev/playlist/create`,
+        `https://192.168.1.30:3000/playlist/create`,
         {
             method: "POST",
             credentials: "include",

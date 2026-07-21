@@ -6,8 +6,10 @@ import {
   searchForSimilarSongs, 
   insertSimilarSong, 
   getSimilarSongsList, 
-  voteForSimilarity 
+  voteForSimilarity,
+  loadMoreSimilarSongs // IMPORT ZA LOAD MORE
 } from "../api/recommendApi"; 
+import useStore from "../store/store";
 
 export default function VotingSection({ songId }) {
   const navigate = useNavigate();
@@ -20,13 +22,18 @@ export default function VotingSection({ songId }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [results, setResults] = useState([]);
   const [loadingSearch, setLoadingSearch] = useState(false);
+  const user = useStore((s) => s.user);
 
-  // 1. Dohvatanje inicijalne liste sličnih pesama (GET /similar/:songId)
+  
+  // Paginacija state
+  const [hasMoreSearch, setHasMoreSearch] = useState(false);
+  const LOAD_LIMIT = 10; 
+
+  // 1. Dohvatanje inicijalne liste sličnih pesama
   const fetchSimilarSongs = async () => {
     setLoadingSimilar(true);
     try {
       const data = await getSimilarSongsList(songId);
-      // U zavisnosti kako tačno vraća tvoj kolega (da li je cist niz ili objekat)
       let items = Array.isArray(data) ? data : (data?.songs || []);
       setSimilarSongs(items);
     } catch (error) {
@@ -41,10 +48,11 @@ export default function VotingSection({ songId }) {
   }, [songId]);
 
 
-  // 2. Logika za pretragu novih pesama za insert (GET /similar/search)
+  // 2. Pretraga pesama za dodavanje
   useEffect(() => {
     if (!searchQuery || searchQuery.length < 3) {
       setResults([]);
+      setHasMoreSearch(false);
       return;
     }
 
@@ -53,16 +61,18 @@ export default function VotingSection({ songId }) {
       try {
         const data = await searchForSimilarSongs(searchQuery);
         let items = Array.isArray(data) ? data : (data?.songs || []);
+        
         setResults(items); 
+        setHasMoreSearch(items.length >= LOAD_LIMIT);
       } catch (error) {
         console.error("Greška pri pretrazi pesama", error);
         setResults([]);
+        setHasMoreSearch(false);
       } finally {
         setLoadingSearch(false);
       }
     };
 
-    // Dodat timeout da ne gadjamo bazu na svaki otkucan slovo (Debouncing)
     const delayDebounce = setTimeout(() => {
       fetchSongs();
     }, 500);
@@ -74,13 +84,58 @@ export default function VotingSection({ songId }) {
     setSearchQuery(query);
   };
 
-  // 3. Insertovanje iz search-a (POST /similar/:sourceSongId/insert/:recommendSongId)
+  // 3. Učitavanje više rezultata iz pretrage (Show More)
+  const handleLoadMore = async () => {
+    if (!results.length || !hasMoreSearch) return;
+
+    const lastItem = results[results.length - 1];
+    const prevId = lastItem?.id || lastItem?.songId; 
+    
+    // Proveravamo da li imamo sve potrebne podatke iz prethodnog itema
+    if (!prevId || lastItem?.nameRank === undefined || lastItem?.popularity === undefined) {
+        console.warn("Nedostaju parametri za paginaciju (nameRank, popularity ili id)", lastItem);
+        return;
+    }
+
+    try {
+      // Šaljemo tačno parametre koje backend očekuje
+      const newItemsData = await loadMoreSimilarSongs(
+          searchQuery, 
+          lastItem.nameRank, 
+          lastItem.popularity, 
+          prevId
+      );
+      
+      const newItems = Array.isArray(newItemsData) ? newItemsData : (newItemsData?.songs || []);
+
+      if (newItems.length === 0) {
+        setHasMoreSearch(false);
+        return;
+      }
+
+      if (newItems.length < LOAD_LIMIT) {
+        setHasMoreSearch(false);
+      }
+
+      setResults((prev) => {
+        const merged = [...prev, ...newItems];
+        
+        // Otklanjamo duplikate po ID-ju
+        const unique = Array.from(
+          new Map(merged.map((item) => [item.id || item.songId, item])).values()
+        );
+        return unique;
+      });
+    } catch (error) {
+      console.error("Greška pri učitavanju više pesama:", error);
+    }
+  };
+
+  // 4. Insertovanje iz search-a
   const handleInsert = async (selectedSongId) => {
     try {
       const res = await insertSimilarSong(songId, selectedSongId);
-      // res.likeInserted nam vraća true (lajkovao) ili false (neutralno)
 
-      // Ažuriramo listu search rezultata lokalno za brzi UI odziv
       setResults(prevResults => prevResults.map(song => {
         if (song.id === selectedSongId || song.songId === selectedSongId) {
           return { ...song, liked: res.likeInserted, disliked: false };
@@ -88,7 +143,6 @@ export default function VotingSection({ songId }) {
         return song;
       }));
 
-      // Obavezno osvežavamo listu sličnih pesama dole da bi se nova pesma pojavila
       fetchSimilarSongs(); 
     } catch (error) {
       console.error("Greška pri insertovanju:", error);
@@ -96,13 +150,10 @@ export default function VotingSection({ songId }) {
     }
   };
 
-  // 4. Glasanje na već postojećoj listi sličnih pesama (PUT /similar/../vote/..)
+  // 5. Glasanje na postojećoj listi
   const handleVote = async (recommendSongId, voteType) => {
     try {
-      const res = await voteForSimilarity(songId, recommendSongId, voteType);
-      // res nam vraća { like: bool, dislike: bool }
-
-      // Odmah ažuriramo listu kako bi se brojači i boje dugmića promenili bez čekanja servera
+      await voteForSimilarity(songId, recommendSongId, voteType);
       fetchSimilarSongs(); 
     } catch (error) {
       console.error("Greška pri glasanju:", error);
@@ -113,7 +164,7 @@ export default function VotingSection({ songId }) {
   return (
     <div className="voting-section" style={{ padding: "20px" }}>
       
-      {/* --- DEO 1: Lista već preporučenih sličnih pesama --- */}
+      {/* DEO 1: Postojeće slične pesme */}
       <h2>Slične pesme</h2>
       {loadingSimilar ? (
         <p>Učitavanje sličnih pesama...</p>
@@ -131,7 +182,8 @@ export default function VotingSection({ songId }) {
                 <span>👍 {song.likes || 0}</span>
                 <span>👎 {song.dislikes || 0}</span>
                 
-                {/* Dugme za Like */}
+                    {user?.typeOfUser === "standard" && (
+        <>
                 <button 
                   style={{ 
                     backgroundColor: song.vote === "like" ? "green" : "transparent",
@@ -143,7 +195,6 @@ export default function VotingSection({ songId }) {
                   Like
                 </button>
                 
-                {/* Dugme za Dislike */}
                 <button 
                   style={{ 
                     backgroundColor: song.vote === "dislike" ? "red" : "transparent",
@@ -154,6 +205,7 @@ export default function VotingSection({ songId }) {
                 >
                   Dislike
                 </button>
+                  </>)}
               </div>
             ))
           ) : (
@@ -162,17 +214,30 @@ export default function VotingSection({ songId }) {
         </div>
       )}
 
-      {/* --- DEO 2: Pretraga i dodavanje novih --- */}
+      
+     {user?.typeOfUser === "standard" && (
+        <>
       <h2>Pretraži i dodaj sličnu pesmu</h2>
       <SongSearchBar onSearch={handleSearch} />
+          <SongSearchResults 
+            songs={results}
+            loading={loadingSearch}
+            searchQuery={searchQuery}
+            onSongSelect={handleInsert} 
+          />
 
-      {/* Prosleđujemo handleInsert za onClick funkciju na kartici iz search-a */}
-      <SongSearchResults 
-        songs={results}
-        loading={loadingSearch}
-        searchQuery={searchQuery}
-        onSongSelect={handleInsert} 
-      />
+          {hasMoreSearch && !loadingSearch && (
+            <div style={{ marginTop: "15px" }}>
+              <button 
+                className="glass-button" 
+                onClick={handleLoadMore}
+              >
+                Prikaži više
+              </button>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

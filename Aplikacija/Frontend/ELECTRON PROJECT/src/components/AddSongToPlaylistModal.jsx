@@ -104,29 +104,13 @@ export default function AddSongToPlaylistModal({ song, onClose }) {
                   : "transparent",
               }}
             >
-              <CatalogCard item={playlist} type="playlist" />
+          <CatalogCard 
+  item={playlist} 
+  type="playlist"
+  disableNavigation={true}
+/>
               
-              {isSelected && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "-5px",
-                    right: "-5px",
-                    background: "#4caf50",
-                    color: "white",
-                    borderRadius: "50%",
-                    width: "24px",
-                    height: "24px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontWeight: "bold",
-                    boxShadow: "0 2px 5px rgba(0,0,0,0.5)",
-                  }}
-                >
-                  ✓
-                </div>
-              )}
+          
             </div>
           );
         })}

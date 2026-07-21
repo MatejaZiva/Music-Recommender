@@ -10,7 +10,6 @@ import { CSS } from "@dnd-kit/utilities";
 import { postSongToPage } from "../../api/userApi";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useImageUrl } from "../../utils/useImageUrl";
 
 
 
@@ -26,6 +25,7 @@ export default function SongCard({
   onCardClick 
 }) {
   const navigate = useNavigate();
+const user = useStore((s) => s.user);
   const {t} = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({ id: song?.id });
@@ -48,8 +48,9 @@ export default function SongCard({
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
 
   // const imgSrc = getImageUrl(song?.pictureLocation) || songAlternative;
-  const imgSrc = useImageUrl(song?.pictureLocation) || songAlternative;
+  const imgSrc = getImageUrl(song?.pictureLocation) || songAlternative;
   const isActive = currentSong?.id === song?.id;
+
 
   const handlePlay = async (e) => {
     e.stopPropagation();
@@ -138,16 +139,19 @@ export default function SongCard({
             <Ellipsis />
           </div>
 
-          <UniversalMenu
-            open={open}
-            onClose={() => setOpen(false)}
-            items={[
-              { label: t("Add to playlist"), onClick: () => setShowPlaylistModal(true) },
-              { label: t("Remove from playlist"), danger: true, onClick: () => onDelete?.(song.id) },
-              { label: t("Add to queue"), onClick: () => useStore.getState().addToQueue(song) },
-              { label: t("Add to favourite songs"), onClick: () => postSongToPage?.(song.id) },
-            ]}
-          />
+<UniversalMenu
+  open={open}
+  onClose={() => setOpen(false)}
+  items={[
+    { label: t("Add to queue"), onClick: () => useStore.getState().addToQueue(song) },
+    
+    // Ako je uslov tačan, ubacuje se niz sa ove dve opcije, u suprotnom se ubacuje prazan niz []
+    ...(user?.typeOfUser === "standard" ? [
+      { label: t("Add to playlist"), onClick: () => setShowPlaylistModal(true) },
+      { label: t("Add to favourite songs"), onClick: () => postSongToPage?.(song.id) }
+    ] : [])
+  ]}
+/>
         </div>
       </div>
 

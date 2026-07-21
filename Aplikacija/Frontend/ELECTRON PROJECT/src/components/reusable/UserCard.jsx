@@ -3,7 +3,6 @@ import getImageUrl from "../../utils/getImageUrl";
 import userFallback from "../../assets/userAlternative.jpg";
 import { sendFriendRequest, declineFriendRequest, unfriend } from "../../api/friendApi";
 import useStore from "../../store/store"; 
-import { useImageUrl } from "../../utils/useImageUrl";
 
 export default function UserCard({ user }) {
   const navigate = useNavigate();
@@ -14,7 +13,7 @@ export default function UserCard({ user }) {
   const setFriends = useStore((state) => state.setFriends);
 
   // const imgSrc = getImageUrl(user.pictureLocation) || userFallback;
-  const imgSrc = useImageUrl(user.pictureLocation) || userFallback;
+  const imgSrc = getImageUrl(user.pictureLocation) || userFallback;
 
   const isFriend = friends.some((f) => f.id === user.id);
   const hasSentRequest = sentRequests.some((r) => r.id === user.id);

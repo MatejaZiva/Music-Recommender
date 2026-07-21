@@ -2,7 +2,6 @@ import { useNavigate } from "react-router-dom";
 import { useRef, useState, useEffect } from "react";
 import useFriendStore from "../store/usefriendStore";
 import getImageUrl from "../utils/getImageUrl";
-import { useImageUrl } from "../utils/useImageUrl";
 import userAlternative from "../assets/userAlternative.jpg";
 import { changeUserBio, updatePicture } from "../api/userApi";
 import {
@@ -16,7 +15,7 @@ import { sendUnfollow } from "../api/sendInfo/sendUnfollow";
 import { sendFollow } from "../api/sendInfo/sendFollow";
 import socket from "../socket/socket"; 
 
-import { banUser } from "../api/adminApi"; 
+import { banUser, unbanUser, deleteUser } from "../api/adminApi"; // Uvezani unbanUser i deleteUser
 import { BanUser } from "./AdminFunctions";
 import { useTranslation } from "react-i18next";
 
@@ -34,6 +33,8 @@ export default function UserHeader({
   didISendIt,
   viewingUser,
   isFollowing,
+  isBanned, // Prihvatamo isBanned
+  isBannedForever, // Prihvatamo isBannedForever
 }) {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -46,6 +47,10 @@ export default function UserHeader({
   const [localDidISendIt, setLocalDidISendIt] = useState(didISendIt);
   const [localIsFollowing, setLocalIsFollowing] = useState(isFollowing);
   
+  // Lokalna stanja za dinamičko ažuriranje UI-ja bez ponovnog učitavanja cele stranice
+  const [bannedState, setBannedState] = useState(isBanned);
+  const [bannedForeverState, setBannedForeverState] = useState(isBannedForever);
+
   const [followersCount, setFollowersCount] = useState(numberOfFollowers);
 
   const isAdmin = viewingUser === "administrator";
@@ -66,6 +71,11 @@ export default function UserHeader({
     setLocalFriendStatus(friendStatus);
     setLocalDidISendIt(didISendIt);
   }, [friendStatus, didISendIt]);
+
+  useEffect(() => {
+    setBannedState(isBanned);
+    setBannedForeverState(isBannedForever);
+  }, [isBanned, isBannedForever]);
 
   useEffect(() => {
     const handleNewRequest = (data) => {
@@ -107,8 +117,7 @@ export default function UserHeader({
   }, [userId]);
 
   const isBlob = typeof picture === "string" && picture.startsWith("blob:");
-  // const imgSrc = isBlob ? picture : getImageUrl(picture) || fallbackPicture;
-  const imgSrc = isBlob ? picture : useImageUrl(picture) || fallbackPicture;
+  const imgSrc = isBlob ? picture : getImageUrl(picture) || fallbackPicture;
 
   const [bioEditMod, setBioEditMod] = useState(false);
   const [currentBio, setCurrentBio] = useState(bio || "");
@@ -269,6 +278,28 @@ export default function UserHeader({
     }
   };
 
+  // Handleri za Unban i Delete Korisnika
+  const handleUnban = async () => {
+    try {
+      await unbanUser(userId);
+      setBannedState(false);
+      setBannedForeverState(false);
+    } catch (err) {
+      console.error("Greška pri unbanu korisnika:", err);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (window.confirm(t("Are you sure you want to permanently delete this user?"))) {
+      try {
+        await deleteUser(userId);
+        navigate(-1); // Vraćamo administratora na prethodnu stranicu nakon brisanja
+      } catch (err) {
+        console.error("Greška pri brisanju korisnika:", err);
+      }
+    }
+  };
+
   return (
     <div className="user-header">
       <img
@@ -342,7 +373,31 @@ export default function UserHeader({
             }}>
               {t("ADMIN CONTROLS")}
             </span>
-            <BanUser userId={userId} banAction={banUser} />
+
+            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+              {/* Ban sekcija ako korisnik nije banovan uopšte */}
+              {!bannedState && !bannedForeverState && (
+                <BanUser userId={userId} banAction={banUser} />
+              )}
+
+              {/* Ako je bilo kako banovan (bilo privremeno ili trajno), prikazujemo Unban dugme */}
+              {(bannedState || bannedForeverState) && (
+                <button className="glass-button" onClick={handleUnban}>
+                  {t("Unban User")}
+                </button>
+              )}
+
+              {/* Ako je trajno banovan (isBannedForever === true), prikazujemo i Delete User dugme */}
+              {bannedForeverState && (
+                <button 
+                  className="glass-button" 
+                  style={{ color: "#ff4d4d", borderColor: "#ff4d4d" }} 
+                  onClick={handleDeleteUser}
+                >
+                  {t("Delete User")}
+                </button>
+              )}
+            </div>
           </div>
         )}
 

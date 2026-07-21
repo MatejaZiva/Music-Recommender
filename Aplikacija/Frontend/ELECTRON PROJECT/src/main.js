@@ -38,13 +38,13 @@ const createWindow = () => {
 
   setInterval(async () => {
     const cookies = await ses.cookies.get({
-      url: 'https://groove-wired-ensnare.ngrok-free.dev'
+      url: 'https://192.168.1.30:3000'
     });
   }, 5000);
 
 
   ses.cookies.set({
-    url: 'https://groove-wired-ensnare.ngrok-free.dev', 
+    url: 'https://192.168.1.30:3000', 
     name: 'electron_test_cookie',
     value: 'working_fine',
     expirationDate: Math.floor(Date.now() / 1000) + 3600 

@@ -2,7 +2,7 @@ import { apiFetch } from "../../apiClient";
 
 export async function sendcopyPlaylist(playlist_id, owner_id) {
     const res = await apiFetch(
-        `https://groove-wired-ensnare.ngrok-free.dev/playlist/copy/${playlist_id}/user/${owner_id}`,
+        `https://192.168.1.30:3000/playlist/copy/${playlist_id}/user/${owner_id}`,
         {
             method: "GET",
             credentials: "include",

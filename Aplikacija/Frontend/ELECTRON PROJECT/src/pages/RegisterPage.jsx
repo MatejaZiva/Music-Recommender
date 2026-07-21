@@ -152,7 +152,7 @@ export default function RegisterPage() {
           {step === 1 ? (
             /* --- PRIKAZ FORME ZA REGISTRACIJU --- */
             <form onSubmit={handleRegisterSubmit} id="login_form">
-              <h1>{t("Register:")}</h1>
+              <h1>{t("Register: ")}</h1>
 
               <label htmlFor="name">{t("Name: ")}</label>
               <input type="text" id="name" name="name" required />
@@ -160,7 +160,7 @@ export default function RegisterPage() {
               <label htmlFor="username">{t("Email: ")}</label>
               <input type="email" id="username" name="username" required />
 
-              <label htmlFor="password">{t("Password:")}</label>
+              <label htmlFor="password">{t("Password: ")}</label>
               <input type="password" id="password" name="password" required />
 
               <label htmlFor="confirmPassword">{t("Confirm password: ")}</label>

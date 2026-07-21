@@ -2,7 +2,7 @@ import { apiFetch } from "../../apiClient";
 
 export async function sendRemoveSongInPlaylist(playlist_id, bodyData) {
     const res = await apiFetch(
-        `https://groove-wired-ensnare.ngrok-free.dev/playlist/${playlist_id}/songs`,
+        `https://192.168.1.30:3000/playlist/${playlist_id}/songs`,
         {
             method: "DELETE",
             credentials: "include",

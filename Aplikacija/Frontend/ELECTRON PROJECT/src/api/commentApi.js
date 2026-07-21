@@ -14,14 +14,14 @@ const normalizeCommentsResponse = async (res) => {
 
 export const getInitialComments = async (songId, sortBy = "newest") => {
   const timeStamp = Date.now();
-  const url = `https://groove-wired-ensnare.ngrok-free.dev/comment/list/${songId}?sort=${sortBy}&timeStamp=${timeStamp}`;
+  const url = `https://192.168.1.30:3000/comment/list/${songId}?sort=${sortBy}&timeStamp=${timeStamp}`;
   const res = await apiFetch(url, { method: "GET", credentials: "include" });
   return normalizeCommentsResponse(res);
 };
 
 export const getMoreComments = async (songId, sortBy, lastComment, timeStamp) => {
 
-  const url = `https://groove-wired-ensnare.ngrok-free.dev/comment/list/more/${songId}?timeStamp=${timeStamp}&sort=${sortBy}`;
+  const url = `https://192.168.1.30:3000/comment/list/more/${songId}?timeStamp=${timeStamp}&sort=${sortBy}`;
 
   let body = { 
     lastCommentId: parseInt(lastComment.id, 10) 
@@ -45,7 +45,7 @@ export const getMoreComments = async (songId, sortBy, lastComment, timeStamp) =>
 };
 
 export const postComment = async (songId, commentData) => {
-  const url = `https://groove-wired-ensnare.ngrok-free.dev/comment/post/${songId}`;
+  const url = `https://192.168.1.30:3000/comment/post/${songId}`;
   return apiFetch(url, {
     method: "POST",
     credentials: "include",
@@ -55,11 +55,11 @@ export const postComment = async (songId, commentData) => {
 }; 
 
 export const likeComment = (commentId, songId) => {
-  const url = `https://groove-wired-ensnare.ngrok-free.dev/comment/like/${commentId}/song/${songId}`;
+  const url = `https://192.168.1.30:3000/comment/like/${commentId}/song/${songId}`;
   return apiFetch(url, { method: "PATCH", credentials: "include" });
 };
 
 export const deleteComment = (commentId, songId) => {
-  const url = `https://groove-wired-ensnare.ngrok-free.dev/comment/delete/${commentId}/song/${songId}`;
+  const url = `https://192.168.1.30:3000/comment/delete/${commentId}/song/${songId}`;
   return apiFetch(url, { method: "DELETE", credentials: "include" });
 };

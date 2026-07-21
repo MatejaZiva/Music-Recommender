@@ -1,6 +1,6 @@
 import { apiFetch } from "./apiClient";
 
-const BASE_URL = "https://groove-wired-ensnare.ngrok-free.dev/notification";
+const BASE_URL = "https://192.168.1.30:3000/notification";
 
 export const getNotificationsCount = () =>
   apiFetch(`${BASE_URL}/count`, {
@@ -9,22 +9,27 @@ export const getNotificationsCount = () =>
   });
 
 export const getInitialNotifications = (timeStamp) =>
-  apiFetch(`${BASE_URL}/load/${timeStamp}`, {
+  apiFetch(`${BASE_URL}/load/${encodeURIComponent(timeStamp)}`, {
     method: "GET",
     credentials: "include",
   });
 
-export const getMoreNotifications = (timeStamp, lastIsRead, lastCreatedAt, lastId) =>
-  apiFetch(
-    `${BASE_URL}/load/more/${timeStamp}/${lastIsRead}/${lastCreatedAt}/${lastId}`,
+export const getMoreNotifications = (timeStamp, lastCreatedAt, lastId) => {
+  const safeTimeStamp = encodeURIComponent(timeStamp);
+  const safeCreatedAt = encodeURIComponent(lastCreatedAt);
+  const safeLastId = encodeURIComponent(lastId);
+
+  return apiFetch(
+    `${BASE_URL}/load/more/${safeTimeStamp}/${safeCreatedAt}/${safeLastId}`,
     {
       method: "GET",
       credentials: "include",
     }
   );
+};
 
 export const removeSingleNotification = (notificationId) =>
-  apiFetch(`${BASE_URL}/remove/${notificationId}`, {
+  apiFetch(`${BASE_URL}/remove/${encodeURIComponent(notificationId)}`, {
     method: "DELETE",
     credentials: "include",
   });

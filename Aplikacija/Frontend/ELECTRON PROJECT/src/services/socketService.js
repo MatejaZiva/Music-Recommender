@@ -2,6 +2,32 @@ import socket from "../socket/socket";
 import useFriendStore from "../store/usefriendStore";
 import useNotificationStore from "../store/useNotificationStore";
 
+// ==========================================
+// UNIVERZALNI HELPER ZA VAĐENJE PODATAKA
+// ==========================================
+// Traži sliku, ime i ID u svim mogućim varijacijama koje backend može da pošalje
+function extractSourceInfo(data, rawNotif = {}) {
+  const source = 
+    data?.user || 
+    data?.artist || 
+    data?.artistInfo || 
+    data?.sender || 
+    data?.commentInfo?.user ||
+    rawNotif?.user || 
+    rawNotif?.sender || 
+    data || 
+    {};
+
+  return {
+    id: source.id || source._id || source.userId || rawNotif.sourceUserId || rawNotif.userId || data?.sourceUserId || "",
+    name: source.username || source.name || source.displayName || rawNotif.sourceUserName || rawNotif.name || data?.sourceUserName || "Korisnik",
+    image: source.pictureLocation || source.profileImageUrl || source.avatar || source.image || rawNotif.pictureLocation || rawNotif.image || data?.pictureLocation || ""
+  };
+}
+
+// ==========================================
+// FRIEND STORE HANDLERI
+// ==========================================
 function handleNewFriendRequest(data) {
   const user = data?.user;
   if (!user) return;
@@ -26,83 +52,149 @@ function handleFriendRequestRemoved(data) {
   useFriendStore.getState().removeFriendRequest(user.id);
 }
 
-function handleNewFollower(data) {
-  const rawNotification = data?.notification || data;
-  
-  if (!rawNotification.notificationsId && data?.user) {
-    const customNotif = {
-      notificationsId: crypto.randomUUID(),
-      notificationType: "new_follower",
-      entityId: data.user.id || data.user._id,
-      sourceUserName: data.user.username || data.user.name || "Neko",
-      pictureLocation: data.user.pictureLocation || data.user.profileImageUrl,
-      message: "te sada prati",
-      createdAt: new Date().toISOString()
-    };
-    useNotificationStore.getState().addRawNotification(customNotif, "te sada prati");
-    return;
-  }
+// ==========================================
+// NOTIFICATION HANDLERI (USKLAĐENI SA UI)
+// ==========================================
 
-  useNotificationStore.getState().addRawNotification(rawNotification, "te sada prati");
+function handleNewFollower(data) {
+  const rawNotif = data?.notification || data || {};
+  const source = extractSourceInfo(data, rawNotif);
+  
+  const normalizedNotif = {
+    notificationsId: rawNotif.notificationsId || crypto.randomUUID(),
+    notificationType: "new_follower",
+    entityId: rawNotif.entityId || source.id,
+    sourceUserId: source.id, // Ključno za rutiranje na profil!
+    sourceUserName: source.name,
+    pictureLocation: source.image,
+    message: "je počeo/la da te prati", // Usklađeno sa NotificationList.jsx
+    createdAt: rawNotif.createdAt || new Date().toISOString()
+  };
+
+  useNotificationStore.getState().addRawNotification(normalizedNotif, normalizedNotif.message);
 }
 
 function handleFriendRequestAccepted(data) {
-  const rawNotification = data?.notification || data; 
+  const rawNotif = data?.notification || data || {};
   const user = data?.user;
   
   if (user) {
     useFriendStore.getState().onFriendAccepted(user);
   }
-  useNotificationStore.getState().addRawNotification(rawNotification, "prihvatio/la je tvoj zahtev za prijateljstvo");
+
+  const source = extractSourceInfo(data, rawNotif);
+
+  const normalizedNotif = {
+    notificationsId: rawNotif.notificationsId || crypto.randomUUID(),
+    notificationType: "friend_request_accepted",
+    entityId: rawNotif.entityId || source.id,
+    sourceUserId: source.id,
+    sourceUserName: source.name,
+    pictureLocation: source.image,
+    message: "prihvatio/la je tvoj zahtev za prijateljstvo",
+    createdAt: rawNotif.createdAt || new Date().toISOString()
+  };
+
+  useNotificationStore.getState().addRawNotification(normalizedNotif, normalizedNotif.message);
 }
 
 function handleAlbumRelease(data) {
-  const rawNotification = data?.notification || data;
-  useNotificationStore.getState().addRawNotification(rawNotification, "je objavio/la novi album");
+  const rawNotif = data?.notification || data || {};
+  const source = extractSourceInfo(data, rawNotif);
+
+  const normalizedNotif = {
+    notificationsId: rawNotif.notificationsId || crypto.randomUUID(),
+    notificationType: "album_release",
+    entityId: rawNotif.entityId || data?.albumId || data?.album?.id || source.id,
+    sourceUserId: source.id,
+    sourceUserName: source.name,
+    pictureLocation: source.image || data?.album?.coverImage || "",
+    message: "je objavio/la novi album",
+    createdAt: rawNotif.createdAt || new Date().toISOString()
+  };
+
+  useNotificationStore.getState().addRawNotification(normalizedNotif, normalizedNotif.message);
 }
+
 function handleSingleRelease(data) {
-  const rawNotification = data?.notification || data;
-  useNotificationStore.getState().addRawNotification(rawNotification, "je objavio/la novi singl");
+  const rawNotif = data?.notification || data || {};
+  const source = extractSourceInfo(data, rawNotif);
+
+  const normalizedNotif = {
+    notificationsId: rawNotif.notificationsId || crypto.randomUUID(),
+    notificationType: "single_release",
+    entityId: rawNotif.entityId || data?.songId || data?.song?.id || source.id,
+    sourceUserId: source.id,
+    sourceUserName: source.name,
+    pictureLocation: source.image || data?.song?.coverImage || "",
+    message: "je objavio/la novi singl",
+    createdAt: rawNotif.createdAt || new Date().toISOString()
+  };
+
+  useNotificationStore.getState().addRawNotification(normalizedNotif, normalizedNotif.message);
 }
 
 function handleCustomNotification(data) {
   if (!data) return;
+  const rawNotif = data?.notification || data || {};
+  
+  // Ekstraktor će naći sliku čak i ako je artist pod data.artist umesto data.artistInfo
+  const source = extractSourceInfo(data, rawNotif);
 
-  const customNotif = {
-    notificationsId: data.notificationsId || crypto.randomUUID(),
-    notificationType: data.type || "custom",
-    entityId: data.artistInfo?.id, 
-    sourceUserName: data.artistInfo?.name || "Artist", 
-    pictureLocation: data.artistInfo?.pictureLocation, 
-    message: data.message || "ti je poslao poruku", 
-    createdAt: new Date().toISOString()
+  const normalizedNotif = {
+    notificationsId: rawNotif.notificationsId || data.notificationsId || crypto.randomUUID(),
+    notificationType: rawNotif.notificationType || data.type || "custom",
+    entityId: rawNotif.entityId || data.entityId || data.targetId || source.id,
+    sourceUserId: source.id,
+    sourceUserName: source.name || "Artist",
+    pictureLocation: source.image, // Ovde je rešen problem prazne slike!
+    message: rawNotif.message || data.message || "ti je poslao/la poruku",
+    createdAt: rawNotif.createdAt || data.createdAt || new Date().toISOString()
   };
 
-  useNotificationStore.getState().addRawNotification(customNotif, customNotif.message);
+  useNotificationStore.getState().addRawNotification(normalizedNotif, normalizedNotif.message);
 }
 
 function handleCommentLiked(data) {
   if (!data) return;
+  const rawNotif = data?.notification || data || {};
+  const source = extractSourceInfo(data, rawNotif);
 
-  const rawNotification = {
-    notificationsId: crypto.randomUUID(), 
+  const normalizedNotif = {
+    notificationsId: rawNotif.notificationsId || crypto.randomUUID(),
     notificationType: "comment_like",
-    entityId: data.commentInfo?.id, 
-    sourceUserName: data.user?.username || data.user?.name || "Neko", 
-    pictureLocation: data.user?.pictureLocation || data.user?.profileImageUrl, 
-    message: "je lajkovao/la tvoj komentar", 
-    createdAt: new Date().toISOString()
+    entityId: rawNotif.entityId || data.commentInfo?.songId || data.commentInfo?.id,
+    sourceUserId: source.id,
+    sourceUserName: source.name,
+    pictureLocation: source.image,
+    message: "je lajkovao/la tvoj komentar",
+    createdAt: rawNotif.createdAt || new Date().toISOString()
   };
 
-  useNotificationStore.getState().addRawNotification(rawNotification, "je lajkovao/la tvoj komentar");
+  useNotificationStore.getState().addRawNotification(normalizedNotif, normalizedNotif.message);
 }
 
 function handleNewNotification(data) {
-  const rawNotification = data?.notification || data;
-  if (!rawNotification) return;
+  const rawNotif = data?.notification || data;
+  if (!rawNotif) return;
   
-  useNotificationStore.getState().addRawNotification(rawNotification, rawNotification.message || "Nova notifikacija");
+  const source = extractSourceInfo(data, rawNotif);
+  
+  const normalizedNotif = {
+    ...rawNotif,
+    notificationsId: rawNotif.notificationsId || crypto.randomUUID(),
+    sourceUserId: source.id,
+    sourceUserName: source.name,
+    pictureLocation: source.image || rawNotif.pictureLocation || "",
+    createdAt: rawNotif.createdAt || new Date().toISOString()
+  };
+
+  useNotificationStore.getState().addRawNotification(normalizedNotif, rawNotif.message || "Nova notifikacija");
 }
+
+// ==========================================
+// REGISTRACIJA LISTENERA
+// ==========================================
 export function registerSocketListeners() {
   unregisterSocketListeners();
 

@@ -2,7 +2,7 @@ import { apiFetch } from "../apiClient";
 
 export async function fetchAlbums(artist_id) {
     const res = await apiFetch(
-        `https://groove-wired-ensnare.ngrok-free.dev/artist/${artist_id}`,
+        `https://192.168.1.30:3000/artist/${artist_id}`,
         {
             method: "GET",
             credentials: "include",

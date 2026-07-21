@@ -2,7 +2,7 @@ import { apiFetch } from "../apiClient";
 
 export async function fetchPlaylists(user_id) {
     const res = await apiFetch(
-        `https://groove-wired-ensnare.ngrok-free.dev/playlist/all/${user_id}`,
+        `https://192.168.1.30:3000/playlist/all/${user_id}`,
         {
             method: "GET",
             credentials: "include",

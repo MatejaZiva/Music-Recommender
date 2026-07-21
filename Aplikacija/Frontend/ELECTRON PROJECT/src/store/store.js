@@ -8,13 +8,13 @@ import { devtools } from "zustand/middleware";
 let currentAudioBlobUrl = null;
 
 const loadSongWithUrl = async (song) => {
-  const res = await apiFetch(`https://groove-wired-ensnare.ngrok-free.dev/song/temp/${song.id}`);
+  const res = await apiFetch(`https://192.168.1.30:3000/song/temp/${song.id}`);
 
   if (!res.ok) throw new Error("No permission");
   const data = await res.json();
   console.log(data);
 
-  const audioEndpoint = `https://groove-wired-ensnare.ngrok-free.dev/song/play?songId=${data.songId}&expDate=${data.expDate}&signature=${data.signature}`;
+  const audioEndpoint = `https://192.168.1.30:3000/song/play?songId=${data.songId}&expDate=${data.expDate}&signature=${data.signature}`;
 
   const audioRes = await apiFetch(audioEndpoint, {
     method: "GET",
@@ -43,7 +43,7 @@ const useStore = create(
   devtools((set, get) => {
     audioService.onEnded = () => {
       const { loopMode } = get();
-      
+
       if (loopMode === "one") {
         audioService.setTime(0);
         audioService.play();
@@ -69,16 +69,16 @@ const useStore = create(
 
     return {
       queue: [],
-      originalQueue: [], 
+      originalQueue: [],
       currentSong: null,
       isPlaying: false,
       volume: 0.5,
       time: 0,
       duration: 0,
       currentIndex: -1,
-      shuffle: false,
+      // Izbačeno je stanje shuffle jer je sada u pitanju samo akcija
       timeSyncStarted: false,
-      loopMode: "off", 
+      loopMode: "off",
 
       swatches: null,
       setSwatches: (swatches) => set({ swatches: swatches }),
@@ -110,7 +110,7 @@ const useStore = create(
       setUnreadNotificationCount: (count) =>
         set({ unreadNotificationCount: count }),
 
-      //USER 
+      //USER
       user: null,
       typeOfUser: null,
       accessToken: null,
@@ -142,7 +142,7 @@ const useStore = create(
 
         set({
           queue: upcomingQueue,
-          originalQueue: songList, 
+          originalQueue: songList,
           currentSong: song,
           currentIndex: startIndex,
           isPlaying: true,
@@ -184,7 +184,7 @@ const useStore = create(
       setUser: (user, accessToken) =>
         set({ user, accessToken, isAuthenticated: true }),
 
-logout: async () => {
+      logout: async () => {
         try {
           await logoutUser();
         } catch (err) {
@@ -201,21 +201,27 @@ logout: async () => {
             .catch((err) => console.error("Greška pri gašenju soketa:", err));
 
           import("../services/socketService")
-            .then(({ unregisterSocketListeners }) => unregisterSocketListeners())
-            .catch((err) => console.error("Greška pri brisanju listenera:", err));
+            .then(({ unregisterSocketListeners }) =>
+              unregisterSocketListeners(),
+            )
+            .catch((err) =>
+              console.error("Greška pri brisanju listenera:", err),
+            );
 
           import("./useNotificationStore")
             .then(({ default: useNotificationStore }) => {
               useNotificationStore.getState().clearAllNotifications();
             })
-            .catch((err) => console.error("Greška pri brisanju notifikacija:", err));
+            .catch((err) =>
+              console.error("Greška pri brisanju notifikacija:", err),
+            );
 
           set({
             user: null,
             typeOfUser: null,
             isAuthenticated: false,
             accessToken: null,
-            
+
             // Audio i Plejer
             timeSyncStarted: false,
             queue: [],
@@ -226,9 +232,8 @@ logout: async () => {
             time: 0,
             duration: 0,
             loopMode: "off",
-            shuffle: false,
             currentAlbum: null,
-            
+
             friends: [],
             friendRequests: [],
             sentRequests: [],
@@ -289,7 +294,7 @@ logout: async () => {
 
             set({
               currentSong: prevSong,
-              queue: [], 
+              queue: [],
               currentIndex: lastIndex,
               isPlaying: true,
             });
@@ -301,7 +306,7 @@ logout: async () => {
               console.error(err);
             }
           }
-          return; 
+          return;
         }
 
         const prevIndex = currentIndex - 1;
@@ -324,14 +329,12 @@ logout: async () => {
       },
 
       playNextSong: async () => {
-        const { queue, originalQueue, loopMode, shuffle, currentIndex } = get();
+        const { queue, originalQueue, loopMode, currentIndex } = get();
 
         if (queue.length === 0) {
           if (loopMode === "all" && originalQueue.length > 0) {
+            // Ako je uključeno ponavljanje, jednostavno vraćamo red na originalQueue (od prve pesme)
             let resetQueue = [...originalQueue];
-            if (shuffle) {
-              resetQueue = shuffleArray(resetQueue);
-            }
             const nextSong = resetQueue[0];
             const newQueue = resetQueue.slice(1);
 
@@ -376,17 +379,20 @@ logout: async () => {
 
       playQueueSong: async (queueIndex) => {
         const { queue, originalQueue } = get();
-        
+
         const songToPlay = queue[queueIndex];
-        
+
         const newQueue = queue.slice(queueIndex + 1);
-        
-        const newCurrentIndex = originalQueue.findIndex(s => s.id === songToPlay.id);
+
+        const newCurrentIndex = originalQueue.findIndex(
+          (s) => s.id === songToPlay.id,
+        );
 
         set({
           currentSong: songToPlay,
           queue: newQueue,
-          currentIndex: newCurrentIndex !== -1 ? newCurrentIndex : get().currentIndex,
+          currentIndex:
+            newCurrentIndex !== -1 ? newCurrentIndex : get().currentIndex,
           isPlaying: true,
         });
 
@@ -398,11 +404,11 @@ logout: async () => {
         }
       },
 
+      // IZMENJENA FUNKCIJA: Samo promeni redosled u nizu, bez čuvanja boolean "shuffle" u state-u
       setShuffle: () => {
-        const { queue, shuffle } = get();
+        const { queue } = get();
         set({
           queue: shuffleArray([...queue]),
-          shuffle: true,
         });
       },
 
@@ -453,9 +459,7 @@ logout: async () => {
           };
         }),
     };
-  })
+  }),
 );
 
 export default useStore;
-
-

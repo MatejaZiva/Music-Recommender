@@ -26,6 +26,7 @@ import  useStore  from "./store/store";
 import RouteTracker from "./components/RouteTracker";
 import NotFoundPage from "./pages/NotFoundPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ChangePasswordPage from "./pages/ChangePassowrdPage";
 
 
 
@@ -115,6 +116,7 @@ root.render(
           <Route path="/song/:songId" element={<SongPage />} />
           <Route path="/playlists" element={<PlaylistPage />} />
           <Route path="/dev/user-test" element={<UserTest />} />
+          <Route path="/change-password" element={<ChangePasswordPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

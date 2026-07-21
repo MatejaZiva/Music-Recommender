@@ -7,7 +7,7 @@ export async function sendSongToPlaylist(playlist_id, song_id) {
 
     try {
         const res = await apiFetch(
-            `https://groove-wired-ensnare.ngrok-free.dev/playlist/${playlist_id}/song/${song_id}`,
+            `https://192.168.1.30:3000/playlist/${playlist_id}/song/${song_id}`,
             {
                 method: "PUT",
                 credentials: "include",

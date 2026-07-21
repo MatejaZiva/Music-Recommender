@@ -9,11 +9,9 @@ import {
   Repeat,
   Repeat1,
 } from "lucide-react";
-import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 export default function Playback() {
-  const { t } = useTranslation();
   const currentSong = useStore((s) => s.currentSong);
   const togglePlay = useStore((s) => s.togglePlay);
   const changeVolume = useStore((s) => s.changeVolume);
@@ -24,7 +22,7 @@ export default function Playback() {
   const playPreviousSong = useStore((s) => s.playPreviousSong);
   const playNextSong = useStore((s) => s.playNextSong);
 
-  const shuffleEnabled = useStore((s) => s.shuffle);
+  // Funkcija za mešanje redosleda u redu čekanja (sada je jednokratna akcija bez svetljenja)
   const setShuffle = useStore((s) => s.setShuffle);
 
   const loopMode = useStore((s) => s.loopMode);
@@ -34,12 +32,13 @@ export default function Playback() {
   const swatches = useStore((s) => s.swatches);
   const navigate = useNavigate();
 
-  const dynamicStyle = {
-    background: `linear-gradient(to right, ${swatches?.vibrant1 || "#ffffff"}, ${swatches?.vibrant2 || "#000000"})`,
-    position: "absolute",
-    height: "100%",
-    borderRadius: "999px",
-  };
+  // Kreiramo dinamički gradijent
+  const dynamicStyle =
+    swatches?.vibrant1 && swatches?.vibrant2
+      ? {
+          background: `linear-gradient(to right, ${swatches.vibrant1}, ${swatches.vibrant2})`,
+        }
+      : {};
 
   const songDisplay = currentSong?.ownerName
     ? `${currentSong.ownerName} - ${currentSong.name} *** `
@@ -88,27 +87,25 @@ export default function Playback() {
           <button className="glass-button" onClick={playPreviousSong}>
             <SkipBack />
           </button>
-
           <button className="glass-button" onClick={togglePlay}>
             {isPlaying ? <Pause /> : <Play />}
           </button>
-
           <button className="glass-button" onClick={playNextSong}>
             <SkipForward />
           </button>
 
-          <button
-            className="glass-button"
-            onClick={setShuffle}
-            style={{ color: shuffleEnabled ? "#4ade80" : "inherit" }}
-          >
+          {/* Shuffle više nema dinamički style jer ne treba da svetli stalno */}
+          <button className="glass-button" onClick={setShuffle}>
             <Shuffle />
           </button>
 
+          {/* Loop svetli ako je "one" ili "all", ne svetli samo kada je "off" */}
           <button
             className="glass-button"
             onClick={toggleLoop}
-            style={{ color: loopMode !== "off" ? "#4ade80" : "inherit" }}
+            style={{
+              color: loopMode !== "off" ? "rgb(15,196,173)" : "inherit",
+            }}
           >
             {loopMode === "one" ? <Repeat1 /> : <Repeat />}
           </button>
@@ -127,10 +124,15 @@ export default function Playback() {
         </div>
       </div>
 
-      <div className="pb-bottom" style={{ display: "flex", alignItems: "center" }}>
+      <div
+        className="pb-bottom"
+        style={{ display: "flex", alignItems: "center" }}
+      >
         <div className="pb-time">
-          {Math.floor(time / 60)}:{String(Math.floor(time % 60)).padStart(2, "0")} /{" "}
-          {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, "0")}
+          {Math.floor(time / 60)}:
+          {String(Math.floor(time % 60)).padStart(2, "0")} /{" "}
+          {Math.floor(duration / 60)}:
+          {String(Math.floor(duration % 60)).padStart(2, "0")}
         </div>
 
         <div className="pb-seek" style={{ flex: 1, padding: "0 10px" }}>
@@ -142,10 +144,7 @@ export default function Playback() {
             onValueChange={(val) => seek(val[0])}
           >
             <Slider.Track className="SliderTrack">
-              <Slider.Range
-                className={!swatches ? "SliderRange" : undefined}
-                style={swatches ? dynamicStyle : undefined}
-              />
+              <Slider.Range className="SliderRange" style={dynamicStyle} />
             </Slider.Track>
             <Slider.Thumb className="SliderThumb" />
           </Slider.Root>
@@ -160,10 +159,7 @@ export default function Playback() {
             onValueChange={(val) => changeVolume(val[0])}
           >
             <Slider.Track className="SliderTrack">
-              <Slider.Range
-                className={!swatches ? "SliderRange" : undefined}
-                style={swatches ? dynamicStyle : undefined}
-              />
+              <Slider.Range className="SliderRange" style={dynamicStyle} />
             </Slider.Track>
             <Slider.Thumb className="SliderThumb" />
           </Slider.Root>

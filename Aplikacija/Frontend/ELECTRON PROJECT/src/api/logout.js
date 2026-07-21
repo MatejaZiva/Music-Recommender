@@ -1,6 +1,6 @@
 
 export const logoutUser = async () => {
-    const response = await fetch("https://groove-wired-ensnare.ngrok-free.dev/refresh/logout", {
+    const response = await fetch("https://192.168.1.30:3000/refresh/logout", {
         method: "POST",
         credentials: "include",
     });

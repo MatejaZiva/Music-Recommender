@@ -2,7 +2,7 @@ import { apiFetch } from "../../apiClient";
 
 export async function sendUpdatePlaylistOrder(playlist_id, songs) {
     const res = await apiFetch(
-        `https://groove-wired-ensnare.ngrok-free.dev/playlist/order/${playlist_id}`,
+        `https://192.168.1.30:3000/playlist/order/${playlist_id}`,
         {
             method: "PATCH", 
             credentials: "include",

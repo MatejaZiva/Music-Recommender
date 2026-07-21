@@ -2,7 +2,7 @@ import { apiFetch } from "../apiClient";
 
 export async function sendUnfollow(artist_id) {
     const res = await apiFetch(
-        `https://groove-wired-ensnare.ngrok-free.dev/follow/unfollow/${artist_id}`,
+        `https://192.168.1.30:3000/follow/unfollow/${artist_id}`,
         {
             method: "DELETE",
             credentials: "include",

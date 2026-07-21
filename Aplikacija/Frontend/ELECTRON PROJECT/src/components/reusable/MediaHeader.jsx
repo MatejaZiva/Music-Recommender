@@ -24,7 +24,6 @@ import {
 } from "../../api/userApi";
 
 import { DeleteItem } from "../AdminFunctions";
-import { useImageUrl } from "../../utils/useImageUrl";
 
 export default function MediaHeader({
   item,
@@ -97,7 +96,7 @@ const fallbackPictureMap = {
     song: songAlternative,
   };
 
-  const imgSrc = useImageUrl(item?.pictureLocation) || fallbackPictureMap[type];
+  const imgSrc = getImageUrl(item?.pictureLocation) || fallbackPictureMap[type];
 
   if (!item) return null;
   

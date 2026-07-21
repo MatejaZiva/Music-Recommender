@@ -9,11 +9,17 @@ import { createUserFromJson } from "../services/userService";
 import LiquidGlass from "@nkzw/liquid-glass";
 import { io } from "socket.io-client";
 import { useTranslation } from "react-i18next";
+import useMessageStore from "../store/messageStore";
+import prettyMs from "pretty-ms";
+
 
 export default function LoginField() {
   const navigate = useNavigate();
   const setUser = useStore((s) => s.setUser);
+  const user = useStore((s) => s.user)
   const [error, setError] = useState("");
+  const showMessage = useMessageStore((s) => s.showMessage);
+  
   
   const {t} = useTranslation();
   const handleSubmit = async (e) => {
@@ -29,8 +35,13 @@ export default function LoginField() {
       case 200: {
         const user = createUserFromJson(result.data);
         setUser(user, result.data.token);
+        if (user?.typeOfUser === "administrator")
+        {
+          navigate('/player')
+          return;
+        }
+              navigate(`/user/${user?.typeOfUser}/${user.id}`);
 
-        navigate("/player");
         break;
       }
 
@@ -41,6 +52,14 @@ export default function LoginField() {
       case 500:
         setError(t("Server error"));
         break;
+      case 403:
+  showMessage(
+    `${t("Your account has been banned for")} ${prettyMs(result.data.duration, {
+      verbose: true
+    })}`,
+    "error"
+  );
+  break;
     }
   };
 

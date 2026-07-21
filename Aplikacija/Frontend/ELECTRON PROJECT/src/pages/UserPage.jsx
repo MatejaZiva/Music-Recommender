@@ -68,6 +68,8 @@ const UserPage = () => {
         didISendIt={header?.didISendIt}
         viewingUser={user?.typeOfUser}
         isFollowing={isFollowing}
+        isBanned={userData.userPage.isBanned}
+        isBannedForever={userData.userPage.isBannedForever}
       />
       {type === "artist" && (
         <>

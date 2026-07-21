@@ -1,11 +1,11 @@
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useImageUrl } from "../utils/useImageUrl";
+import  getImageUrl  from "../utils/getImageUrl";
 
 export default function FriendRequestCard({ user, closeMenu }) {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const imgSrc = useImageUrl(user?.pictureLocation); 
+  const imgSrc = getImageUrl(user?.pictureLocation); 
 
   const handleNavigate = () => {
     navigate(`/user/standard/${user.id}`);
