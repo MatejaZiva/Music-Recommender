@@ -108,7 +108,6 @@ function handleAlbumRelease(data) {
   const normalizedNotif = {
     notificationsId: rawNotif.notificationsId || crypto.randomUUID(),
     notificationType: "album_release",
-    // DODATO: hvatanje albumId-a iz albumArtistInfo objekta!
     entityId: rawNotif.entityId || data?.albumArtistInfo?.albumId || data?.albumId || data?.album?.id || source.id,
     sourceUserId: source.id,
     sourceUserName: source.name,
@@ -120,24 +119,7 @@ function handleAlbumRelease(data) {
   useNotificationStore.getState().addRawNotification(normalizedNotif, normalizedNotif.message);
 }
 
-function handleSingleRelease(data) {
-  const rawNotif = data?.notification || data || {};
-  const source = extractSourceInfo(data, rawNotif);
 
-  const normalizedNotif = {
-    notificationsId: rawNotif.notificationsId || crypto.randomUUID(),
-    notificationType: "single_release",
-    // DODATO: Za singlove rutiranje u UI ide na /catalog/album/, pa nam treba albumId!
-    entityId: rawNotif.entityId || data?.albumArtistInfo?.albumId || data?.songId || data?.song?.id || source.id,
-    sourceUserId: source.id,
-    sourceUserName: source.name,
-    pictureLocation: source.image || data?.song?.coverImage || "",
-    message: "je objavio/la novi singl",
-    createdAt: rawNotif.createdAt || new Date().toISOString()
-  };
-
-  useNotificationStore.getState().addRawNotification(normalizedNotif, normalizedNotif.message);
-}
 
 function handleSingleRelease(data) {
   const rawNotif = data?.notification || data || {};
@@ -150,7 +132,7 @@ function handleSingleRelease(data) {
     sourceUserId: source.id,
     sourceUserName: source.name,
     pictureLocation: source.image || data?.song?.coverImage || "",
-    message: "je objavio/la novi singl",
+    message: " je objavio/la novi singl",
     createdAt: rawNotif.createdAt || new Date().toISOString()
   };
 
