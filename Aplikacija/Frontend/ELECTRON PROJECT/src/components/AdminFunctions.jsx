@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import useMessageStore from "../store/messageStore";
+
 
 export function DeleteItem({ 
   itemId, 
@@ -10,6 +12,7 @@ export function DeleteItem({
 }) {
   const [loading, setLoading] = useState(false);
   const {t} = useTranslation();
+  const showMessage = useMessageStore((s) => s.showMessage);
   
   const handleDeleteItem = async () => {
     const confirmed = window.confirm(`Are you sure you want to delete this ${itemName}?`);
@@ -22,7 +25,7 @@ export function DeleteItem({
       if (onDeleted) onDeleted(itemId);
     } catch (err) {
       console.error(`Error with deleting ${itemName}:`, err);
-      alert(`Error with deleting: ${itemName}`);
+      showMessage(`Error with deleting: ${itemName}`, "error");
     } finally {
       setLoading(false);
     }
@@ -61,10 +64,10 @@ export function BanUser({ userId, banAction }) {
 
     try {
       await banAction(userId, duration);
-      alert(`Korisnik je uspešno banovan na period: ${durationMapInfo[duration]}`);
+      showMessage(`Korisnik je uspešno banovan na period: ${durationMapInfo[duration]}`, "success");
     } catch (err) {
       console.error("Greška pri banovanju korisnika:", err);
-      alert("Došlo je do greške pri banovanju korisnika.");
+      showMessage("Došlo je do greške pri banovanju korisnika.", "error");
     } finally {
       setLoading(false);
     }

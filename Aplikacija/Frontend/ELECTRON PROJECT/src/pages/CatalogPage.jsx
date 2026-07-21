@@ -216,21 +216,21 @@ const CatalogPage = () => {
       {/* NOVI HEADER SPECIJALNO ZA LIKED SONGS */}
       {isLikedSongs && (
         <p 
-          className="green-text-glow section-title" 
-          style={{ fontSize: "40px", marginBottom: "30px", marginTop: "10px" }}
+          className="cyan-text-glow section-title" 
+          style={{ fontSize: "40px", marginLeft: "20px", marginBottom: "20px", marginTop: "15px" }}
         >
           {t("Liked Songs").toUpperCase()}
         </p>
       )}
 
-      {isPlaylist && (
+      {/* {isPlaylist && (
         <button
           className="glass-button"
           onClick={() => sendcopyPlaylist(id, user.id)}
         >
           {t("Copy")}
         </button>
-      )}
+      )} */}
 
       {isEditable && (
         <div

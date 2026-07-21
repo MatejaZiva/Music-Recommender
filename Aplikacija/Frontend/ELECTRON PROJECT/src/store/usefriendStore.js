@@ -22,9 +22,14 @@ const useFriendStore = create((set) => ({
     }),
 
   removeFriendRequest: (id) =>
-    set((state) => ({
-      friendRequests: state.friendRequests.filter(r => r.id !== id),
-    })),
+    set((state) => {
+      const newRequests = state.friendRequests.filter(r => r.id !== id);
+      return {
+        friendRequests: newRequests,
+        // REŠENJE ZA SIJANJE: Sprečavamo da lastSeen ostane veći od trenutnog broja zahteva
+        lastSeenFriendRequestCount: Math.min(state.lastSeenFriendRequestCount, newRequests.length)
+      };
+    }),
 
   addFriend: (user) =>
     set((state) => ({
@@ -47,10 +52,15 @@ const useFriendStore = create((set) => ({
     }),
 
   onFriendAccepted: (user) =>
-    set((state) => ({
-      friends: [...state.friends, user],
-      friendRequests: state.friendRequests.filter(r => r.id !== user.id),
-    })),
+    set((state) => {
+      const newRequests = state.friendRequests.filter(r => r.id !== user.id);
+      return {
+        friends: [...state.friends, user],
+        friendRequests: newRequests,
+        // Smanjujemo i ovde jer zahtev nestaje iz liste kada se prihvati
+        lastSeenFriendRequestCount: Math.min(state.lastSeenFriendRequestCount, newRequests.length)
+      };
+    }),
 
   onUnfriend: (user) =>
     set((state) => ({

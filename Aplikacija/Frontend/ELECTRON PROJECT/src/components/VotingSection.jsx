@@ -7,9 +7,12 @@ import {
   insertSimilarSong, 
   getSimilarSongsList, 
   voteForSimilarity,
-  loadMoreSimilarSongs // IMPORT ZA LOAD MORE
+  loadMoreSimilarSongs
 } from "../api/recommendApi"; 
 import useStore from "../store/store";
+import { ArrowBigUp, ArrowBigDown } from "lucide-react";
+import useMessageStore from "../store/messageStore";
+
 
 export default function VotingSection({ songId }) {
   const navigate = useNavigate();
@@ -17,13 +20,13 @@ export default function VotingSection({ songId }) {
   // State za postojecu listu sličnih pesama
   const [similarSongs, setSimilarSongs] = useState([]);
   const [loadingSimilar, setLoadingSimilar] = useState(true);
-
+  const showMessage = useMessageStore((s) => s.showMessage);
+  
   // State za pretragu
   const [searchQuery, setSearchQuery] = useState("");
   const [results, setResults] = useState([]);
   const [loadingSearch, setLoadingSearch] = useState(false);
   const user = useStore((s) => s.user);
-
   
   // Paginacija state
   const [hasMoreSearch, setHasMoreSearch] = useState(false);
@@ -47,9 +50,8 @@ export default function VotingSection({ songId }) {
     if (songId) fetchSimilarSongs();
   }, [songId]);
 
-
   // 2. Pretraga pesama za dodavanje
-  useEffect(() => {
+useEffect(() => {
     if (!searchQuery || searchQuery.length < 3) {
       setResults([]);
       setHasMoreSearch(false);
@@ -61,6 +63,9 @@ export default function VotingSection({ songId }) {
       try {
         const data = await searchForSimilarSongs(searchQuery);
         let items = Array.isArray(data) ? data : (data?.songs || []);
+        
+        // ---> NOVO: Izbacujemo pesmu na kojoj se trenutno nalazimo <---
+        items = items.filter((item) => String(item.id || item.songId) !== String(songId));
         
         setResults(items); 
         setHasMoreSearch(items.length >= LOAD_LIMIT);
@@ -85,42 +90,36 @@ export default function VotingSection({ songId }) {
   };
 
   // 3. Učitavanje više rezultata iz pretrage (Show More)
-  const handleLoadMore = async () => {
+const handleLoadMore = async () => {
     if (!results.length || !hasMoreSearch) return;
 
     const lastItem = results[results.length - 1];
     const prevId = lastItem?.id || lastItem?.songId; 
     
-    // Proveravamo da li imamo sve potrebne podatke iz prethodnog itema
     if (!prevId || lastItem?.nameRank === undefined || lastItem?.popularity === undefined) {
-        console.warn("Nedostaju parametri za paginaciju (nameRank, popularity ili id)", lastItem);
-        return;
+      console.warn("Nedostaju parametri za paginaciju (nameRank, popularity ili id)", lastItem);
+      return;
     }
 
     try {
-      // Šaljemo tačno parametre koje backend očekuje
       const newItemsData = await loadMoreSimilarSongs(
-          searchQuery, 
-          lastItem.nameRank, 
-          lastItem.popularity, 
-          prevId
+        searchQuery, 
+        lastItem.nameRank, 
+        lastItem.popularity, 
+        prevId
       );
       
-      const newItems = Array.isArray(newItemsData) ? newItemsData : (newItemsData?.songs || []);
+      let newItems = Array.isArray(newItemsData) ? newItemsData : (newItemsData?.songs || []);
 
-      if (newItems.length === 0) {
-        setHasMoreSearch(false);
-        return;
-      }
+      // ---> NOVO: Izbacujemo trenutnu pesmu i kod paginacije <---
+      newItems = newItems.filter((item) => String(item.id || item.songId) !== String(songId));
 
-      if (newItems.length < LOAD_LIMIT) {
+      if (newItems.length === 0 || newItems.length < LOAD_LIMIT) {
         setHasMoreSearch(false);
       }
 
       setResults((prev) => {
         const merged = [...prev, ...newItems];
-        
-        // Otklanjamo duplikate po ID-ju
         const unique = Array.from(
           new Map(merged.map((item) => [item.id || item.songId, item])).values()
         );
@@ -146,7 +145,7 @@ export default function VotingSection({ songId }) {
       fetchSimilarSongs(); 
     } catch (error) {
       console.error("Greška pri insertovanju:", error);
-      alert("Došlo je do greške na serveru.");
+      showMessage("Došlo je do greške na serveru.", "error");
     }
   };
 
@@ -157,68 +156,88 @@ export default function VotingSection({ songId }) {
       fetchSimilarSongs(); 
     } catch (error) {
       console.error("Greška pri glasanju:", error);
-      alert("Došlo je do greške pri glasanju.");
+      showMessage("Došlo je do greške pri glasanju.", "error");
     }
   };
 
   return (
-    <div className="voting-section" style={{ padding: "20px" }}>
+    <div className="voting-section" style={{ padding: "20px", color: "#fff" }}>
       
       {/* DEO 1: Postojeće slične pesme */}
-      <h2>Slične pesme</h2>
+      <h2 style={{ marginBottom: "20px" }}>Slične pesme</h2>
       {loadingSimilar ? (
-        <p>Učitavanje sličnih pesama...</p>
+        <p style={{ color: "#aaa" }}>Učitavanje sličnih pesama...</p>
       ) : (
         <div className="similar-songs-list" style={{ marginBottom: "40px" }}>
           {similarSongs.length > 0 ? (
-            similarSongs.map((song) => (
-              <div key={song.songId || song.id} style={{ 
-                display: "flex", gap: "15px", alignItems: "center", marginBottom: "10px", 
-                borderBottom: "1px solid #ccc", paddingBottom: "10px" 
-              }}>
-                <span style={{ fontWeight: "bold", width: "200px" }}>
-                  {song.songName || song.name}
-                </span>
-                <span>👍 {song.likes || 0}</span>
-                <span>👎 {song.dislikes || 0}</span>
-                
-                    {user?.typeOfUser === "standard" && (
-        <>
-                <button 
+            similarSongs.map((song) => {
+              const isLiked = song.vote === "like";
+              const isDisliked = song.vote === "dislike";
+
+              return (
+                <div 
+                  key={song.songId || song.id} 
                   style={{ 
-                    backgroundColor: song.vote === "like" ? "green" : "transparent",
-                    color: song.vote === "like" ? "white" : "inherit",
-                    cursor: "pointer"
+                    display: "flex", 
+                    gap: "16px", 
+                    alignItems: "center", 
+                    padding: "12px 16px",
+                    marginBottom: "10px", 
+                    background: "rgba(255, 255, 255, 0.03)",
+                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                    borderRadius: "12px",
+                    transition: "background 0.2s ease"
                   }}
-                  onClick={() => handleVote(song.songId || song.id, "like")}
                 >
-                  Like
-                </button>
+                  {/* Naziv pesme */}
+                  <span style={{ fontWeight: "600", flex: 1, fontSize: "16px" }}>
+                    {song.songName || song.name}
+                  </span>
+
+                  {/* Brojač glasova (zeleni i crveni) */}
+                  <div style={{ display: "flex", gap: "12px", alignItems: "center", marginRight: "8px" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#4ade80", fontWeight: "600" }}>
+                      <ArrowBigUp size={22} fill="#4ade80" /> 
+                      {song.likes || 0}
+                    </span>
+                    <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#f87171", fontWeight: "600" }}>
+                      <ArrowBigDown size={22} fill="#f87171" /> 
+                      {song.dislikes || 0}
+                    </span>
+                  </div>
                 
-                <button 
-                  style={{ 
-                    backgroundColor: song.vote === "dislike" ? "red" : "transparent",
-                    color: song.vote === "dislike" ? "white" : "inherit",
-                    cursor: "pointer"
-                  }}
-                  onClick={() => handleVote(song.songId || song.id, "dislike")}
-                >
-                  Dislike
-                </button>
-                  </>)}
-              </div>
-            ))
+                  {/* Akcione tipke */}
+                  {user?.typeOfUser === "standard" && (
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <button 
+                        className={`glass-button ${isLiked ? "voted-like" : ""}`}
+                        onClick={() => handleVote(song.songId || song.id, "like")}
+                      >
+                        Like
+                      </button>
+                      
+                      <button 
+                        className={`glass-button ${isDisliked ? "voted-dislike" : ""}`}
+                        onClick={() => handleVote(song.songId || song.id, "dislike")}
+                      >
+                        Dislike
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })
           ) : (
-            <p>Nema sličnih pesama. Pretraži ispod i dodaj prvu!</p>
+            <p style={{ color: "#aaa" }}>Nema sličnih pesama. Pretraži ispod i dodaj prvu!</p>
           )}
         </div>
       )}
 
-      
-     {user?.typeOfUser === "standard" && (
+      {/* DEO 2: Pretraga */}
+      {user?.typeOfUser === "standard" && (
         <>
-      <h2>Pretraži i dodaj sličnu pesmu</h2>
-      <SongSearchBar onSearch={handleSearch} />
+          <h2 style={{ marginBottom: "15px" }}>Pretraži i dodaj sličnu pesmu</h2>
+          <SongSearchBar onSearch={handleSearch} />
           <SongSearchResults 
             songs={results}
             loading={loadingSearch}
@@ -227,10 +246,11 @@ export default function VotingSection({ songId }) {
           />
 
           {hasMoreSearch && !loadingSearch && (
-            <div style={{ marginTop: "15px" }}>
+            <div style={{ marginTop: "20px", display: "flex", justifyCenter: "center" }}>
               <button 
                 className="glass-button" 
                 onClick={handleLoadMore}
+                style={{ width: "100%", textAlign: "center" }}
               >
                 Prikaži više
               </button>

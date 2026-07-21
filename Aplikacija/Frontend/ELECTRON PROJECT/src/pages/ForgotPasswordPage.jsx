@@ -91,7 +91,7 @@ export default function ForgotPasswordPage() {
         
         {step === 1 ? (
           /* KORAK 1: Unos email-a za slanje koda */
-          <form onSubmit={handleRequestCode}>
+          <form id="login_form" onSubmit={handleRequestCode}>
             <h1>{t("Forgot Password")}</h1>
             <p style={{ marginBottom: "15px", fontSize: "14px", opacity: 0.8 }}>
               {t("Enter your email address and we will send you a temporary verification code.")}
@@ -108,7 +108,7 @@ export default function ForgotPasswordPage() {
           </form>
         ) : (
           /* KORAK 2: Unos koda i postavljanje nove lozinke */
-          <form onSubmit={handleResetPassword}>
+          <form id="login_form" onSubmit={handleResetPassword}>
             <h1>{t("Reset Password")}</h1>
             <p style={{ marginBottom: "15px", fontSize: "14px", opacity: 0.8 }}>
               {t("Enter the verification code sent to: ")} <strong>{email}</strong>

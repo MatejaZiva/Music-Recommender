@@ -90,35 +90,53 @@ export default function NotificationList({ closeMenu }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [closeMenu]);
 
+  // UNIVERZALNO I PAMETNO PARSIRANJE (I za Soket i za Bazu)
   const mapNotificationWithTranslation = (notif) => {
+    let type = notif.notificationType;
+    const rawMsg = (notif.message || "").trim();
+
+    // AKO BAZA VRATI "album_release", ALI U PORUCI PIŠE "singl", AUTOMATSKI PREBACUJEMO U "single_release"
+    if (type === "album_release" && (rawMsg.toLowerCase() === "singl" || rawMsg.toLowerCase() === "single")) {
+      type = "single_release";
+    }
+
     let actionText = "";
-    if (notif.notificationType === "friend_request_accepted") {
+    if (type === "friend_request_accepted") {
       actionText = t(" prihvatio/la je tvoj zahtev za prijateljstvo");
-    } else if (notif.notificationType === "new_follower") {
+    } else if (type === "new_follower") {
       actionText = t(" je počeo/la da te prati");
-    } else if (notif.notificationType === "album_release") {
+    } else if (type === "album_release") {
       actionText = t(" je objavio/la novi album");
-    } else if (notif.notificationType === "comment_like") {
+    } else if (type === "single_release" || type === "single") {
+      actionText = t(" je objavio/la novi singl");
+    } else if (type === "comment_like") {
       actionText = t(" je lajkovao/la tvoj komentar");
     } else {
       actionText = t(": ");
     }
 
+    // Odlučujemo šta prikazujemo u poruci
     let displayMessage = actionText;
-    if (notif.message && notif.message.trim() !== "") {
-      displayMessage = `${actionText}: ${notif.message}`;
+    if (type === "album_release" || type === "single_release" || type === "single") {
+      // Ako u message piše naziv albuma (ili singla npr. "123123"), prikaži ga u zagradi ili pod navodnicima
+      if (rawMsg !== "" && rawMsg.toLowerCase() !== "singl" && rawMsg.toLowerCase() !== "single" && rawMsg !== "je objavio/la novi album" && rawMsg !== "je objavio/la novi singl") {
+        displayMessage = `${actionText} "${rawMsg}"`;
+      }
+    } else if (rawMsg !== "" && !rawMsg.startsWith("je ") && !rawMsg.startsWith("prihvatio")) {
+      // Za custom poruke ili bilo šta drugo što nije već ugrađena fraza
+      displayMessage = `${actionText} ${rawMsg}`;
     }
 
     return { 
-      id: notif.notificationsId, 
-      type: notif.notificationType, 
-      refId: notif.entityId, 
-      userId: notif.sourceUserId, 
-      name: notif.sourceUserName, 
-      image: notif.pictureLocation, 
+      id: notif.notificationsId || notif.id, 
+      type: type, 
+      refId: notif.entityId || notif.refId || null, 
+      userId: notif.sourceUserId || notif.userId, 
+      name: notif.sourceUserName || notif.name || "Korisnik", 
+      image: notif.pictureLocation || notif.image || "", 
       message: displayMessage, 
-      read: notif.isRead || false, 
-      timestamp: notif.createdAt 
+      read: notif.isRead || notif.read || false, 
+      timestamp: notif.createdAt || notif.timestamp || new Date().toISOString()
     };
   };
 
@@ -133,6 +151,7 @@ export default function NotificationList({ closeMenu }) {
         const res = await getInitialNotifications(freshStamp);
         if (res.ok) {
           const data = await res.json();
+          console.log("ovo je data", data);
           
           if (setBackendLastRead) {
             setBackendLastRead(data.lastRead);
@@ -141,7 +160,6 @@ export default function NotificationList({ closeMenu }) {
           const mapped = (data.notifications || []).map(mapNotificationWithTranslation);
           setNotifications(mapped); 
           
-          // Ako smo dobili manje od limita, nema više za učitavanje
           setHasMore(mapped.length >= NOTIFICATION_LIMIT);
         }
       } catch (error) { 
@@ -182,7 +200,6 @@ export default function NotificationList({ closeMenu }) {
         
         appendNotifications(newArray);
         
-        // Jednostavno pravilo: Ako je stiglo manje od NOTIFICATION_LIMIT (npr. 10), gasi hasMore
         if (newArray.length < NOTIFICATION_LIMIT) {
           setHasMore(false);
         }
@@ -219,16 +236,54 @@ export default function NotificationList({ closeMenu }) {
     }
   };
 
-  const handleNotificationClick = (notif) => {
-    closeMenu();
-    switch (notif.type) {
-      case "friend_request_accepted":
-      case "new_follower": navigate(`/user/standard/${notif.userId}`); break;
-      case "album_release": notif.refId ? navigate(`/catalog/album/${notif.refId}`) : navigate(`/user/artist/${notif.userId}`); break;
-      case "comment_like": if (notif.refId) navigate(`/song/${notif.refId}`); break;
-      default: break;
-    }
-  };
+const handleNotificationClick = (notif) => {
+  closeMenu();
+
+  // Prihvata i bazu (userId, type, refId) i soket (sourceUserId, notificationType, entityId)
+  const type = notif.type || notif.notificationType;
+  
+  // Ako je soket notifikacija ubačena direktno, ID korisnika može biti u notif.userId, notif.sourceUserId ili notif.user?.id
+  const targetUserId = notif.userId || notif.sourceUserId || notif.user?.id;
+  const targetRefId = notif.refId || notif.entityId;
+
+  switch (type) {
+    case "friend_request_accepted":
+    case "new_follower": 
+      if (targetUserId) {
+        navigate(`/user/standard/${targetUserId}`);
+      } else {
+        console.warn("Nije pronadjen targetUserId za notifikaciju:", notif);
+      }
+      break;
+
+    case "album_release": 
+    case "single_release":
+    case "single":
+      if (targetRefId) {
+        navigate(`/catalog/album/${targetRefId}`);
+      } else if (targetUserId) {
+        navigate(`/user/artist/${targetUserId}`);
+      }
+      break;
+
+    case "comment_like": 
+      if (targetRefId) {
+        navigate(`/song/${targetRefId}`);
+      } else if (targetUserId) {
+        navigate(`/user/standard/${targetUserId}`);
+      }
+      break;
+
+    case "custom":  
+      if (targetUserId) {
+        navigate(`/user/artist/${targetUserId}`);
+      }
+      break;
+
+    default: 
+      break;
+  }
+};
 
   return (
     <>
@@ -253,11 +308,10 @@ export default function NotificationList({ closeMenu }) {
                   <Trash2 className="w-4 h-4" />
                 </button>
               )}
-              <button onClick={closeMenu} className=" glass-button text-gray-400 hover:text-white text-sm transition-colors">{t("Zatvori")}</button>
             </div>
           </div>
 
-          <div className="overflow-y-auto max-h-[400px] flex flex-col gap-1 custom-scrollbar">
+          <div className="flex flex-col gap-1 custom-scrollbar" style={{ maxHeight: "50vh" }}>
             {loading ? (
               <div className="flex justify-center p-4"><Loader2 className="animate-spin text-gray-400" /></div>
             ) : notifications.length === 0 ? (
@@ -273,7 +327,6 @@ export default function NotificationList({ closeMenu }) {
                   />
                 ))}
                 
-                {/* Prikaži "Učitaj još" kad god ima notifikacija i hasMore je true */}
                 {hasMore && (
                   <button 
                     onClick={handleLoadMore} 

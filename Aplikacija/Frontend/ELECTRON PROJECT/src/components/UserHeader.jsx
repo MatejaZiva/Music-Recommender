@@ -3,7 +3,7 @@ import { useRef, useState, useEffect } from "react";
 import useFriendStore from "../store/usefriendStore";
 import getImageUrl from "../utils/getImageUrl";
 import userAlternative from "../assets/userAlternative.jpg";
-import { changeUserBio, updatePicture } from "../api/userApi";
+import { changeUserBio, updatePicture, updateName } from "../api/userApi"; // <-- DODAT updateName
 import {
   sendFriendRequest,
   declineFriendRequest,
@@ -15,9 +15,11 @@ import { sendUnfollow } from "../api/sendInfo/sendUnfollow";
 import { sendFollow } from "../api/sendInfo/sendFollow";
 import socket from "../socket/socket"; 
 
-import { banUser, unbanUser, deleteUser } from "../api/adminApi"; // Uvezani unbanUser i deleteUser
+import { banUser, unbanUser, deleteUser } from "../api/adminApi"; 
 import { BanUser } from "./AdminFunctions";
 import { useTranslation } from "react-i18next";
+import useMessageStore from "../store/messageStore";
+
 
 export default function UserHeader({
   pfp,
@@ -33,12 +35,13 @@ export default function UserHeader({
   didISendIt,
   viewingUser,
   isFollowing,
-  isBanned, // Prihvatamo isBanned
-  isBannedForever, // Prihvatamo isBannedForever
+  isBanned, 
+  isBannedForever, 
 }) {
   const navigate = useNavigate();
   const { t } = useTranslation();
-
+  const showMessage = useMessageStore((s) => s.showMessage);
+  
   const fallbackPicture = userAlternative;
   const [picture, setPicture] = useState(pfp);
   const removeFriendRequest = useFriendStore((s) => s.removeFriendRequest);
@@ -53,11 +56,22 @@ export default function UserHeader({
 
   const [followersCount, setFollowersCount] = useState(numberOfFollowers);
 
+  // ---> NOVO: Stanja za izmenu imena (Double Click Edit) <---
+  const [currentName, setCurrentName] = useState(name || "");
+  const [nameValue, setNameValue] = useState(name || "");
+  const [nameEditMode, setNameEditMode] = useState(false);
+  const [savingName, setSavingName] = useState(false);
+
   const isAdmin = viewingUser === "administrator";
 
   useEffect(() => {
     setPicture(pfp);
   }, [pfp]);
+
+  useEffect(() => {
+    setCurrentName(name || "");
+    setNameValue(name || "");
+  }, [name]);
 
   useEffect(() => {
     setLocalIsFollowing(isFollowing);
@@ -130,6 +144,51 @@ export default function UserHeader({
     setBioValue(bio || "");
   }, [bio]);
 
+  // ---> NOVO: Funkcije za čuvanje i rukovanje izmenom imena <---
+const handleSaveName = async () => {
+    if (!nameValue.trim() || nameValue === currentName) {
+      setNameValue(currentName);
+      setNameEditMode(false);
+      return;
+    }
+
+    setSavingName(true);
+    try {
+      const res = await updateName({ name: nameValue.trim() });
+      
+      // Proveravamo res.ok baš kao i kod changeUserBio
+      if (res && res.ok) {
+        setCurrentName(nameValue.trim());
+        setNameEditMode(false);
+
+        // Ažuriramo Zustand store
+        useStore.setState((state) => ({
+          user: state.user ? { ...state.user, name: nameValue.trim() } : null,
+        }));
+
+        showMessage(t("Name updated successfully!"), "success");
+      } else {
+        showMessage(t("Failed to update name."), "error");
+        setNameValue(currentName);
+      }
+    } catch (err) {
+      console.error("Failed to update name:", err);
+      showMessage(t("Failed to update name."), "error");
+      setNameValue(currentName);
+    } finally {
+      setSavingName(false);
+    }
+  };
+
+  const handleKeyDownName = (e) => {
+    if (e.key === "Enter") {
+      handleSaveName();
+    } else if (e.key === "Escape") {
+      setNameValue(currentName);
+      setNameEditMode(false);
+    }
+  };
+
   const handleCreateNewBio = async () => {
     try {
       const res = await changeUserBio(bioValue);
@@ -137,11 +196,11 @@ export default function UserHeader({
         setCurrentBio(bioValue);
         setBioEditMod(false);
       } else {
-        alert("Failed to update bio.");
+        showMessage(t("Failed to update bio."), "error"); // Ispravljen typo sa greškom
       }
     } catch (err) {
       console.error(err);
-      alert("Something went wrong.");
+      showMessage(t("Something went wrong."), "error"); // Ispravljen typo sa greškom
     }
   };
 
@@ -273,12 +332,11 @@ export default function UserHeader({
       }
     } catch (err) {
       console.error("Prava greška pri uploadu:", err);
-      alert("Greška na serveru. Vraćam staru sliku.");
+      showMessage("Greška na serveru. Vraćam staru sliku.", "error");
       setPicture(pfp);
     }
   };
 
-  // Handleri za Unban i Delete Korisnika
   const handleUnban = async () => {
     try {
       await unbanUser(userId);
@@ -293,7 +351,7 @@ export default function UserHeader({
     if (window.confirm(t("Are you sure you want to permanently delete this user?"))) {
       try {
         await deleteUser(userId);
-        navigate(-1); // Vraćamo administratora na prethodnu stranicu nakon brisanja
+        navigate(-1); 
       } catch (err) {
         console.error("Greška pri brisanju korisnika:", err);
       }
@@ -322,31 +380,69 @@ export default function UserHeader({
       />
 
       <div className="user-info">
-        <h1 className="user-name">
-          {name}
+        
+        {/* ---> NOVO: Sekcija za ime sa podrškom za Double Click Edit <--- */}
+        {nameEditMode ? (
+          <input
+            type="text"
+            className="media-title-input"
+            value={nameValue}
+            onChange={(e) => setNameValue(e.target.value)}
+            onKeyDown={handleKeyDownName}
+            onBlur={handleSaveName}
+            autoFocus
+            disabled={savingName}
+            style={{
+              fontSize: "2.5rem",
+              fontWeight: "bold",
+              background: "rgba(0, 0, 0, 0.4)",
+              border: "1px solid rgba(255, 255, 255, 0.3)",
+              borderRadius: "8px",
+              color: "#fff",
+              padding: "4px 12px",
+              outline: "none",
+              width: "100%",
+              maxWidth: "400px",
+              marginBottom: "8px"
+            }}
+          />
+        ) : (
+          <h1 
+            className="user-name" 
+            onDoubleClick={() => {
+              if (isMine) setNameEditMode(true);
+            }}
+            style={{ 
+              cursor: isMine ? "pointer" : "default",
+              userSelect: isMine ? "none" : "auto"
+            }}
+            title={isMine ? t("Double click to edit name") : ""}
+          >
+            {currentName}
 
-          {!isMine && (
-            <>
-              {viewingUser === "standard" && type === "standard" && (
-                <button
-                  className="glass-button follow-friend-button"
-                  onClick={handleFriendAction}
-                >
-                  {getFriendButtonText(localFriendStatus, localDidISendIt)}
-                </button>
-              )}
+            {!isMine && (
+              <>
+                {viewingUser === "standard" && type === "standard" && (
+                  <button
+                    className="glass-button follow-friend-button"
+                    onClick={handleFriendAction}
+                  >
+                    {getFriendButtonText(localFriendStatus, localDidISendIt)}
+                  </button>
+                )}
 
-              {viewingUser === "standard" && type === "artist" && (
-                <button
-                  className="glass-button follow-friend-button"
-                  onClick={handleFollowArtist}
-                >
-                  {getActionFollowText(localIsFollowing)}
-                </button>
-              )}
-            </>
-          )}
-        </h1>
+                {viewingUser === "standard" && type === "artist" && (
+                  <button
+                    className="glass-button follow-friend-button"
+                    onClick={handleFollowArtist}
+                  >
+                    {getActionFollowText(localIsFollowing)}
+                  </button>
+                )}
+              </>
+            )}
+          </h1>
+        )}
 
         <h3 className="user-tag">
           #{tag}
@@ -375,19 +471,16 @@ export default function UserHeader({
             </span>
 
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
-              {/* Ban sekcija ako korisnik nije banovan uopšte */}
               {!bannedState && !bannedForeverState && (
                 <BanUser userId={userId} banAction={banUser} />
               )}
 
-              {/* Ako je bilo kako banovan (bilo privremeno ili trajno), prikazujemo Unban dugme */}
               {(bannedState || bannedForeverState) && (
                 <button className="glass-button" onClick={handleUnban}>
                   {t("Unban User")}
                 </button>
               )}
 
-              {/* Ako je trajno banovan (isBannedForever === true), prikazujemo i Delete User dugme */}
               {bannedForeverState && (
                 <button 
                   className="glass-button" 

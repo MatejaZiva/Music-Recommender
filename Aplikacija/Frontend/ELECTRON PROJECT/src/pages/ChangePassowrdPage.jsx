@@ -50,8 +50,7 @@ export default function ChangePasswordPage() {
     <>
       <div className="login-field">
 
-          <form onSubmit={handleChangePassword}>
-            <h1>{t("Change Password")}</h1>
+<form id="login_form" onSubmit={handleChangePassword}>            <h1>{t("Change Password")}</h1>
             <p style={{ marginBottom: "15px", fontSize: "14px", opacity: 0.8 }}>
               {t("Enter your current password and your new password to update it.")}
             </p>

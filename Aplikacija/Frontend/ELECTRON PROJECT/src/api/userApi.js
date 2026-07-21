@@ -8,7 +8,7 @@ export const updateName = (data) =>
       "Content-Type": "application/json",
     },
     body: JSON.stringify(data),
-  }).then((res) => res.json());
+  });
 
 export const updatePicture = (data) =>
   apiFetch("https://192.168.1.30:3000/user/change/picture", {

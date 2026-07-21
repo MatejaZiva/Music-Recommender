@@ -25,10 +25,14 @@ useEffect(() => {
       });
   }, [user_id]);  
   return (
+    <>
+              <p 
+          className="gold-text-glow section-title" 
+          style={{ fontSize: "40px", marginLeft: "20px", marginBottom: "20px", marginTop: "15px" }}
+        >
+          {t("Liked Albums").toUpperCase()}
+        </p>
     <div style={{ display: "flex", flexDirection: "column", gap: "20px", padding: "20px" }}>
-      <h1 className="section-title" style={{ fontSize: 24 }}>
-        {t("Liked Albums")}
-      </h1>
 
       {albums.length === 0 ? (
         <p className="section-title" style={{ fontSize: 16 }}>
@@ -37,7 +41,7 @@ useEffect(() => {
       ) : (
         <div className="playlist-list">
            {albums?.map((album) => (
-            <CatalogCard 
+             <CatalogCard 
               key={album.id} 
               item={album} 
               type="album" 
@@ -46,6 +50,7 @@ useEffect(() => {
         </div>
       )}
     </div>
+             </>
   );
 };
 

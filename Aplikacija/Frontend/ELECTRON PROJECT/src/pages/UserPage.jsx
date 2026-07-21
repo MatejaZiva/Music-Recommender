@@ -52,6 +52,7 @@ const UserPage = () => {
       ownerId: id,
     }));
   }
+  console.log("data korisnika je:", userData);
 
   return (
     <>
@@ -75,10 +76,14 @@ const UserPage = () => {
         <>
           <div className="flex-row" style={{gap: "60px"}}>
             <div className="flex-size-50">
-              <TopSongs listOfSongs={userData.userPage.songs} artist ={header?.name} artistId = {id} />{" "}
+              <TopSongs   listOfSongs={userData?.userPage?.songs?.map((song) => ({
+    ...song,
+    artist: header?.name,
+    artistId: id,
+  }))} artist ={header?.name} artistId = {id} />{" "}
             </div>
             <div className="flex-size-50">
-              <Albums albums={userData.userPage.albums} />
+              <Albums albums={userData?.userPage?.albums} />
             </div>
           </div>
         </>
@@ -87,8 +92,8 @@ const UserPage = () => {
       {type === "standard" && (
         <div className="flex-col" style={{ gap: 30}}>
           <Favourites
-            listOfSongs={userData.userPage.songsPage}
-            listOfAlbums={userData.userPage.albumsPage}
+            listOfSongs={userData?.userPage.songsPage}
+            listOfAlbums={userData?.userPage?.albumsPage}
           />
           <Playlists playlists={playlists} />
         </div>

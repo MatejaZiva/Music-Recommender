@@ -28,9 +28,9 @@ export default function Friends({ user_id }) {
     <div className="flex-col">
       <p
         className="section-title green-text-glow"
-        style={{ fontSize: "34px", marginLeft: "10px" }}
+        style={{ fontSize: "40px", marginLeft: "20px", marginBottom: "20px", marginTop: "15px"  }}
       >
-        {t("MY FRIENDS")}\
+        {t("MY FRIENDS")}
       </p>
       <div className="flex-row-center ">
         {updatedFriends.map((user) => (

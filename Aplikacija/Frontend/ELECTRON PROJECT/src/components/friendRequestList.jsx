@@ -46,10 +46,8 @@ export default function FriendRequestList({ closeMenu }) {
         >
           <div className="flex justify-between items-center border-b border-gray-600/50 pb-2 mb-2 px-2">
             <h3 className="text-white font-semibold">{t("Zahtevi za prijateljstvo")}</h3>
-            <button onClick={closeMenu} className="text-gray-400 hover:text-white text-sm">{t("Zatvori")}</button>
           </div>
-          <div className="overflow-y-auto max-h-96 custom-scrollbar">
-             {requests.map(user => <FriendRequestCard key={user?.id} user={user} closeMenu={closeMenu} />)}
+<div className="custom-scrollbar" style={{ maxHeight: "50vh" }}>             {requests.map(user => <FriendRequestCard key={user?.id} user={user} closeMenu={closeMenu} />)}
           </div>
         </div>,
         document.body

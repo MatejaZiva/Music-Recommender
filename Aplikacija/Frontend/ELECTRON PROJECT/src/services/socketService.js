@@ -11,6 +11,7 @@ function extractSourceInfo(data, rawNotif = {}) {
     data?.user || 
     data?.artist || 
     data?.artistInfo || 
+    data?.albumArtistInfo || // <-- DODATO: Backend šalje ovo za albume/singlove
     data?.sender || 
     data?.commentInfo?.user ||
     rawNotif?.user || 
@@ -19,8 +20,10 @@ function extractSourceInfo(data, rawNotif = {}) {
     {};
 
   return {
-    id: source.id || source._id || source.userId || rawNotif.sourceUserId || rawNotif.userId || data?.sourceUserId || "",
-    name: source.username || source.name || source.displayName || rawNotif.sourceUserName || rawNotif.name || data?.sourceUserName || "Korisnik",
+    // DODATO source.artistId
+    id: source.id || source._id || source.userId || source.artistId || rawNotif.sourceUserId || rawNotif.userId || data?.sourceUserId || "",
+    // DODATO source.artistName
+    name: source.username || source.name || source.artistName || source.displayName || rawNotif.sourceUserName || rawNotif.name || data?.sourceUserName || "Korisnik",
     image: source.pictureLocation || source.profileImageUrl || source.avatar || source.image || rawNotif.pictureLocation || rawNotif.image || data?.pictureLocation || ""
   };
 }
@@ -105,11 +108,31 @@ function handleAlbumRelease(data) {
   const normalizedNotif = {
     notificationsId: rawNotif.notificationsId || crypto.randomUUID(),
     notificationType: "album_release",
-    entityId: rawNotif.entityId || data?.albumId || data?.album?.id || source.id,
+    // DODATO: hvatanje albumId-a iz albumArtistInfo objekta!
+    entityId: rawNotif.entityId || data?.albumArtistInfo?.albumId || data?.albumId || data?.album?.id || source.id,
     sourceUserId: source.id,
     sourceUserName: source.name,
     pictureLocation: source.image || data?.album?.coverImage || "",
     message: "je objavio/la novi album",
+    createdAt: rawNotif.createdAt || new Date().toISOString()
+  };
+
+  useNotificationStore.getState().addRawNotification(normalizedNotif, normalizedNotif.message);
+}
+
+function handleSingleRelease(data) {
+  const rawNotif = data?.notification || data || {};
+  const source = extractSourceInfo(data, rawNotif);
+
+  const normalizedNotif = {
+    notificationsId: rawNotif.notificationsId || crypto.randomUUID(),
+    notificationType: "single_release",
+    // DODATO: Za singlove rutiranje u UI ide na /catalog/album/, pa nam treba albumId!
+    entityId: rawNotif.entityId || data?.albumArtistInfo?.albumId || data?.songId || data?.song?.id || source.id,
+    sourceUserId: source.id,
+    sourceUserName: source.name,
+    pictureLocation: source.image || data?.song?.coverImage || "",
+    message: "je objavio/la novi singl",
     createdAt: rawNotif.createdAt || new Date().toISOString()
   };
 
@@ -163,7 +186,8 @@ function handleCommentLiked(data) {
   const normalizedNotif = {
     notificationsId: rawNotif.notificationsId || crypto.randomUUID(),
     notificationType: "comment_like",
-    entityId: rawNotif.entityId || data.commentInfo?.songId || data.commentInfo?.id,
+    // ISPRAVKA: dodato data.commentInfo?.songid (malo 'i') jer tako backend šalje
+    entityId: rawNotif.entityId || data.commentInfo?.songid || data.commentInfo?.songId || data.commentInfo?.id,
     sourceUserId: source.id,
     sourceUserName: source.name,
     pictureLocation: source.image,

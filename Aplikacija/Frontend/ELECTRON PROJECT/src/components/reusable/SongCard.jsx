@@ -10,6 +10,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { postSongToPage } from "../../api/userApi";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import useMessageStore from "../../store/messageStore";
+
 
 
 
@@ -29,6 +31,8 @@ const user = useStore((s) => s.user);
   const {t} = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({ id: song?.id });
+      const showMessage = useMessageStore((s) => s.showMessage);
+
 
   let borderColor = "transparent";
   if (voteStatus === true) borderColor = "#4ade80"; 
@@ -145,10 +149,9 @@ const user = useStore((s) => s.user);
   items={[
     { label: t("Add to queue"), onClick: () => useStore.getState().addToQueue(song) },
     
-    // Ako je uslov tačan, ubacuje se niz sa ove dve opcije, u suprotnom se ubacuje prazan niz []
     ...(user?.typeOfUser === "standard" ? [
       { label: t("Add to playlist"), onClick: () => setShowPlaylistModal(true) },
-      { label: t("Add to favourite songs"), onClick: () => postSongToPage?.(song.id) }
+      // { label: t("Add to favourite songs"), onClick: () => postSongToPage?.(song.id) }
     ] : [])
   ]}
 />

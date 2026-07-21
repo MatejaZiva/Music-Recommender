@@ -223,9 +223,9 @@ const fallbackPictureMap = {
             <span
               style={{ color: colors?.palette?.lightVibrant || "#fff" }}
               className="clickable"
-              onClick={() => navigate(-1)}
+              onClick={() => navigate(`/user/artist/${item?.ownerId}`)}
             >
-              {item.ownerName}
+              {item?.ownerName}
             </span>
           )}
 

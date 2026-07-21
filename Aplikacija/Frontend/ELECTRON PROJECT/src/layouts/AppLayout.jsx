@@ -15,8 +15,10 @@ import { registerSocketListeners, unregisterSocketListeners } from "../services/
 import { connectSocket, disconnectSocket } from "../services/socketConnectionService";
 import { getFriendRequests } from "../api/friendApi";
 import { getNotificationsCount } from "../api/notificationApi"; 
+import useMessageStore from "../store/messageStore";
 
 export default function AppLayout() {
+  const showMessage = useMessageStore((s) => s.showMessage);
   const isAuthenticated = useStore((s) => s.isAuthenticated);
   const location = useLocation();
   const setCurrentRoute = useStore((s) => s.setCurrentRoute);
@@ -92,7 +94,7 @@ export default function AppLayout() {
       } catch (err) {
         console.error("Greška pri automatskom logout-u nakon bana:", err);
       }
-      alert("Vaš nalog je banovan od strane administratora!");
+      showMessage("Vaš nalog je banovan od strane administratora!", "error");
       navigate("/");
     };
 
