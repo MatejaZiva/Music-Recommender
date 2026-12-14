@@ -16,6 +16,6 @@ I was responsible for backend development and database design, including:
 - Developing REST API endpoints.
 - Implementing the recommendation and voting algorithms.
 - Implementing JWT authentication.
-- Developing real-time notifications using Socket.IO.
+- Developing real-time notifications using WebSockets.
 
 **Team contribution:** I developed the backend and database, while my teammate Aleksije developed the frontend using React and Electron.
